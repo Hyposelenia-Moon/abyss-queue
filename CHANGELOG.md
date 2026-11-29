@@ -2,6 +2,10 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.5.3
+
+- **修复 · 手机端切页条点不中**：底部那条 `#mobPage` 原来是通栏贴底（`left:0;right:0;bottom:0`、高约 39px），正好落在手机的系统手势区与浏览器底栏上，手指点下去常被系统拦掉，看着在却按不到。改为浮条：左右各留 12px、高 48px（达到触控目标尺寸）、`bottom:calc(10px + env(safe-area-inset-bottom))` 抬离底边并避开 iPhone 的 home 条、圆角 14px，右侧补一枚 data-URI 箭头（`appearance:none` 去掉原生箭头后自己画）；材质层的覆盖规则从 `background` 简写改成 `background-color`，否则会把箭头背景图冲掉。`body` 底部仍留 76px，浮条顶在 58px 处，不压最后一行内容。`test/layout.test.mjs` 22 → 23 项（新增「手机端切页条：抬离底边成浮条」，含 `bottom:calc(10px + env(...))`、`height:48px`、左右 12px、禁用 `background` 简写、`body` 底部留白 ≥76px；先在通栏旧规则上转红）。
+
 ## 4.5.2
 
 - **出图 · 四张图换云雾磨砂底**：底图 `resources/queue/theme/bg-frost.jpg`（取自 miao-plugin 的 `resources/common/theme/bg-01.jpg`，MIT，版权声明随仓库保留）由 `components/render-html.js` 的 `themeBgUrl()` 经 `themeData().themeBg` 下发，模板 `body::before` 用 `blur(52px) saturate(1.85) brightness(1.04)` 重模糊后铺满画布，`body::after` 压一层 `rgba(255,252,248,.44→.24)` 柔光罩；卡片（`.kpi` / `.table-wrap` / `.own .block` / `.group` / `.sheet` / `.mine` / `.cmd` / `.anchor` / `.empty`）改 84% 半透明白 + `backdrop-filter: blur(16px) saturate(1.1)`，表头 `rgba(250,244,233,.9)`；四张模板同一份取值。底图缺失时 `themeBg` 为空串，自动退回纯色画布。

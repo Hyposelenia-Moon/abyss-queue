@@ -359,6 +359,38 @@ check("填写页身份卡：桌面档固定在左下角，手机档不显示（�
     throw new Error("手机档还在显示身份卡：会和底部切页条叠在一起")
 })
 
+check("手机端切页条：抬离底边成浮条（48px 高、避开手势区），不再压在系统工具栏上", () => {
+  const css = cssOf(read("editor/editor.html"))
+  const at = css.indexOf("@media (max-width:1100px)")
+  if (at < 0) throw new Error("找不到手机档（≤1100px）的样式块")
+  /** 大括号配平取规则体：这条规则的最后一行就收尾，不能用「换行 + }」去截 */
+  const ruleAt = (text, selector) => {
+    const start = text.indexOf(selector)
+    if (start < 0) return ""
+    const open = text.indexOf("{", start)
+    let depth = 0
+    for (let i = open; i < text.length; i++) {
+      if (text[i] === "{") depth++
+      else if (text[i] === "}" && --depth === 0) return text.slice(open + 1, i)
+    }
+    return ""
+  }
+  const mob = ruleAt(css.slice(at), ".mobpage")
+  if (!mob) throw new Error("手机档没有 .mobpage 的浮条样式")
+  if (!/position:\s*fixed/.test(mob)) throw new Error("切页条不是固定定位")
+  if (!/bottom:\s*calc\(10px \+ env\(safe-area-inset-bottom/.test(mob))
+    throw new Error("切页条还贴在 bottom:0：底部正是系统手势区 / 浏览器工具栏，看得见却点不中")
+  if (!/height:\s*48px/.test(mob)) throw new Error("切页条不足 48px 高，触控目标太小")
+  if (!/left:\s*12px/.test(mob) || !/right:\s*12px/.test(mob))
+    throw new Error("切页条还通栏贴边，没有浮起来")
+  if (!/background-color:/.test(mob) || /(^|[\s;])background:/.test(mob))
+    throw new Error("切页条用了 background 简写：会把它自己的箭头背景图清掉")
+  const bodyRule = css.match(/body\s*\{\s*min-width:\s*0;\s*padding:\s*10px 10px (\d+)px\s*\}/)
+  if (!bodyRule) throw new Error("找不到手机档 body 的内边距")
+  if (Number(bodyRule[1]) < 76)
+    throw new Error(`手机档 body 底部只留了 ${bodyRule[1]}px，内容会被浮条压住`)
+})
+
 check("推荐度五档：图与编辑器同源（档位表一处、五档 class 齐全、取色同一套 token、旧值中性灰、圆角一致）", () => {
   const tpl = read("resources/queue/anchors.html")
   const tcss = cssOf(tpl)
