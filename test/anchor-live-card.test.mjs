@@ -242,4 +242,18 @@ check("`#主播 X` 只在开播时走开播卡片，未开播仍回文本详情"
   assert.match(detail, /reply\(text, true\)/)
 })
 
+check("分区是纯数字 id 时不显示，带文字的分区照常显示", () => {
+  const base = liveLookup({ roomId: "1960" })
+  const numeric = anchorLiveView(models, "阿修Axiu", { liveLookup: () => ({ ...base, area: "12" }) })
+  assert.equal(numeric.area, "")
+  const mixed = anchorLiveView(models, "阿修Axiu", { liveLookup: () => ({ ...base, area: "12 · 虚拟主播" }) })
+  assert.equal(mixed.area, "12 · 虚拟主播")
+})
+
+check("开播卡片排版：强项标签不折行、空队列不重复提示、页脚不重复直播间地址", () => {
+  assert.match(tpl, /\.skrow \.sheet\s*\{[^}]*flex:\s*0 0 120px[^}]*white-space:\s*nowrap/)
+  assert.match(tpl, /\{\{if total\}\}<span class="qsum">/)
+  assert.equal((tpl.match(/\{\{link\}\}/g) ?? []).length, 1)
+})
+
 finish()

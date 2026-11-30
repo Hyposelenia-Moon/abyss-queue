@@ -226,7 +226,7 @@ const cases = [
       name: "阿修Axiu",
       recommend: "夯",
       dutyText: "剧诗 / 危战",
-      skills: [{ sheet: "幽境危战", skills: "12-3 满星 · 深境螺旋 12 层" }],
+      skills: [{ sheet: "幻想真境剧诗", skills: "痛苦号专职；不接受魔女任务都没做的号" }],
       live: { state: "live", label: "直播中" },
       liveTitle: "深渊排队 · 帮帮幽境危战 7.1",
       area: "虚拟主播 · 游戏",

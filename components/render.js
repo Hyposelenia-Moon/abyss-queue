@@ -472,7 +472,8 @@ export function anchorLiveView(models, name, { liveLookup = null, limit = 8 } = 
     skills: detail.skills,
     live,
     liveTitle: clean(live.title) || "正在直播",
-    area: clean(live.area),
+    /* 分区偶尔会带回纯数字 id，那种值在卡片上没有意义 */
+    area: /[^\d\s]/.test(clean(live.area)) ? clean(live.area) : "",
     link: clean(live.link),
     cover: clean(live.cover),
     initial: [...detail.name][0] ?? "",

@@ -138,7 +138,7 @@
         box-shadow: var(--aq-sh-1);
       }
       .skrow { display: flex; gap: 12px; font-size: 14px; line-height: 1.6; }
-      .skrow .sheet { flex: 0 0 96px; color: var(--aq-ink-3); font-size: 13px; }
+      .skrow .sheet { flex: 0 0 120px; color: var(--aq-ink-3); font-size: 13px; white-space: nowrap; }
       .skrow .v { color: var(--aq-ink-2); }
 
       .qcard {
@@ -176,7 +176,7 @@
 
       .foot {
         display: flex;
-        justify-content: space-between;
+        justify-content: flex-end;
         gap: 16px;
         padding: 0 4px;
         color: var(--aq-ink-3);
@@ -252,7 +252,7 @@
       <div class="qcard">
         <div class="qhead">
           <span class="qh">深渊排队</span>
-          <span class="qsum">{{if total}}排队中 {{queued}} 人{{if waiting}} · 等待开启 {{waiting}} 人{{/if}}{{else}}现在没人排{{/if}}</span>
+          {{if total}}<span class="qsum">排队中 {{queued}} 人{{if waiting}} · 等待开启 {{waiting}} 人{{/if}}</span>{{/if}}
         </div>
         {{if queues.length}}
           {{each queues q}}
@@ -273,7 +273,6 @@
       </div>
 
       <div class="foot">
-        <span>{{if link}}{{link}}{{/if}}</span>
         <span>发送 #排队 &lt;榜&gt; 查看队列 · 数据来自本地排表</span>
       </div>
       <div class="ver">{{version}}</div>
