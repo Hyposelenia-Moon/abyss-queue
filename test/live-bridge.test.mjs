@@ -323,4 +323,12 @@ console.log("【4】installLiveBridge：挂 api:1，事件记进缓存")
 delete globalThis.AbyssQueue
 fs.rmSync(root, { recursive: true, force: true })
 
+
+  await check("liveQueueView 也接受 Map 形态的 models（生产读表就是 Map）", async () => {
+    const table = new Map([["幽境危战", { name: "幽境危战", anchors: [{ name: "阿修Axiu", duty: "打桩", entry: ["B站https://live.bilibili.com/1960", "https://space.bilibili.com/1001"] }], rows: [{ row: 3, nickname: "甲", anchor: "阿修Axiu", status: "排队中" }] }]])
+    const view = liveQueueView(table, { roomId: "1960" })
+    assert.equal(view?.anchor, "阿修Axiu")
+    assert.equal(view?.queued, 1)
+  })
+
 await finish()

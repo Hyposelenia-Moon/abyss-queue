@@ -248,9 +248,9 @@ async function main() {
     const { apps } = await import("../index.js")
     const rules = Object.values(apps).flatMap(C => new C().rule ?? []).map(r => ({ reg: String(r.reg), fnc: r.fnc }))
     const hit = msg => rules.find(r => new RegExp(r.reg).test(msg))?.fnc ?? null
-    // 命令表：8 条规则 —— 查询 2 条（menu / anchors）+ 退队 1 条（leave）+
-    assert.equal(rules.length, 8, `规则条数应为 8，当前 ${rules.length} 条`)
-    for (const fnc of ["menu", "leave", "anchors", "toggleAlerts", "showLiveStatus", "help", "insert", "rosterSync"])
+    // 命令表：7 条规则 —— 查询 2 条（menu / anchors）+ 退队 1 条（leave）+
+    assert.equal(rules.length, 7, `规则条数应为 7，当前 ${rules.length} 条`)
+    for (const fnc of ["menu", "leave", "anchors", "showLiveStatus", "help", "insert", "rosterSync"])
       assert.ok(rules.some(r => r.fnc === fnc), `缺少 ${fnc} 规则`)
     /** 参数化入口：#排队 <榜> 的前缀式与后缀式两种写法 */
     for (const m of [

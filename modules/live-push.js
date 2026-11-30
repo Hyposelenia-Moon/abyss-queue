@@ -1,11 +1,15 @@
 /** 开播推送合并卡：把封面、主播信息与排队情况画成一张图，交给 LinkFlow 顶替默认封面 */
 import { PLUGIN_NAME } from "../components/constants.js"
 import { log } from "../components/logger.js"
+import { at, memberDirectory, qqOfRow } from "../components/notify-send.js"
 import { versionFooter } from "../components/pluginVersion.js"
 import { renderLivePushImg } from "../components/render-html.js"
+import { isLiveAlertOn } from "../model/live-alerts.js"
 import { liveSource } from "../model/live-source.js"
 import { readTable } from "../model/local.js"
+import { anchorMatches } from "./anchor-live.js"
 import { liveQueueView } from "./live-bridge.js"
+import { isPending } from "./progress.js"
 
 const text = v => String(v ?? "").trim()
 
@@ -28,6 +32,32 @@ const withTimeout = (value, ms) =>
       },
     )
   })
+
+/**
+ * 这一群、这一榜里要被 @ 的人：还在排队、选了这位主播、又开了这个榜的提醒。
+ *
+ * 按群算而不是全局算 —— 每群的名单与提醒设置都不同，混在一起会把别群的人 @ 进来。
+ */
+export async function mentionsOf({ models, view, groupId } = {}) {
+  const gid = Number(groupId) || 0
+  if (!gid || !view) return []
+  const model = typeof models?.get === "function" ? models.get(view.sheet) : null
+  if (!model) return []
+  const dir = await memberDirectory(gid)
+  const out = []
+  const seen = new Set()
+  for (const row of model.rows ?? []) {
+    if (!isPending(row.status)) continue
+    if (!anchorMatches(row.anchor, view.anchor)) continue
+    const qq = qqOfRow(dir, { sheet: model.name, row: row.row, nickname: row.nickname })
+    if (!qq || seen.has(qq)) continue
+    if (!isLiveAlertOn(qq, model.name)) continue
+    seen.add(qq)
+    const seg = at(qq, row.nickname)
+    if (seg) out.push(seg)
+  }
+  return out
+}
 
 /**
  * 造一个 `onLivePush` 处理函数。
@@ -69,7 +99,11 @@ export function createLivePush({
             cover: text(room?.cover),
             checkedAt: Date.now(),
           }
-          return await render(models, view.anchor, { live, version })
+          const ats = await mentionsOf({ models, view, groupId: text(ctx?.groupId) })
+          const image = await render(models, view.anchor, { live, version })
+          /* 图在前、@ 段在后交给 LinkFlow；它会把 at 段提到「昵称:」上方 */
+          const parts = [image, ...ats].filter(Boolean)
+          return parts.length ? parts : null
         })(),
         timeout,
       )

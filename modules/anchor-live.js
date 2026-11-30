@@ -1,12 +1,8 @@
-/** 主播直播：刷新编排、视图查询、开播提醒 */
+/** 主播直播：刷新编排、视图查询（开播提醒的 @ 与合并卡在 live-push.js） */
 import { canonicalAnchor, compileAliases } from "../components/aliases.js"
 import { config } from "../components/config.js"
 import { parseEntries } from "../components/live-entry.js"
-import { log } from "../components/logger.js"
-import { at, joinLines, memberDirectory, qqOfRow, sendToGroups } from "../components/notify-send.js"
-import { isLiveAlertOn } from "../model/live-alerts.js"
 import { liveStatus } from "../model/live-status.js"
-import { isPending } from "./progress.js"
 
 const aliases = () => compileAliases(config.anchor_aliases)
 
@@ -72,55 +68,3 @@ export function liveStatusLines(models, lookup = entry => liveStatus.lookup(entr
   return [...merged].map(([name, labels]) => `${name}：${[...labels].join(" / ")}`)
 }
 
-export async function notifyAnchorLive(
-  started,
-  models,
-  { groups = [], store = null, status = liveStatus, directory = memberDirectory, send = sendToGroups } = {},
-) {
-  if (!started?.length || !groups.length) return 0
-  if (config.anchor_live?.push === false) return 0
-  const aliasMap = aliases()
-  const targets = []
-  for (const s of started) {
-    for (const model of models) {
-      for (const anchor of model.anchors ?? []) {
-        const hit = parseEntries(anchor.entry).some(e => status.roomOf(e) === s.roomId)
-        if (hit) targets.push({ model, anchor, roomId: s.roomId })
-      }
-    }
-  }
-  if (!targets.length) return 0
-  let sent = 0
-  for (const gid of groups) {
-    const dir = await directory(gid)
-    const blocks = []
-    for (const { model, anchor, roomId } of targets) {
-      const rows = (model.rows ?? []).filter(r => isPending(r.status) && anchorMatches(r.anchor, anchor.name, aliasMap))
-      const mentions = []
-      const seen = new Set()
-      for (const row of rows) {
-        const qq = qqOfRow(dir, { store, sheet: model.name, row: row.row, nickname: row.nickname })
-        if (!qq || seen.has(qq) || !isLiveAlertOn(qq, anchor.name)) continue
-        seen.add(qq)
-        mentions.push(at(qq, row.nickname))
-      }
-      if (!mentions.length) continue
-      blocks.push([
-        `【${model.name}】主播「${anchor.name}」已开播，请 `,
-        ...mentions.flatMap((m, i) => (i ? ["、", m] : [m])),
-        " 注意",
-      ])
-      blocks.push([`https://live.bilibili.com/${roomId}`])
-    }
-    if (!blocks.length) continue
-    const lines = []
-    for (const block of blocks) {
-      if (lines.length) lines.push([])
-      lines.push(block)
-    }
-    await send([gid], joinLines(lines))
-    sent++
-  }
-  if (sent) log("info", `[abyss-queue] 主播开播提醒已发送：${started.length} 个直播间`)
-  return sent
-}

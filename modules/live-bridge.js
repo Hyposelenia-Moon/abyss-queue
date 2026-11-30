@@ -17,6 +17,9 @@ const anchorRefs = anchor => parseEntries(anchor?.entry).filter(entry => entry?.
 
 const countStatus = (rows, kind) => rows.filter(row => statusOf(row?.status) === kind).length
 
+/** 调用方可能直接给 `models`（Map），也可能给数组；统一成可迭代的表清单 */
+const listOf = models => (typeof models?.values === "function" ? models.values() : models ?? [])
+
 /**
  * 按房间号 / uid 找这个直播入口对应哪一榜的哪位主播，并顺手把排队情况压成一张卡片要用的数。
  *
@@ -26,7 +29,7 @@ export function liveQueueView(models, { roomId = "", uid = "" } = {}) {
   const wantRoom = text(roomId)
   const wantUid = text(uid)
   if (!wantRoom && !wantUid) return null
-  for (const model of models ?? []) {
+  for (const model of listOf(models)) {
     for (const anchor of model?.anchors ?? []) {
       const refs = anchorRefs(anchor)
       const hit = wantRoom ? refs.find(entry => text(entry.roomId) === wantRoom) : refs.find(entry => text(entry.uid) === wantUid)
@@ -59,7 +62,7 @@ export function liveQueueView(models, { roomId = "", uid = "" } = {}) {
 /** 表里所有能开播的入口，按「主播名 + 房间号/uid」合并，`sheets` 是它出现过的榜 */
 export function liveAnchors(models) {
   const out = new Map()
-  for (const model of models ?? []) {
+  for (const model of listOf(models)) {
     const sheet = String(model?.name ?? "")
     for (const anchor of model?.anchors ?? []) {
       const name = String(anchor?.name ?? "")

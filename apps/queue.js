@@ -16,7 +16,7 @@ import { atOrAfter, localDayKey } from "../modules/progress.js"
 import { readState, TICK_NAME, tickTasks } from "../modules/notify.js"
 import { notifyCompletions, notifyOpenSheets, notifyReverts } from "../modules/notify/send.js"
 import { exactSelfView, mineView } from "../components/render.js"
-import { liveLinesForMenu, liveLookup, notifyAnchorLive, refreshAnchorLiveDetailed, takeAnchorLiveStarted } from "../modules/anchor-live.js"
+import { liveLinesForMenu, liveLookup, refreshAnchorLiveDetailed, takeAnchorLiveStarted } from "../modules/anchor-live.js"
 import { resolveSheet, sheetChoices } from "../modules/router.js"
 import { log } from "../components/logger.js"
 import { readJson, statePath, writeJson } from "../model/queue-state.js"
@@ -384,14 +384,8 @@ export class AbyssQueueQuery extends AppBase {
     await notifyCompletions(models, plan.completions, groups, { store: await this.store() })
     await notifyReverts(models, plan.reverts, groups)
     if (config.anchor_live?.enable) {
-      const liveStarted = takeAnchorLiveStarted()
-      if (liveStarted.length) {
-        try {
-          await notifyAnchorLive(liveStarted, models, { groups, store: await this.store() })
-        } catch (err) {
-          log("warn", `[abyss-queue] 开播提醒发送失败：${err?.message ?? err}`)
-        }
-      }
+      /* 开播提醒由 LinkFlow 的推送统一发（本插件只提供合并图与 @ 名单），这里把待发事件取走即可 */
+      takeAnchorLiveStarted()
     }
   }
 }

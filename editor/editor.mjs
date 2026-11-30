@@ -15,6 +15,7 @@ import { createChanges } from "./changes.js"
 import { createQuota } from "./quota.js"
 import { createAlerts } from "./alert.js"
 import { readJson } from "./util.js"
+import { liveAlertOf, setLiveAlert } from "../model/live-alerts.js"
 import {
   ATTACK_SHEET,
   ATTACK_TARGET_NAMES,
@@ -936,6 +937,8 @@ export const handler = createHandler({
   linkGuard,
   listArchives,
   listVersions,
+  liveAlertOf,
+  setLiveAlert,
   loadAdmins,
   loadOwners,
   loadRoster,

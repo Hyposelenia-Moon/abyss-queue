@@ -209,6 +209,11 @@ body.attack-sheet .tablecard{--status-w:190px}
 .chipbtn:disabled{opacity:.45;cursor:not-allowed}
 /* 榜头那颗「整理本榜」跟标题一个量级，别再是小字链接的观感 */
 #tidyBtn{height:38px;padding:0 20px;font-size:15.5px;letter-spacing:.02em}
+/* 开播提醒：这个榜的开关，开着时高亮；成员也有，整理本榜只给管理端 */
+#alertBtn{height:38px;padding:0 18px;font-size:15.5px;letter-spacing:.02em}
+#alertBtn[aria-pressed="true"]{background:linear-gradient(155deg,#3a63c4,#1b3a8f);border-color:rgba(27,58,143,.5);color:#fff;
+  box-shadow:0 0 0 3px rgba(27,58,143,.14)}
+#alertBtn[hidden],#tidyBtn[hidden]{display:none}
 
 .tr{display:grid;grid-template-columns:var(--cols);align-items:center;gap:6px;
   min-height:var(--row-h);height:auto;padding:8px 8px;border-bottom:1px solid var(--line);
@@ -1283,6 +1288,7 @@ html{-webkit-tap-highlight-color:transparent}
         <div class="ch">
           <h2>排队中</h2><span class="sub" id="queueSub"></span>
           <div class="tools">
+            <button class="chipbtn" id="alertBtn" type="button" aria-pressed="false" title="这个榜里你选的主播开播时，@ 正在排队的人">开播提醒</button>
             <button class="chipbtn" id="tidyBtn" type="button">整理本榜</button>
           </div>
         </div>
@@ -2307,8 +2313,30 @@ window.addEventListener('error', ev => {
     const s = sheet(); if (!s) return
     $('navOverview').textContent = st.sheets.reduce((n, x) => n + x.rows.length, 0) || ''
   }
+  /** 当前用户开过提醒的榜 */
+  function alertSheets() {
+    const p = (st.meta && st.meta.perm) || {}
+    return Array.isArray(p.alerts) ? p.alerts : []
+  }
+  /**
+   * 「开播提醒」按钮的三种状态：
+   *   - 开 / 关：按当前榜是否在这个人的 `perm.alerts` 里；
+   *   - 只读与访客禁用（服务端也会再判一次）；
+   *   - 「整理本榜」只有管理端可见，群成员看不到这一颗。
+   */
+  function renderAlertBtn() {
+    const btn = $('alertBtn')
+    if (!btn) return
+    const p = (st.meta && st.meta.perm) || {}
+    const s = sheet()
+    const on = Boolean(s) && alertSheets().includes(s.name)
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false')
+    btn.disabled = !!st.readonly || p.role === 'guest'
+    const tidy = $('tidyBtn')
+    if (tidy) tidy.hidden = !(p.owner || p.role === 'admin' || p.manage)
+  }
   function renderAll() {
-    renderTabs(); renderAnchors(); renderTable(); renderSel(); renderDone(); renderFill(); renderMeta()
+    renderTabs(); renderAnchors(); renderTable(); renderSel(); renderDone(); renderFill(); renderMeta(); renderAlertBtn()
   }
 
   /* ---------------- 选择器 ---------------- */
@@ -3446,6 +3474,19 @@ window.addEventListener('error', ev => {
         body: JSON.stringify({ sheet: sheet().name }) })
       toast('已整理本榜'); pageCache.clear(); await reloadAfterWrite()
     } catch (e) { toast('整理失败：' + e.message) }
+  }
+  $('alertBtn').onclick = async () => {
+    const s = sheet()
+    if (!s) return
+    const on = alertSheets().includes(s.name)
+    try {
+      const r = await api('api/live-alert', { method:'POST', headers:{ 'content-type':'application/json' },
+        body: JSON.stringify({ sheet: s.name, on: !on }) })
+      if (!r.ok) { toast(r.error || '设置失败'); return }
+      if (st.meta && st.meta.perm) st.meta.perm.alerts = Array.isArray(r.sheets) ? r.sheets : []
+      renderAlertBtn()
+      toast((on ? '已关闭「' : '已开启「') + s.name + '」开播提醒')
+    } catch (e) { toast('设置失败：' + e.message) }
   }
   $('adminAddBtn').onclick = () => adminChange('add', $('adminAdd').value)
   $('adminAdd').onkeydown = e => { if (e.key === 'Enter') adminChange('add', $('adminAdd').value) }

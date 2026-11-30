@@ -472,5 +472,27 @@ check("编辑器动效：关键帧只动 opacity / transform / box-shadow / 底�
 
 // 以下旧断言已随 2026-11 九页重写退场（原 292–400 行）：
 
+
+check("开播提醒按钮在排队卡表头，接口按身份判权", () => {
+  const html = read("editor/editor.html")
+  /** 按钮必须在 .ch .tools 里，且排在「整理本榜」之前 */
+  const tools = /<div class="tools">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? ""
+  if (!/id="alertBtn"/.test(tools)) throw new Error("开播提醒按钮不在表头工具栏里")
+  if (tools.indexOf('id="alertBtn"') > tools.indexOf('id="tidyBtn"')) throw new Error("开播提醒按钮应排在整理本榜之前")
+  /** 开启态要有独立样式，并且用 aria-pressed 暴露状态 */
+  const css = cssOf(html)
+  if (!/#alertBtn/.test(css)) throw new Error("没有 #alertBtn 的样式")
+  if (!/aria-pressed/.test(html)) throw new Error("按钮没有 aria-pressed")
+  /** 服务端先判身份、再判本群成员，之后才写 */
+  const server = read("editor/http/server.js")
+  const at = server.indexOf("api/live-alert")
+  if (at < 0) throw new Error("服务端没有 /api/live-alert")
+  const route = server.slice(at, at + 900)
+  if (!/identity\?\.qq/.test(route)) throw new Error("接口没有先判身份")
+  if (!/memberStateOf\(caller\)\s*===\s*false/.test(route)) throw new Error("接口没有判本群成员")
+  /** 页面状态由服务端下发，前端不自己猜 */
+  if (!/alerts:\s*caller\.identity/.test(read("editor/queue-view.js"))) throw new Error("perm.alerts 没有下发")
+})
+
 await finish()
 /* 收尾后不强制退出：Windows + Node 24 上 process.exit 可能在 undici 句柄收尾途中触发 libuv 断言崩溃 */

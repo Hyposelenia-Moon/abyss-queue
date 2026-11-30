@@ -83,6 +83,8 @@ export const createHandler = deps => {
     logThrottled,
     maybeAlertStaleRoster,
     memberStateOf,
+    liveAlertOf,
+    setLiveAlert,
     mineRows,
     missingCandidates,
     nickOf,
@@ -372,6 +374,17 @@ export const createHandler = deps => {
       const out = await applyTidy(caller, body)
       auditLog.note(req, { sheet: body?.sheet, moved: out.moved })
       return json(res, 200, { ok: true, ...out })
+    }
+    if (req.method === "POST" && pathname === "/api/live-alert") {
+      const qq = String(caller.identity?.qq ?? "").trim()
+      if (!qq) return json(res, 401, { ok: false, error: "身份已过期，请回群里重新发 #排队" })
+      if (caller.role === "guest" || memberStateOf(caller) === false)
+        return json(res, 403, { ok: false, error: "只有本群成员可以开播提醒" })
+      const body = await readBody(req)
+      const sheet = String(body?.sheet ?? "").trim()
+      if (!sheet) return json(res, 400, { ok: false, error: "缺少榜名" })
+      setLiveAlert(qq, sheet, Boolean(body?.on))
+      return json(res, 200, { ok: true, sheets: liveAlertOf(qq).sheets })
     }
     const canRunCycle = () =>
       (Boolean(caller.identity) && String(caller.identity.qq) === ROSTER_QQ) || canManageAdmins(caller)

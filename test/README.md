@@ -59,9 +59,9 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `notify.test.mjs`、`notice.test.mjs` | 一条 tick 里的五件事、开榜时刻口径、月末催办与去重；关掉通知时名单同步与每日整理仍照做；主播区插行不误报完成；主人首启提示 |
 | `cycle.test.mjs` | 周期清榜 / 开榜提醒 / 进度通知的口径与幂等 |
 | `manager-link.test.mjs` | 管理员那份走私聊、只在本人发 `#排队` 时给一次、tick 不主动发链、私聊失败只在群里报一句原因 |
-| `anchor-live.test.mjs` | B 站入口解析（房间 / UID）、状态缓存与首次基线、接口失败保留旧状态、只 `@` 自己订阅过且还在排队的人、`#排队直播状态` 自检、只展示 B 站入口 |
-| `live-bridge.test.mjs` | 跨插件桥接（api:1）：只读快照 / 自连两档、快照缺的 uid 交给自己查、`sync()` 补绑开播事件且只绑一次、`noteExternalStart` 幂等写 `pending`、`AbyssQueue` api:1 冻结与只读视图 |
-| `live-push.test.mjs` | 开播推送合并卡：只在开播阶段出图、字段来自快照、表里找不到返回 null、超时与异常都退回 null、同房间并发只渲染一次 |
+| `anchor-live.test.mjs` | B 站入口解析（房间 / UID）、状态缓存与首次基线、接口失败保留旧状态、开播提醒按「人 + 榜」存（v2 旧数据忽略）、`#排队直播状态` 自检、只展示 B 站入口 |
+| `live-bridge.test.mjs` | 跨插件桥接（api:1）：只读快照 / 自连两档、快照缺的 uid 交给自己查、`sync()` 补绑开播事件且只绑一次、`noteExternalStart` 幂等写 `pending`、`AbyssQueue` api:1 冻结与只读视图、视图也接受 Map 形态的 models |
+| `live-push.test.mjs` | 开播推送合并卡：只在开播阶段出图、字段来自快照、表里找不到返回 null、超时与异常都退回 null、同房间并发只渲染一次、按群按榜算 @ 名单并与图一起返回 |
 | `anchor-live-card.test.mjs` | 开播卡片：只在直播中出图、排队分组与计数、封面下载（Referer / 缓存 / 失败回落）与模板契约 |
 | `attack.test.mjs`、`attack-api.test.mjs` | 攻炼 5 模式 × 3 目标的解析与简写、版更日历与「同一期只播一次」；端到端 `/api/save` 的攻炼写法（旧式套件，独立于 `editor.test.mjs`） |
 | `call-host.test.mjs` | 呼叫成员 / 主播的冷却与宿主限制 |

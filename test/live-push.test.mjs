@@ -1,10 +1,13 @@
 /** 开播推送合并卡：onLivePush 处理函数（只认开播、超时与失败都返回 null、注入渲染器可测） */
 import assert from "node:assert/strict"
+import { ensureEnv } from "./env.mjs"
 import { createChecker } from "./_helper.mjs"
 
 const { check, finish } = createChecker("推送合并卡")
 
-const { createLivePush, installLivePush } = await import("../modules/live-push.js")
+const ENV = await ensureEnv({ prefix: "abyss-live-push-", cloud: false })
+const { createLivePush, installLivePush, mentionsOf } = await import("../modules/live-push.js")
+const { setLiveAlert } = await import("../model/live-alerts.js")
 
 const models = () => [
   {
@@ -62,7 +65,7 @@ console.log("【1】只在开播时出图，数据来自快照，渲染器拿到
   await check("phase=start：封面 / 标题 / 分区 / 链接都来自快照，名字来自表", async () => {
     const { push, calls } = makePush()
     const out = await push({ phase: "start", roomId: 1960, uid: 1001, title: "钩子里的标题" })
-    assert.deepEqual(out, { type: "image", file: "segment" })
+    assert.deepEqual(out, [{ type: "image", file: "segment" }])
     assert.equal(calls.length, 1)
     const [list, name, options] = calls[0]
     assert.equal(name, "阿修Axiu")
@@ -135,7 +138,7 @@ console.log("【2】失败与超时都不打断推送")
       push({ phase: "start", roomId: 1960, uid: 1001 }),
     ])
     assert.equal(rendered, 1)
-    assert.deepEqual(first, { type: "image" })
+    assert.deepEqual(first, [{ type: "image" }])
     assert.equal(second, null)
   })
 }
@@ -166,6 +169,65 @@ console.log("【3】注册到 LinkFlow 的追加点")
     const off = installLivePush({ source })
     assert.equal(typeof off, "function")
     assert.equal(off(), undefined)
+  })
+}
+
+
+console.log("【4】开播 @ 名单：按群、按榜、只 @ 还在排队且开了提醒的人")
+{
+  const { installFrameworkStubs } = await import("./_helper.mjs")
+  installFrameworkStubs({ members: { 甲: "10001", 乙: "10002" } })
+  const table = new Map([
+    [
+      "幽境危战",
+      {
+        name: "幽境危战",
+        anchors: [{ name: "阿修Axiu", entry: ["B站https://live.bilibili.com/1960", "https://space.bilibili.com/1001"] }],
+        rows: [
+          { row: 3, nickname: "甲", anchor: "阿修Axiu", status: "排队中" },
+          { row: 4, nickname: "乙", anchor: "阿修Axiu", status: "排队中" },
+          { row: 5, nickname: "丙", anchor: "漠天秋", status: "排队中" },
+          { row: 6, nickname: "甲", anchor: "阿修Axiu", status: "已完成" },
+        ],
+      },
+    ],
+  ])
+  const view = { sheet: "幽境危战", anchor: "阿修Axiu" }
+
+  await check("mentionsOf：没给群号 → 不 @ 任何人", async () => {
+    assert.deepEqual(await mentionsOf({ models: table, view }), [])
+  })
+
+  await check("mentionsOf：没人开这个榜的提醒 → 空数组", async () => {
+    assert.deepEqual(await mentionsOf({ models: table, view, groupId: 100 }), [])
+  })
+
+  await check("mentionsOf：开了提醒 → 只 @ 排队中且选了这位主播的人（去重）", async () => {
+    setLiveAlert("10001", "幽境危战", true)
+    setLiveAlert("10002", "幽境危战", true)
+    const out = await mentionsOf({ models: table, view, groupId: 100 })
+    assert.equal(out.length, 2, JSON.stringify(out))
+    assert.deepEqual(out.map(seg => seg.qq ?? seg.data?.qq), ["10001", "10002"])
+  })
+
+  await check("mentionsOf：提醒只对开了的那个榜生效", async () => {
+    setLiveAlert("10001", "深境螺旋", true)
+    setLiveAlert("10001", "幽境危战", false)
+    const out = await mentionsOf({ models: table, view, groupId: 100 })
+    assert.equal(out.length, 1, JSON.stringify(out))
+    assert.equal(out[0].qq ?? out[0].data?.qq, "10002")
+  })
+
+  await check("mentionsOf：处理函数把 @ 段和图一起返回", async () => {
+    setLiveAlert("10001", "幽境危战", true)
+    const push = createLivePush({
+      loadModels: async () => table,
+      source: { fetch: async () => snapshot },
+      render: async () => ({ type: "image", file: "segment" }),
+    })
+    const out = await push({ phase: "start", roomId: 1960, uid: 1001, groupId: 100 })
+    assert.equal(out[0].type, "image")
+    assert.ok(out.some(seg => (seg.type ?? "") === "at"), JSON.stringify(out))
   })
 }
 

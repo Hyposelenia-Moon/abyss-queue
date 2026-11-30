@@ -156,9 +156,9 @@ console.log(`源表格：${SOURCE}\n测试副本：${fixture}\n`)
 
 console.log("【1】规则分发（只剩查询类指令）")
 {
-  check("注册的规则数已精简到 8 条（查询 2 条 + 退队 1 条 + 开播提醒 1 条 + 直播状态 1 条 + 帮助 1 条 + #插队 1 条 + 主人专用的 同步名单）", () => {
+  check("注册的规则数已精简到 7 条（查询 2 条 + 退队 1 条 + 直播状态 1 条 + 帮助 1 条 + #插队 1 条 + 主人专用的 同步名单）", () => {
     const n = APPS.reduce((sum, C) => sum + (new C().rule ?? []).length, 0)
-    assert.equal(n, 8, `实际 ${n} 条`)
+    assert.equal(n, 7, `实际 ${n} 条`)
   })
   const r = await say("#排队")
   check("#排队 命中 menu", () => assert.equal(r.fnc, "menu"))
@@ -265,63 +265,6 @@ console.log("【1】规则分发（只剩查询类指令）")
     }
     assert.equal(matches("#排队帮助"), true, "#排队帮助 必须仍然命中")
   })
-  const rAlert = await say("#开播提醒")
-  check("#开播提醒 查看订阅状态，不误切换", () => {
-    assert.equal(rAlert.fnc, "toggleAlerts")
-    assert.ok(/当前未订阅|当前订阅/.test(last(rAlert)), last(rAlert))
-  })
-  const rAlertLegacy = await say("#排队开播提醒")
-  check("#排队开播提醒 旧写法继续兼容", () => {
-    assert.equal(rAlertLegacy.fnc, "toggleAlerts")
-    assert.ok(/当前未订阅|当前订阅/.test(last(rAlertLegacy)), last(rAlertLegacy))
-  })
-  const rAlertList = await say("#开播提醒 列表")
-  check("#开播提醒 列表 不再重复，只引导到查看命令", () => {
-    assert.ok(/直接发 #开播提醒/.test(last(rAlertList)), last(rAlertList))
-  })
-  const rAlertOn = await say("#开播提醒 开")
-  check("#开播提醒 开：明确开启全部主播", () => {
-    assert.ok(/已开启全部主播/.test(last(rAlertOn)), last(rAlertOn))
-  })
-  const rAlertOff = await say("#开播提醒 关")
-  check("#开播提醒 关：明确关闭", () => {
-    assert.ok(/已关闭全部/.test(last(rAlertOff)), last(rAlertOff))
-  })
-  const rAlertOne = await say("#开播提醒 开 阿修Axiu")
-  check("#开播提醒 开 <主播>：只订阅这一位", () => {
-    assert.ok(/「阿修Axiu」/.test(last(rAlertOne)), last(rAlertOne))
-  })
-  const rAlertOneOff = await say("#开播提醒 关 阿修Axiu")
-  check("#开播提醒 关 <主播>：关闭这一位", () => {
-    assert.ok(/已关闭「阿修Axiu」/.test(last(rAlertOneOff)), last(rAlertOneOff))
-  })
-  const rAlertAlias = await say("#开播提醒 开 阿修")
-  check("#开播提醒 开 <别名>：表里是正名也能订阅", () => {
-    assert.ok(/「阿修Axiu」/.test(last(rAlertAlias)), last(rAlertAlias))
-  })
-  await say("#开播提醒 关 阿修")
-  /** 冷启动：云端表读不出来时，本地查看/全部开/全部关不能被挡住 */
-  const LiveApp = APPS.find(C => typeof C.prototype?.toggleAlerts === "function")
-  const originalModels = LiveApp.prototype.models
-  LiveApp.prototype.models = async () => {
-    throw new Error("云端表暂不可读")
-  }
-  try {
-    const coldOn = await say("#开播提醒 开")
-    check("冷启动读不到表：仍能开启全部", () => {
-      assert.ok(/已开启全部主播/.test(last(coldOn)), last(coldOn))
-    })
-    const coldView = await say("#开播提醒")
-    check("冷启动读不到表：仍能查看本地订阅", () => {
-      assert.ok(/当前订阅：全部主播/.test(last(coldView)), last(coldView))
-    })
-    const coldOff = await say("#开播提醒 关")
-    check("冷启动读不到表：仍能关闭全部", () => {
-      assert.ok(/已关闭全部/.test(last(coldOff)), last(coldOff))
-    })
-  } finally {
-    LiveApp.prototype.models = originalModels
-  }
   check("渲染请求带上出图分辨率倍数（render_scale）", () => {
     assert.equal(queueCall?.cfg?.scale, DEFAULT_CONFIG.render_scale)
     /** 缺省值与示例配置一致，部署照抄模板即可拿到高清图 */

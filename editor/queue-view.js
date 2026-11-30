@@ -4,6 +4,7 @@ import { attackStatusParts } from "../components/attack.js"
 import { REC_TIERS, recRank, recTierOf } from "../components/render.js"
 import { canonicalAnchor, compileAliases } from "../components/aliases.js"
 import { groupNameOfAnchor, readAnchorNames } from "../model/anchor-names.js"
+import { alertSheetsOf } from "../model/live-alerts.js"
 import { extraNamesOf } from "./cycle-ledger.js"
 import { ctx } from "./ctx.js"
 import { FIELDS, MOVE_COLUMN_KEYS, ANCHOR_FIELDS, blank, WAITING_STATUS, QUEUED_STATUS, OPEN_RULES, PUBLIC_ANCHOR, PUBLIC_QUEUE_NAME, SHEET_SHORT, sheetShortOf, ANCHOR_CALL_COOLDOWN_MS, ANY_ANCHOR, PENDING_STATUS, SELF_DONE, EXCLUSIVE_VALUES, ANCHOR_FIRST_ROW, APPEND_ROWS_MAX, REPLACE_REQUIRED_COLUMNS, CYCLE_PROTOCOL } from "./defs.js"
@@ -263,6 +264,7 @@ export const buildPayload = async (caller, req = null, seen = null) => {
       archiveDays: ctx.cfg.archiveDays,
       cloud: ctx.cfg.cloudUrl,
       acl: caller.owner || caller.adminTokenOk ? ctx.acl.aclAudit() : undefined,
+      alerts: caller.identity?.qq && caller.role !== "guest" ? alertSheetsOf(String(caller.identity.qq)) : [],
     },
   }
 }

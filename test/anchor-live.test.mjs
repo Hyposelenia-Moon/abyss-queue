@@ -20,8 +20,8 @@ await (async () => {
   const { parseEntry, collectBiliRefs } = await import("../components/live-entry.js")
   const { splitItems } = await import("../components/text.js")
   const { LiveStatus } = await import("../model/live-status.js")
-  const { liveAlertOf, setLiveAlert, setLiveAlertAnchors, isLiveAlertOn } = await import("../model/live-alerts.js")
-  const { liveLinesForMenu, liveStatusLines, notifyAnchorLive } = await import("../modules/anchor-live.js")
+  const { liveAlertOf, setLiveAlert, isLiveAlertOn } = await import("../model/live-alerts.js")
+  const { liveLinesForMenu, liveStatusLines } = await import("../modules/anchor-live.js")
   const { anchorDetailView, anchorsAllView, mineView, renderAnchorDetail, renderAnchorsAll, renderMine } = await import("../components/render.js")
   console.log(`临时目录：${ENV.dir}\n`)
   // 断言文本里含某个链接：把两边的 URL 解析出来比 host + path
@@ -137,84 +137,28 @@ await (async () => {
       state.fail = false
     })
   }
-  console.log("\n【3】@ 只给订阅过的人")
+  console.log("\n【3】开播提醒按「人 + 榜」订阅")
   {
-    const models = [
-      sheet([
-        { row: 10, nickname: "甲", anchor: "阿修Axiu", status: "排队中" },
-        { row: 11, nickname: "乙", anchor: "阿修Axiu", status: "排队中" },
-        { row: 12, nickname: "丙", anchor: "阿修Axiu", status: "本人已完成" },
-        { row: 13, nickname: "丁", anchor: "公共队列", status: "排队中" },
-      ]),
-    ]
-    const store = {
-      qqsOf: (sheetName, row) => ({ 10: ["20001"], 11: ["20002"], 12: ["20003"] })[row] ?? [],
-      get: (sheetName, qq) =>
-        ({ 20001: { row: 10, nickname: "甲" }, 20002: { row: 11, nickname: "乙" }, 20003: { row: 12, nickname: "丙" } })[qq] ?? null,
-    }
-    const status = {
-      roomOf: e => (String(e?.roomId) === "1960" ? "1960" : ""),
-      lookup: () => ({ state: "live", label: "直播中", roomId: "1960", link: "https://live.bilibili.com/1960" }),
-    }
-    const directory = async () => new Map([["甲", "20001"], ["乙", "20002"], ["丙", "20003"]])
-    const sent = []
-    const send = async (groups, msg) => sent.push({ groups, msg })
-    const run = () => notifyAnchorLive([{ roomId: "1960" }], models, { groups: [20000], store, status, directory, send })
-    setLiveAlert("20001", true)
-    setLiveAlert("20002", false)
-    setLiveAlert("20003", true) // 已完成的人订阅了也不该被 @
-    await check("订阅者被 @，未订阅/已完成/「公共队列」都不 @", async () => {
-      const n = await run()
-      assert.equal(n, 1)
-      const text = JSON.stringify(sent[0].msg)
-      assert.ok(text.includes("20001"), text)
-      assert.ok(!text.includes("20002"), text)
-      assert.ok(!text.includes("20003"), text)
-      assert.ok(text.includes("阿修Axiu"), text)
-      assert.ok(hasUrl(text, "https://live.bilibili.com/1960"), text)
+    check("开关可读可写、按榜独立", () => {
+      setLiveAlert("123", "幻想真境剧诗", true)
+      setLiveAlert("123", "幽境危战", true)
+      assert.equal(isLiveAlertOn("123", "幻想真境剧诗"), true)
+      setLiveAlert("123", "幻想真境剧诗", false)
+      assert.equal(isLiveAlertOn("123", "幻想真境剧诗"), false)
+      assert.equal(isLiveAlertOn("123", "幽境危战"), true)
+      assert.deepEqual(liveAlertOf("123").sheets, ["幽境危战"])
     })
-    await check("没人订阅：整条不发", async () => {
-      setLiveAlert("20001", false)
-      sent.length = 0
-      assert.equal(await run(), 0)
-      assert.equal(sent.length, 0)
+    check("关到没有订阅就清空这个人", () => {
+      setLiveAlert("123", "幽境危战", false)
+      assert.deepEqual(liveAlertOf("123").sheets, [])
+      const raw = JSON.parse(fs.readFileSync(config.liveAlertsPath, "utf8"))
+      assert.equal(raw.version, 3)
+      assert.ok(!raw.uids["123"])
     })
-    check("订阅开关可读可写", () => {
-      setLiveAlert("123", true)
-      assert.equal(isLiveAlertOn("123"), true)
-      setLiveAlert("123", false)
-      assert.equal(isLiveAlertOn("123"), false)
-    })
-    check("可按主播订阅：只命中订阅的那一位", () => {
-      setLiveAlertAnchors("456", ["阿修Axiu"])
-      assert.equal(isLiveAlertOn("456", "阿修Axiu"), true)
-      assert.equal(isLiveAlertOn("456", "听雨"), false)
-      assert.deepEqual(liveAlertOf("456"), { on: true, all: false, anchors: ["阿修Axiu"] })
-      setLiveAlertAnchors("456", ["阿修Axiu", "听雨"])
-      assert.equal(isLiveAlertOn("456", "听雨"), true)
-      setLiveAlertAnchors("456", [])
-      assert.equal(liveAlertOf("456").on, false)
-    })
-    check("旧版订阅没有 anchors 字段时仍按全部主播处理", () => {
-      setLiveAlert("789", true)
-      assert.equal(liveAlertOf("789").all, true)
-      assert.equal(isLiveAlertOn("789", "任意主播"), true)
-      setLiveAlert("789", false)
-    })
-    check("订阅里的旧名与输入别名都归一到正名", () => {
-      /** 直接写旧名，模拟改别名配置前留下的订阅文件 */
-      setLiveAlertAnchors("456", ["旧阿修"])
-      assert.deepEqual(liveAlertOf("456"), { on: true, all: false, anchors: ["阿修Axiu"] })
-      assert.equal(isLiveAlertOn("456", "阿修"), true)
-      assert.equal(isLiveAlertOn("456", "旧阿修"), true)
-      assert.equal(isLiveAlertOn("456", "听雨"), false)
-      setLiveAlertAnchors("456", [])
-    })
-    check("主播订阅不会把未订阅主播的开播推给本人", async () => {
-      setLiveAlertAnchors("20001", ["不存在的主播"])
-      sent.length = 0
-      assert.equal(await run(), 0)
-      assert.equal(sent.length, 0)
+    check("旧版按主播的订阅不会被当成任何榜", () => {
+      fs.writeFileSync(config.liveAlertsPath, JSON.stringify({ version: 2, uids: { "456": { at: 1, anchors: ["阿修Axiu"] } } }))
+      assert.deepEqual(liveAlertOf("456").sheets, [])
+      assert.equal(isLiveAlertOn("456", "幻想真境剧诗"), false)
     })
   }
   console.log("\n【4】展示：只显示直播中/未开播")
@@ -507,8 +451,6 @@ await (async () => {
   const ENV = await ensureEnv({ prefix: "abyss-live-dedupe-" })
   const { config } = await import("../components/config.js")
   const { LiveStatus } = await import("../model/live-status.js")
-  const { notifyAnchorLive } = await import("../modules/anchor-live.js")
-  const { setLiveAlert } = await import("../model/live-alerts.js")
   config.anchorLivePath = path.join(ENV.dir, "anchor-live.json")
   config.liveAlertsPath = path.join(ENV.dir, "live-alerts.json")
   config.anchor_live.enable = true
@@ -586,24 +528,6 @@ await (async () => {
       assert.equal((await live.refresh(models, 63_000, { force: true })).length, 1)
       assert.deepEqual(live.takePending().map(e => e.roomId), [ROOM])
     })
-  }
-  console.log("\n【4】同一主播多榜只发一条群消息")
-  {
-    const models = [modelOf("幻想真境剧诗"), modelOf("幽境危战")]
-    const status = { roomOf: e => (String(e?.roomId) === ROOM ? ROOM : "") }
-    const store = { qqsOf: () => ["20001"], get: () => ({ row: 10, nickname: "甲" }) }
-    const directory = async () => new Map([["甲", "20001"]])
-    const sent = []
-    const send = async (groups, msg) => sent.push({ groups, msg })
-    setLiveAlert("20001", true)
-    await check("两榜命中同一直播间，send 只调用一次", async () => {
-      const n = await notifyAnchorLive([{ roomId: ROOM }], models, { groups: [20000], store, status, directory, send })
-      assert.equal(n, 1)
-      assert.equal(sent.length, 1)
-      const text = JSON.stringify(sent[0].msg)
-      assert.ok(text.includes("幻想真境剧诗") && text.includes("幽境危战"), text)
-    })
-    setLiveAlert("20001", false)
   }
   console.log("\n【5】并发 refresh 不产生重复事件")
   {
