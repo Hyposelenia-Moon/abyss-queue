@@ -64,7 +64,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `live-push.test.mjs` | 开播推送合并卡：只在开播阶段出图、字段来自快照、表里找不到返回 null、超时与异常都退回 null、同房间并发只渲染一次、按群按榜算 @ 名单并与图一起返回 |
 | `live-follow.test.mjs` | 爱播关注文件：未关注、写入与换人只留一条、`at` 刷新、反查顺序、取关幂等、坏 QQ / 空名 / 坏 JSON 容错 |
 | `anchor-live-card.test.mjs` | 开播卡片：只在直播中出图、排队分组与计数、封面下载（Referer / 缓存 / 失败回落）与模板契约 |
-| `anchor-names.test.mjs` | 主播名字映射文件：v2 分组（一个 QQ 挂多个别名，值也可单字符串）、键可为群昵称、重复别名先登记、旧平铺与 `names` 段已下线（返回空映射）、坏值与坏 JSON 容错 |
+| `anchor-names.test.mjs` | 主播名字映射文件：v2 分组（一个 QQ 挂多个别名，值也可单字符串）、键可为群昵称、重复别名先登记、旧平铺与 `names` 段已下线（返回空映射）、坏值与坏 JSON 容错；`#主播` / `#关注` 的名字解析（表内名 → `anchor_aliases` → 别名文件反查） |
 | `attack.test.mjs`、`attack-api.test.mjs` | 攻炼 5 模式 × 3 目标的解析与简写、版更日历与「同一期只播一次」；端到端 `/api/save` 的攻炼写法（旧式套件，独立于 `editor.test.mjs`） |
 | `call-host.test.mjs` | 呼叫成员 / 主播的冷却与宿主限制 |
 | `help.test.mjs` | 帮助页内容门禁（命令以 `#` 开头、不出现配置键 / 路径）与同源文本回退 |

@@ -2,11 +2,12 @@
 import { config } from "../components/config.js"
 import { PLUGIN_DSC, PLUGIN_NAME } from "../components/constants.js"
 import { AppBase } from "../components/base.js"
-import { canonicalAnchor, compileAliases } from "../components/aliases.js"
+import { compileAliases } from "../components/aliases.js"
 import { anchorDetailView } from "../components/render.js"
 import { followAnchor, followOf, unfollowAnchor } from "../model/live-follow.js"
 import { liveLookup } from "../modules/anchor-live.js"
 import { replyAnchorDetail } from "../modules/anchor-detail.js"
+import { resolveAnchorName } from "../modules/anchor-resolve.js"
 
 const aliases = () => compileAliases(config.anchor_aliases)
 const USAGE = "用法：#关注 <主播名>（每人只能关注一位，换人直接再发一次）\n#取关 —— 取消关注\n#爱播 —— 看关注的那位（与 #主播 <名字> 一样）"
@@ -36,7 +37,7 @@ export class AbyssFollow extends AppBase {
         return this.reply(cur ? `你当前关注的是「${cur}」。\n${USAGE}` : `还没有关注任何主播。\n${USAGE}`, true)
       }
       const models = await this.models()
-      const detail = anchorDetailView([...models.values()], canonicalAnchor(arg, aliases()), { liveLookup })
+      const detail = anchorDetailView([...models.values()], resolveAnchorName(models, arg, aliases()), { liveLookup })
       if (!detail) return this.reply(`没找到「${arg}」这位主播，可以用 #主播 看名单。`, true)
       const isNew = followAnchor(qq, detail.name)
       return this.reply(

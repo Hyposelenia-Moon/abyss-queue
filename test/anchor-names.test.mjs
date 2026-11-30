@@ -13,6 +13,8 @@ await (async () => {
   const { config } = await import("../components/config.js")
   config.anchorNamesPath = path.join(ENV.dir, "anchor-names.json")
   const { readAnchorNames, groupNameOfAnchor } = await import("../model/anchor-names.js")
+  const { resolveAnchorName } = await import("../modules/anchor-resolve.js")
+  const { compileAliases } = await import("../components/aliases.js")
   console.log(`临时目录：${ENV.dir}\n`)
 
   const write = raw => fs.writeFileSync(config.anchorNamesPath, JSON.stringify(raw))
@@ -78,6 +80,25 @@ await (async () => {
   fs.writeFileSync(config.anchorNamesPath, "{ 坏 JSON")
   await check("JSON 坏了返回空映射而不是抛错", () => {
     assert.deepEqual(read(), {})
+  })
+
+/* ⑩ 命令解析：`#主播 阿修` / `#关注 阿修` 也能认出来 */
+  write({ version: 2, anchors: { "1194310418": ["阿修Axiu", "阿修"], "1961848018": ["漠天秋", "漠佬"] } })
+  const models = [{ anchors: [{ name: "阿修Axiu" }, { name: "漠天秋" }] }]
+  await check("命令解析：表内名精确命中，不再走别名查表", () => {
+    assert.equal(resolveAnchorName(models, "阿修Axiu"), "阿修Axiu")
+    assert.equal(resolveAnchorName(models, " 漠天秋 "), "漠天秋")
+  })
+  await check("命令解析：别名文件里的别名能反查成表内名", () => {
+    assert.equal(resolveAnchorName(models, "阿修"), "阿修Axiu")
+    assert.equal(resolveAnchorName(models, "漠佬"), "漠天秋")
+  })
+  await check("命令解析：配置里的 anchor_aliases 优先于别名文件", () => {
+    const aliases = compileAliases({ 漠天秋: ["阿修"] })
+    assert.equal(resolveAnchorName(models, "阿修", aliases), "漠天秋")
+  })
+  await check("命令解析：都对不上时原样返回，让调用方报「没找到」", () => {
+    assert.equal(resolveAnchorName(models, "路人甲"), "路人甲")
   })
 
   finish()

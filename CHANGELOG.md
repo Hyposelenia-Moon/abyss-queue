@@ -2,6 +2,11 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.11.1
+
+### 修复
+- `#主播 <别名>` / `#关注 <别名>` 识别不出别名文件里的叫法：新增 `modules/anchor-resolve.js`，按「表内名精确 → 配置 `anchor_aliases` → `anchor-names.json` 反查」解析，解析到表内名后再查详情；都对不上仍回原来的「没找到」文案。
+
 ## 4.11.0
 
 ### 变更

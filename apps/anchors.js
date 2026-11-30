@@ -3,10 +3,11 @@ import { config } from "../components/config.js"
 import { PLUGIN_DSC, PLUGIN_NAME } from "../components/constants.js"
 import { versionFooter } from "../components/pluginVersion.js"
 import { renderAnchorsImg } from "../components/render-html.js"
-import { canonicalAnchor, compileAliases } from "../components/aliases.js"
+import { compileAliases } from "../components/aliases.js"
 import { resolveSheet, sheetChoices } from "../modules/router.js"
 import { liveLookup } from "../modules/anchor-live.js"
 import { replyAnchorDetail } from "../modules/anchor-detail.js"
+import { resolveAnchorName } from "../modules/anchor-resolve.js"
 import { AppBase } from "../components/base.js"
 
 const aliases = () => compileAliases(config.anchor_aliases)
@@ -32,7 +33,7 @@ export class AbyssAnchorList extends AppBase {
             version: versionFooter(PLUGIN_NAME),
             liveLookup,
           })
-        const out = await replyAnchorDetail(this, this.e, models, canonicalAnchor(arg, aliases()), { liveLookup })
+        const out = await replyAnchorDetail(this, this.e, models, resolveAnchorName(models, arg, aliases()), { liveLookup })
         if (out === null) return this.reply(`没找到「${arg}」这个榜或主播。榜：${sheetChoices(models).join("、")}`, true)
         return out
       }
