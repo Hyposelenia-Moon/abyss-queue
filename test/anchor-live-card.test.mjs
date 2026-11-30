@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { anchorLiveView } from "../components/render.js"
+import { anchorLiveStatusText, anchorLiveView } from "../components/render.js"
 import { fetchCoverUri, renderAnchorLiveImg } from "../components/render-html.js"
 import { createChecker } from "./_helper.mjs"
 
@@ -73,9 +73,26 @@ const liveLookup = ref => {
   return null
 }
 
-// ① 没开播不出卡片
-check("没开播时 anchorLiveView 返回 null，不开播的入口不会误出图", () => {
-  assert.equal(anchorLiveView(models, "听雨", { liveLookup }), null)
+// ① 没开播也出卡片，只是页头写「未开播」
+check("没开播时也返回视图：isLive=false、标题写未开播、封面回落首字", () => {
+  const off = anchorLiveView(models, "听雨", { liveLookup })
+  assert.equal(off.isLive, false)
+  assert.equal(off.liveTitle, "未开播")
+  assert.equal(off.cover, "")
+  assert.equal(off.initial, "听")
+  assert.equal(off.link, entryUrl("2002"))
+})
+check("开播状态文字：未开播 / 直播中 / 表里没填 B 站", () => {
+  const off = anchorLiveView(models, "听雨", { liveLookup })
+  assert.equal(anchorLiveStatusText(off), `开播状态：未开播 · ${entryUrl("2002")}`)
+  const live = anchorLiveView(models, "阿修Axiu", { liveLookup })
+  assert.equal(anchorLiveStatusText(live), `开播状态：直播中 · ${entryUrl("1960")}`)
+  const noEntry = anchorLiveView(
+    [{ name: "幽境危战", anchors: [{ name: "没有B站的主播", duty: "危战", recommend: "NPC", entry: [] }], rows: [] }],
+    "没有B站的主播",
+    { liveLookup },
+  )
+  assert.equal(anchorLiveStatusText(noEntry), "开播状态：表里还没填 B 站")
 })
 
 // ② 开播视图的基本信息
@@ -235,11 +252,16 @@ check("开播卡片模板：云雾磨砂底 + 封面回落首字 + 队列行 + �
   assert.match(tpl, /width:\s*760px/)
 })
 
-check("`#主播 X` 只在开播时走开播卡片，未开播仍回文本详情", () => {
+check("`#主播 X` 开播与没开播都走同一张卡片，开播状态跟一行文字", () => {
   assert.match(app, /replyAnchorDetail\(/)
   assert.match(detail, /renderAnchorLiveImg\(/)
-  assert.match(detail, /\.live\?\.state === "live"/)
-  assert.match(detail, /reply\(text, true\)/)
+  assert.match(detail, /anchorLiveStatusText\(/)
+  assert.match(detail, /entry:\s*\{\s*head:/)
+  assert.doesNotMatch(detail, /reply\(text, true\)/)
+})
+check("卡片页头按 isLive 写「直播中 / 未开播」，未开播用灰字", () => {
+  assert.match(tpl, /\{\{if isLive\}\}<span class="count status">直播中<\/span>/)
+  assert.match(tpl, /\{\{else\}\}<span class="count status off">未开播<\/span>\{\{\/if\}\}/)
 })
 
 check("分区是纯数字 id 时不显示，带文字的分区照常显示", () => {

@@ -1,6 +1,6 @@
-/** 单个主播详情：开播时出卡片图，没开播回文本（`#主播 <名字>` 与 `#爱播` 共用同一份口径） */
+/** 单个主播详情：统一出卡片图，开播状态另跟一行文字（`#主播 <名字>` 与 `#爱播` 共用同一份口径） */
 import { renderAnchorLiveImg } from "../components/render-html.js"
-import { anchorDetailView, renderAnchorDetail } from "../components/render.js"
+import { anchorDetailView, anchorLiveStatusText, renderAnchorDetail } from "../components/render.js"
 import { versionFooter } from "../components/pluginVersion.js"
 import { PLUGIN_NAME } from "../components/constants.js"
 
@@ -12,7 +12,11 @@ export const replyAnchorDetail = async (ctx, e, models, name, { liveLookup, vers
   const detail = anchorDetailView([...models.values()], name, { liveLookup })
   if (!detail) return null
   const text = renderAnchorDetail(detail)
-  const live = (detail.entryViews ?? []).some(item => item.live?.state === "live")
-  if (live) return renderAnchorLiveImg(ctx, e, [...models.values()], detail.name, { version, liveLookup, text })
-  return ctx.reply(text, true)
+  /* 图是静态快照，开播状态会变，所以状态放在图下面跟一行文字（带直播间链接） */
+  return renderAnchorLiveImg(ctx, e, [...models.values()], detail.name, {
+    version,
+    liveLookup,
+    text,
+    entry: { head: anchorLiveStatusText(detail) },
+  })
 }

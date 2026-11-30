@@ -217,6 +217,7 @@
       /* 画布上的小字落在云雾上，比卡片内深一档 */
       .title .count { color: var(--aq-ink-2); }
       .title .count.status { color: #1d5a3f; }
+      .title .count.status.off { color: var(--aq-ink-4); }
       .foot, .ver { color: #4a5466; }
       .ver { color: rgba(74, 84, 102, 0.72); }
     </style>
@@ -225,7 +226,7 @@
     <div class="card">
       <div class="title">
         <span>{{name}}</span>
-        <span class="count status">直播中</span>
+        {{if isLive}}<span class="count status">直播中</span>{{else}}<span class="count status off">未开播</span>{{/if}}
       </div>
 
       <div class="hero">
@@ -235,7 +236,7 @@
             {{if recommend}}<span class="rec on">{{recommend}}</span>{{else}}<span class="rec">未评级</span>{{/if}}
             <span class="duty">专职 · {{dutyText}}</span>
           </div>
-          <div class="ltitle">{{liveTitle}}</div>
+          {{if isLive}}<div class="ltitle">{{liveTitle}}</div>{{/if}}
           {{if area}}<div class="larea">{{area}}</div>{{/if}}
           {{if link}}<div class="llink">{{link}}</div>{{/if}}
         </div>

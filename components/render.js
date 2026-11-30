@@ -405,6 +405,16 @@ export function anchorDetailView(models, name, { liveLookup = null } = {}) {
   }
 }
 
+/** 卡片下方跟一条开播状态文字：图是快照，状态会变，文字里带链接方便点进去 */
+export function anchorLiveStatusText(view) {
+  const entries = Array.isArray(view?.entryViews) ? view.entryViews : null
+  const hasEntry = entries ? entries.length > 0 : Boolean(view?.hasEntry)
+  if (!hasEntry) return "开播状态：表里还没填 B 站"
+  const isLive = entries ? entries.some(e => e.live?.state === "live") : Boolean(view?.isLive)
+  const link = clean(entries ? entries.map(e => e.live?.link || e.url).find(Boolean) : view?.link)
+  return `开播状态：${isLive ? "直播中" : "未开播"}${link ? ` · ${link}` : ""}`
+}
+
 export function renderAnchorDetail(view) {
   if (!view) return "没找到这位主播"
   const lines = [`【${view.name}】${view.recommend ? `【${view.recommend}】` : ""}`.trim(), "————————————"]
@@ -423,15 +433,16 @@ export function renderAnchorDetail(view) {
 }
 
 /**
- * 开播卡片：只在主播「正在直播」时用（`#主播 <名字>` 的图）。
+ * 主播卡片：`#主播 <名字>` 与 `#爱播` 共用，开播与未开播都出这张图。
  * 推荐度 / 专职 / 强项复用 `anchorDetailView`，再按榜列出还在排队与等待开启的人；
  * 一榜最多列 `limit` 行，多出的用 `more` 计数，图上写「还有 N 人」。
+ * `isLive` 决定页头写「直播中」还是「未开播」，也决定封面取真实图还是首字占位。
  */
 export function anchorLiveView(models, name, { liveLookup = null, limit = 8 } = {}) {
   const detail = anchorDetailView(models, name, { liveLookup })
   if (!detail) return null
-  const live = (detail.entryViews ?? []).map(e => e.live).find(v => v?.state === "live") ?? null
-  if (!live) return null
+  const live = (detail.entryViews ?? []).map(e => e.live).find(Boolean) ?? null
+  const isLive = live?.state === "live"
   const queues = []
   let queued = 0
   let waiting = 0
@@ -471,12 +482,14 @@ export function anchorLiveView(models, name, { liveLookup = null, limit = 8 } = 
     dutyText: detail.duties.length ? detail.duties.join(" / ") : "未标注",
     skills: detail.skills,
     live,
-    liveTitle: clean(live.title) || "正在直播",
+    isLive,
+    liveTitle: isLive ? clean(live?.title) || "正在直播" : "未开播",
     /* 分区偶尔会带回纯数字 id，那种值在卡片上没有意义 */
-    area: /[^\d\s]/.test(clean(live.area)) ? clean(live.area) : "",
-    link: clean(live.link),
-    cover: clean(live.cover),
+    area: isLive && /[^\d\s]/.test(clean(live?.area)) ? clean(live?.area) : "",
+    link: clean(live?.link ?? (detail.entryViews ?? []).map(e => e.url).find(Boolean)),
+    cover: isLive ? clean(live?.cover) : "",
     initial: [...detail.name][0] ?? "",
+    hasEntry: (detail.entryViews ?? []).length > 0,
     queued,
     waiting,
     total: queued + waiting,

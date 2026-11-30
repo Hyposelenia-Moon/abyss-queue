@@ -265,13 +265,12 @@ console.log("【1】规则分发（只剩查询类指令）")
     }
   })
   const rName = await say(`#主播 ${FIRST_ANCHOR}`)
-  check("#主播 <名字> 文本输出该主播信息", () => {
+  check("#主播 <名字> 出卡片图，开播状态跟一行文字", () => {
     assert.equal(rName.fnc, "anchors")
-    const text = last(rName)
-    assert.ok(text.includes(FIRST_ANCHOR), text)
-    assert.ok(text.includes("专职："), text)
+    assert.ok(hasImage(rName), "应出主播卡片图")
+    const text = msgText(last(rName))
     assert.ok(text.includes("开播状态"), text)
-    assert.ok(!text.includes("[图片]"), text)
+    assert.ok(!text.includes("专职："), "正文不该再重复文本详情")
   })
   const rNobody = await say("#主播 查无此主播")
   check("#主播 <不认识的名字> 给出提示", () => {
@@ -281,9 +280,8 @@ console.log("【1】规则分发（只剩查询类指令）")
   const rAlias = await say("#主播 阿修")
   check("#主播 <别名>：阿修 也能查到正名", () => {
     assert.equal(rAlias.fnc, "anchors")
-    const text = last(rAlias)
-    assert.ok(text.includes(FIRST_ANCHOR), text)
-    assert.ok(!text.includes("没找到"), text)
+    assert.ok(hasImage(rAlias), "别名也要出卡片图")
+    assert.ok(!msgText(last(rAlias)).includes("没找到"), msgText(last(rAlias)))
   })
   const rHelp = await say("#排队帮助")
   check("#排队帮助 命中 help 并走帮助图", () => {

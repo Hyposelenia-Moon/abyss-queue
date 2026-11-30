@@ -228,6 +228,8 @@ const cases = [
       dutyText: "剧诗 / 危战",
       skills: [{ sheet: "幻想真境剧诗", skills: "痛苦号专职；不接受魔女任务都没做的号" }],
       live: { state: "live", label: "直播中" },
+      isLive: true,
+      hasEntry: true,
       liveTitle: "深渊排队 · 帮帮幽境危战 7.1",
       area: "虚拟主播 · 游戏",
       link: "https://live.bilibili.com/1960",
