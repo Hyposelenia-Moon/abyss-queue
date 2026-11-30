@@ -116,4 +116,26 @@ await check("攻炼里带版本的人名按人认：已完成段能点亮对应�
   assert.deepEqual(on.sort(), ["听雨", "阿修Axiu"].sort(), `已选中的是 ${on.join(" / ")}`)
 })
 
+await check("已完成落表成群昵称后，「本人已完成」仍算选中，再点一下能去掉", async () => {
+  /**
+   * 用户报的问题：排队表里点了「本人已完成」，保存后服务端把这一格写成这一行的群昵称
+   * （`editor/actions.js` 的 `statusWithSelfDone`），行就进了「已完成」列表。
+   * 再打开那一格时，值已经是「甲」而不是「本人已完成」——如果菜单只看字面值，
+   * 「本人已完成」就是灭的，菜单里又没有「甲」这颗胶囊，于是无法取消。
+   */
+  const data = makeData({ role: "self", nick: "甲", readonly: false })
+  data.sheets[0].rows[0].status = "甲"
+  const timers = makeFakeTimers()
+  const h = bootPage({ timers, dataFor: () => data })
+  await h.ready()
+  h.doneRow(10).onclick({ stopPropagation() {} })
+  h.el("msBody").querySelector('[data-pick="status"]').onclick({ stopPropagation() {} })
+  const btn = [...h.el("picker").querySelectorAll(".opt")].find(n => h.textOf(n).trim() === "本人已完成")
+  assert.ok(btn, "菜单里没有「本人已完成」")
+  assert.ok(btn.classList.contains("on"), "已写成群昵称的本人完成没有显示为选中，再点也去不掉")
+  btn.onclick({ stopPropagation() {} })
+  const cell = h.el("msBody").querySelector('[data-pick="status"]')
+  assert.ok(h.textOf(cell).includes("排队中"), `点掉后应回到排队中，实际是「${h.textOf(cell).trim()}」`)
+})
+
 await finish()

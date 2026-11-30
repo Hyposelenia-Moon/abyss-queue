@@ -2520,10 +2520,18 @@ window.addEventListener('error', ev => {
     /** 「公共队列」是「选择主播」里的公共队列占位，不是某个完成的人，这里得剔掉 */
     const anchors = (s.options.anchor || []).filter(o => o !== '公共队列')
     const temps = (s.statusTemp || []).filter(o => o !== '公共队列')
+    /**
+     * 「本人已完成」落表时会被服务端换成这一行的群昵称（`editor/actions.js` 的
+     * `statusWithSelfDone`），所以再打开这一格时值是「甲」而不是「本人已完成」。
+     * 只看字面值的话这颗胶囊是灭的，而菜单里又没有「甲」，用户就无法把本人完成点掉。
+     * 这里把「本行群昵称」也当成本人完成，胶囊保持点亮，再点一下就能清掉。
+     */
+    const selfName = String(value(s.rows.find(r => r.row === row) || {}, 'nickname') || '').trim()
+    const ownDone = picked.includes('本人已完成') || (Boolean(selfName) && picked.includes(selfName))
     const isDoneRow = picked.length > 0 && !picked.some(p => p === '排队中' || p === '等待开启')
     const chip = (o, cls) => `<button class="opt statopt ${picked.includes(o) ? 'on' : ''} ${cls || ''}" data-opt="${esc(o)}" type="button"><span>${esc(o)}</span></button>`
     host.innerHTML = `<div class="hd">完成情况 · 点谁完成了</div>` +
-      `<div class="opts"><button class="opt statopt ${picked.includes('本人已完成') ? 'on' : ''}" data-opt="本人已完成" type="button"><span>本人已完成</span></button></div>` +
+      `<div class="opts"><button class="opt statopt ${ownDone ? 'on' : ''}" data-opt="本人已完成" type="button"><span>本人已完成</span></button></div>` +
       (anchors.length ? `<div class="pknote">本榜主播</div><div class="opts anchor-grid">${anchors.map(o => chip(o)).join('')}</div>` : '') +
       (temps.length ? `<div class="pknote tempnote">本周期临时成员</div><div class="opts anchor-grid">${temps.map(o => chip(o, 'temp')).join('')}</div>` : '') +
       `<div class="addname"><input id="addNameInput" placeholder="收录本月临时成员…" maxlength="30"><button id="addNameBtn" type="button">收录</button></div>` +
@@ -2537,6 +2545,22 @@ window.addEventListener('error', ev => {
     host.querySelectorAll('[data-opt]').forEach(b => b.onclick = e => {
       e.stopPropagation()
       const o = b.dataset.opt
+      if (o === '本人已完成') {
+        const drop = list => {
+          for (const t of ['本人已完成', selfName]) {
+            const i = list.indexOf(t)
+            if (i >= 0) list.splice(i, 1)
+          }
+        }
+        if (ownDone) drop(picked)
+        else { drop(picked); picked.push('本人已完成') }
+        b.classList.toggle('on', picked.includes('本人已完成'))
+        sync()
+        mark(row, 'status', picked.join(','))
+        refreshCurrentRow(row)
+        host.classList.remove('open')
+        return
+      }
       const i = picked.indexOf(o)
       if (i >= 0) picked.splice(i, 1); else picked.push(o)
       b.classList.toggle('on', picked.includes(o))
