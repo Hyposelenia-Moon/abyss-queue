@@ -18,7 +18,7 @@ export const helpList = [
   {
     group: "主播与直播",
     list: [
-      { title: "#主播", desc: "三个榜的主播合并成一张表" },
+      { title: "#主播", desc: "各榜的主播合并成一张表" },
       { title: "#主播 <榜>", desc: "只看该榜主播" },
       { title: "#主播 <名字>", desc: "详情与开播状态（含链接）" },
       { title: "#关注 <主播名>", desc: "爱播：关注一位主播，开播时在推送里 @ 你" },

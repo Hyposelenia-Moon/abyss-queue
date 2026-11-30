@@ -116,7 +116,7 @@ Node 会把同一条请求发给所有监听器，后来的那个会与编辑器
 | `POST /api/roster` · `POST /api/tidy` | 推群成员名单 / 每日整理（插件现在进程内直调 `service.roster` / `service.tidy`，路由保留给页面与调试） |
 | `POST /api/live-alert` | 按榜开关开播提醒 `{ sheet, on }`：要带身份、且必须是本群成员（访客 / 名单外 403） |
 | `GET/POST /api/admins` | 白名单维护（主人或管理口令） |
-| `GET /font/cn.woff` · `GET /favicon.ico` | 页面字体（随源码入库，按固定路径直吐）/ 标签页图标（**先于口令校验**；href 按请求带的挂载前缀填） |
+| `GET /font/cn.woff` · `GET /favicon.ico` | 页面字体 / 标签页图标——**两条都先于口令校验**（`<link>` 与 CSS `url()` 带不了 `k`）；字体随源码入库、按固定路径直吐，图标 href 按请求带的挂载前缀填 |
 
 ## 分册（按需阅读）
 

@@ -209,11 +209,11 @@ body.attack-sheet .tablecard{--status-w:190px}
 .chipbtn:disabled{opacity:.45;cursor:not-allowed}
 /* 榜头那颗「整理本榜」跟标题一个量级，别再是小字链接的观感 */
 #tidyBtn{height:38px;padding:0 20px;font-size:15.5px;letter-spacing:.02em}
-/* 开播提醒：这个榜的开关，开着时高亮；成员也有，整理本榜只给管理端 */
-#alertBtn{height:38px;padding:0 18px;font-size:15.5px;letter-spacing:.02em}
-#alertBtn[aria-pressed="true"]{background:linear-gradient(155deg,#3a63c4,#1b3a8f);border-color:rgba(27,58,143,.5);color:#fff;
+/* 开播提醒：这个榜的开关，开着时高亮；管理页与填写页各一颗，共用一套样式与处理 */
+#alertBtn,#alertBtnFill{height:38px;padding:0 18px;font-size:15.5px;letter-spacing:.02em}
+#alertBtn[aria-pressed="true"],#alertBtnFill[aria-pressed="true"]{background:linear-gradient(155deg,#3a63c4,#1b3a8f);border-color:rgba(27,58,143,.5);color:#fff;
   box-shadow:0 0 0 3px rgba(27,58,143,.14)}
-#alertBtn[hidden],#tidyBtn[hidden]{display:none}
+#alertBtn[hidden],#alertBtnFill[hidden],#tidyBtn[hidden]{display:none}
 
 .tr{display:grid;grid-template-columns:var(--cols);align-items:center;gap:6px;
   min-height:var(--row-h);height:auto;padding:8px 8px;border-bottom:1px solid var(--line);
@@ -387,6 +387,8 @@ body.fillmode .tr.hd>span.h7{display:none}
 /* 填写页自己有 .fillfoot，#siteFooter 在页面容器外，两个都显示会重复一遍署名 */
 body.fillmode #siteFooter{display:none}
 .fillwrap{max-width:1360px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:13px;padding:4px 0 24px}
+/* 填写页左下角有固定的身份卡：底部按钮行左侧让出它的宽度，免得「新增一行」被压住 */
+body.fillmode .fillwrap .tablefoot{padding-left:252px}
 .fillhead{display:flex;justify-content:space-between;align-items:flex-end;padding:2px 4px;gap:16px}
 .fillhead .eyebrow{font-size:13px;color:var(--muted);letter-spacing:.08em}
 .fillhead h1{font-family:var(--display);font-size:34px;font-weight:normal;letter-spacing:.02em;margin-top:3px}
@@ -767,6 +769,7 @@ body.fillmode #siteFooter{display:none}
   body.fillmode .main{margin-left:10px;margin-right:10px;margin-top:10px}
   /* 手机档：底部被切页条占着，身份卡就不显示了（它在左下方，会跟切页条叠在一起） */
   body.fillmode .fillme{display:none}
+  body.fillmode .fillwrap .tablefoot{padding-left:0}
   /* 填写页头：窄屏把「榜名 + 上次保存」竖排。并排时右侧那串时间会占掉 ~150px，
      6 字榜名（如「幻想真境剧诗」）只剩不到 200px，正好被挤成「幻想真境剧 / 诗」两行。 */
   .fillhead{flex-direction:column;align-items:flex-start;gap:6px}
@@ -1288,7 +1291,7 @@ html{-webkit-tap-highlight-color:transparent}
         <div class="ch">
           <h2>排队中</h2><span class="sub" id="queueSub"></span>
           <div class="tools">
-            <button class="chipbtn" id="alertBtn" type="button" aria-pressed="false" title="这个榜里你选的主播开播时，@ 正在排队的人">开播提醒</button>
+            <button class="chipbtn" id="alertBtn" type="button" aria-pressed="false" title="这个榜里你选的主播开播时 @ 你（需在排队中）">开播提醒</button>
             <button class="chipbtn" id="tidyBtn" type="button">整理本榜</button>
           </div>
         </div>
@@ -1341,7 +1344,11 @@ html{-webkit-tap-highlight-color:transparent}
       </section>
       <div class="fillgrid">
         <section class="card tablecard">
-          <div class="ch"><h2>排队中</h2><span class="sub" id="fillSub"></span></div>
+          <div class="ch"><h2>排队中</h2><span class="sub" id="fillSub"></span>
+            <div class="tools">
+              <button class="chipbtn" id="alertBtnFill" type="button" aria-pressed="false" title="这个榜里你选的主播开播时 @ 你（需在排队中）">开播提醒</button>
+            </div>
+          </div>
           <div class="tr hd" id="fillHd"></div>
           <div id="fillGrid"></div>
           <div class="tablefoot">
@@ -2230,7 +2237,7 @@ window.addEventListener('error', ev => {
     $('fillMyDone').textContent = (mine ? (isDone(value(mine, 'status')) ? 1 : 0) : 0) + '/1'
     const myIdx = mine ? s.rows.filter(x => !isDone(x.status)).indexOf(mine) + 1 : 0
     $('fillHint').textContent = mine
-      ? '我的报名 · 序号 ' + (myIdx > 0 ? myIdx : '已完成') + ' · 点表格单元格直接改，改完自动保存'
+      ? '我的报名 · ' + (myIdx > 0 ? '序号 ' + myIdx : '已完成（不在队列中）') + ' · 点表格单元格直接改，改完自动保存'
       : ambiguous
         ? '表里有 ' + byNick.length + ' 行都叫「' + nick + '」，暂时认不出哪一行是你；请联系管理员在「归属状态」里确认，或在群里重新发一次「#排队」。'
         : '你还没有在这个榜报名；下面能看到整榜的排队情况。'
@@ -2325,13 +2332,16 @@ window.addEventListener('error', ev => {
    *   - 「整理本榜」只有管理端可见，群成员看不到这一颗。
    */
   function renderAlertBtn() {
-    const btn = $('alertBtn')
-    if (!btn) return
     const p = (st.meta && st.meta.perm) || {}
     const s = sheet()
     const on = Boolean(s) && alertSheets().includes(s.name)
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false')
-    btn.disabled = !!st.readonly || p.role === 'guest'
+    /* 管理页与填写页各一颗，同一份状态；群友的填写页也要能看到 */
+    for (const id of ['alertBtn', 'alertBtnFill']) {
+      const btn = $(id)
+      if (!btn) continue
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false')
+      btn.disabled = !!st.readonly || p.role === 'guest'
+    }
     const tidy = $('tidyBtn')
     if (tidy) tidy.hidden = !(p.owner || p.role === 'admin' || p.manage)
   }
@@ -3499,7 +3509,7 @@ window.addEventListener('error', ev => {
       toast('已整理本榜'); pageCache.clear(); await reloadAfterWrite()
     } catch (e) { toast('整理失败：' + e.message) }
   }
-  $('alertBtn').onclick = async () => {
+  const toggleAlert = async () => {
     const s = sheet()
     if (!s) return
     const on = alertSheets().includes(s.name)
@@ -3511,6 +3521,10 @@ window.addEventListener('error', ev => {
       renderAlertBtn()
       toast((on ? '已关闭「' : '已开启「') + s.name + '」开播提醒')
     } catch (e) { toast('设置失败：' + e.message) }
+  }
+  for (const id of ['alertBtn', 'alertBtnFill']) {
+    const btn = $(id)
+    if (btn) btn.onclick = toggleAlert
   }
   $('adminAddBtn').onclick = () => adminChange('add', $('adminAdd').value)
   $('adminAdd').onkeydown = e => { if (e.key === 'Enter') adminChange('add', $('adminAdd').value) }

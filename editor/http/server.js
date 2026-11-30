@@ -171,6 +171,21 @@ export const createHandler = deps => {
     linkGuard.succeed(ip)
     return json(res, 200, { ok: true, url })
   }
+  /* 字体随源码入库，是公开资源：CSS 里的 url() 带不了 k 参数，必须放在鉴权之前 */
+  if (req.method === "GET" && FONT_FILES.has(pathname)) {
+    try {
+      const buf = await fsp.readFile(path.join(PLUGIN_DIR, "resources", "common", "font", FONT_FILES.get(pathname)))
+      res.writeHead(200, {
+        "content-type": "font/woff",
+        "content-length": String(buf.length),
+        "cache-control": "public, max-age=604800",
+      })
+      return res.end(buf)
+    } catch {
+      res.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
+      return res.end("font unavailable")
+    }
+  }
   const adminSession = adminSessionOf(req)
   const adminCookieOk = Boolean(adminSession && roleOf({ qq: adminSession.qq }).role === "admin")
   if (!authorized(req) && !adminCookieOk) {
@@ -241,20 +256,6 @@ export const createHandler = deps => {
           .replaceAll("__NONCE__", nonce),
         { headers: { "cache-control": "no-store" } },
       )
-    }
-    if (req.method === "GET" && FONT_FILES.has(pathname)) {
-      try {
-        const buf = await fsp.readFile(path.join(PLUGIN_DIR, "resources", "common", "font", FONT_FILES.get(pathname)))
-        res.writeHead(200, {
-          "content-type": "font/woff",
-          "content-length": String(buf.length),
-          "cache-control": "public, max-age=604800",
-        })
-        return res.end(buf)
-      } catch {
-        res.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
-        return res.end("font unavailable")
-      }
     }
     if (req.method === "GET" && pathname === "/api/version")
       return json(res, 200, {

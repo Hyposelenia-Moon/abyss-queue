@@ -6,6 +6,7 @@ import { createChecker, Paths } from "./_helper.mjs"
 const { check, finish } = createChecker("版式契约")
 
 const read = rel => fs.readFileSync(path.join(Paths.root, rel), "utf8")
+const APP_DIR = path.join(Paths.root, "apps")
 /** 只取 <style> 里的 CSS：别让 body 里的标记蒙到断言 */
 const cssOf = html => html.slice(html.indexOf("<style>"), html.indexOf("</style>"))
 const hasCenter = (css, cls) => new RegExp(`\\.${cls}\\s*\\{[^}]*text-align:\\s*center`, "s").test(css)
@@ -492,6 +493,54 @@ check("开播提醒按钮在排队卡表头，接口按身份判权", () => {
   if (!/memberStateOf\(caller\)\s*===\s*false/.test(route)) throw new Error("接口没有判本群成员")
   /** 页面状态由服务端下发，前端不自己猜 */
   if (!/alerts:\s*caller\.identity/.test(read("editor/queue-view.js"))) throw new Error("perm.alerts 没有下发")
+})
+
+check("填写页也有开播提醒开关，底部按钮行给身份卡让位", () => {
+  const html = read("editor/editor.html")
+  const fill = html.slice(html.indexOf('id="p-fill"'), html.indexOf('id="p-overview"'))
+  if (!/id="alertBtnFill"/.test(fill)) throw new Error("填写页没有开播提醒按钮：群友进不来管理页，等于没有开关")
+  if (fill.indexOf('id="alertBtnFill"') > fill.indexOf('id="fillGrid"')) throw new Error("开播提醒应放在填写页排队卡表头")
+  const css = cssOf(html)
+  if (!/#alertBtnFill\[aria-pressed="true"\]/.test(css)) throw new Error("填写页按钮没有开启态样式")
+  /** 同一份状态：两个 id 一起刷新，点击走同一个处理函数 */
+  const js = html.slice(html.indexOf("function renderAlertBtn"))
+  if (!/\['alertBtn', 'alertBtnFill'\]/.test(js)) throw new Error("renderAlertBtn 没有同时刷新两颗按钮")
+  if (!/for \(const id of \['alertBtn', 'alertBtnFill'\]\)[\s\S]{0,120}onclick = toggleAlert/.test(html))
+    throw new Error("填写页按钮没有绑定同一套点击处理")
+  /** 左下角身份卡是 fixed 的，底部按钮行左侧要让出它的宽度；手机档身份卡隐藏，留白要撤回 */
+  if (!/body\.fillmode \.fillwrap \.tablefoot\s*\{\s*padding-left:\s*252px/.test(css))
+    throw new Error("填写页底部按钮行没有给身份卡让出宽度")
+  if (!/body\.fillmode \.fillwrap \.tablefoot\s*\{\s*padding-left:\s*0\s*\}/.test(css))
+    throw new Error("手机档没有撤回身份卡留白")
+})
+
+check("网页字体是公开资源：路由必须在鉴权之前", () => {
+  const server = read("editor/http/server.js")
+  const font = server.indexOf("FONT_FILES.has(pathname)")
+  const auth = server.indexOf("if (!authorized(req) && !adminCookieOk)")
+  if (font < 0) throw new Error("没有字体路由")
+  if (auth < 0) throw new Error("没有鉴权闸门")
+  if (font > auth) throw new Error("字体路由在鉴权之后：群友的页面会 403、回落到系统字体")
+  if (!/font\/woff/.test(server.slice(font, font + 600))) throw new Error("字体路由没有按 woff 返回")
+})
+
+check("总览图里的 #命令 都在规则表里，已下线的命令不再出现", () => {
+  const menu = read("resources/queue/menu.html")
+  /* 只看正文：<style> 里的十六进制颜色（如 #eef1f5）不是命令 */
+  const body = menu.slice(menu.indexOf("</style>"))
+  if (/#排队开播提醒/.test(body)) throw new Error("总览图还写着已下线的 #排队开播提醒")
+  if (/#关注/.test(body) === false || /#爱播/.test(body) === false) throw new Error("总览图没有列出 #关注 / #爱播")
+  const names = [...new Set((body.match(/#[\u4e00-\u9fa5][\u4e00-\u9fa5A-Za-z]*/g) ?? []))]
+  const sources = fs
+    .readdirSync(APP_DIR)
+    .filter(name => name.endsWith(".js"))
+    .map(name => fs.readFileSync(path.join(APP_DIR, name), "utf8"))
+    .join("\n")
+  for (const name of names) {
+    if (!sources.includes(name)) throw new Error(`总览图写了 ${name}，但 apps/ 里没有这条命令`)
+  }
+  const help = read("resources/queue/help-cfg.js")
+  if (/三个榜/.test(help)) throw new Error("帮助图还写着「三个榜」：本站有四个榜")
 })
 
 await finish()
