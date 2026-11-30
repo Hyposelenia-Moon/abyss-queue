@@ -487,7 +487,8 @@ export function anchorLiveView(models, name, { liveLookup = null, limit = 8 } = 
     /* 分区偶尔会带回纯数字 id，那种值在卡片上没有意义 */
     area: isLive && /[^\d\s]/.test(clean(live?.area)) ? clean(live?.area) : "",
     link: clean(live?.link ?? (detail.entryViews ?? []).map(e => e.url).find(Boolean)),
-    cover: isLive ? clean(live?.cover) : "",
+    /* 封面（B 站头像）与开播无关：未开播也照常显示，取不到才回落首字 */
+    cover: clean(live?.cover),
     initial: [...detail.name][0] ?? "",
     hasEntry: (detail.entryViews ?? []).length > 0,
     queued,

@@ -67,20 +67,29 @@ const liveLookup = ref => {
       link: entryUrl(roomId),
       checkedAt: 1_700_000_000_000,
       title: "",
-      cover: "",
+      cover: "https://i0.hdslb.com/face-2002.png",
       area: "",
     }
   return null
 }
 
-// ① 没开播也出卡片，只是页头写「未开播」
-check("没开播时也返回视图：isLive=false、标题写未开播、封面回落首字", () => {
+// ① 没开播也出卡片，只是页头写「未开播」；封面（B 站头像）照常带出
+check("没开播时也返回视图：isLive=false、标题写未开播、封面照常带出", () => {
   const off = anchorLiveView(models, "听雨", { liveLookup })
   assert.equal(off.isLive, false)
   assert.equal(off.liveTitle, "未开播")
-  assert.equal(off.cover, "")
+  assert.equal(off.cover, "https://i0.hdslb.com/face-2002.png")
   assert.equal(off.initial, "听")
   assert.equal(off.link, entryUrl("2002"))
+})
+check("没开播且没有封面时回落首字", () => {
+  const noCover = ref => {
+    const got = liveLookup(ref)
+    return got ? { ...got, cover: "" } : null
+  }
+  const off = anchorLiveView(models, "听雨", { liveLookup: noCover })
+  assert.equal(off.cover, "")
+  assert.equal(off.initial, "听")
 })
 check("开播状态文字：未开播 / 直播中 / 表里没填 B 站", () => {
   const off = anchorLiveView(models, "听雨", { liveLookup })
