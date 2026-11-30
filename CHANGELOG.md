@@ -2,6 +2,33 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.8.0
+
+- **直播 · 数据源改吃 LinkFlow api:1**：LinkFlow 3.4.1 起对外只保留 `getSnapshot` / `status` / 开播事件 / `onLivePush`，去掉了 `refresh` 与 `watch`。`model/live-source.js` 只读快照、快照没命中就自己查 B 站，不再催对方刷新，也不再向对方登记订阅；`anchor_live.source` 三档与回落口径不变。
+- **直播 · 开播推送追加合并图**：注册 `onLivePush`，开播那一轮把「主播信息 + 深渊排队」合成一张图（复用 `queue/anchor-live.html`）交回去，由 LinkFlow 追加在推送末尾并占封面位。只处理开播；2.4 秒内没出图、取数失败或桥接没有这个钩子，一律返回 null，推送退回纯文本。
+- **工程 · 套件 66 套**：新增 `test/live-push.test.mjs`（10 条），`test/live-bridge.test.mjs` 按 api:1 重写（16 条）；全量 65 通过 / 1 跳过。
+
+## 4.7.2
+
+- **工程 · 修掉 CodeQL `js/incomplete-sanitization`**：`test/layout.test.mjs` 的 `lastRule()` 把选择器拼进 `new RegExp()` 时只转义了点号，反斜杠没管；改成整串转义（`[.*+?^${}()|[\]\\]`），匹配行为不变。
+
+## 4.7.1
+
+- **工程 · 依赖只留框架没有的**：`package.json` 删掉 `yaml`（`^2.9.1`）与 `express`（`^5.2.1`）——这两个 Yunzai 根目录已有（yaml 同版本、express `^5.3.0`），运行期一律从 `<bot根>/node_modules` 向上解析，顺带消掉 express 的版本漂移；只保留框架没有的 `jszip`。测试要用的 `yaml` / `express` 不再写进 `package.json`：CI 里 `npm install --no-save yaml express`，独立 checkout 临时借框架的两份（见 `test/README.md`）。`AGENTS.md` §五补一条依赖口径。
+
+## 4.7.0
+
+- **新增 · `#主播 <名字>` 开播卡片**：主播正在直播时不再回纯文本，而是出 `resources/queue/anchor-live.html`——封面（服务端带 `Referer` 下载、8 秒超时、上限 3MB、缓存 10 分钟，失败回落主播名首字占位）、直播标题 / 分区 / 直播间链接、推荐度与专职、逐榜强项，以及「深渊排队」区块（只列排队中与等待开启，每榜最多 8 行，多出的写「这一榜还有 N 人在等」）；没开播时仍回文本详情。
+- **工程 · 版本 4.7.0**：新增 `test/anchor-live-card.test.mjs`（16 条）覆盖开播判定、逐榜分组与计数（只数排队中与等待开启）、逗号/顿号多主播匹配、每榜 8 行与「还有 N 人」、封面下载（`Referer` / 10 分钟缓存 / 失败与超时回落空串）、模板静态契约与 `apps/anchors.js` 的分派；先在改坏的 `render.js` 上转红再恢复。`test/render-check.mjs` 样例从四张扩到五张（5/5 渲染正常）。套件 **65 套（`test/` 31 + `editor/test/` 34）**，全量 64 通过 / 1 跳过，`doc-check` 绿。
+
+## 4.6.0
+
+- **数据源 · 直播状态可复用 LinkFlow 的轮询**：新增 `model/live-source.js`——`anchor_live.source` 为 `auto`（默认）时，若检测到 LinkFlow 的 `globalThis.LinkFlowLive`（api:2）就只读它的内存快照，并按房间号 / uid 向它登记 `watch`（只轮询、不进它的 `#直播订阅列表`）；快照没有的条目让它立刻拉一次，仍没有就回落自己查 B 站。`self` 只自己查，`linkflow` 优先桥接、桥接没就绪时**仍退回自己查**。`LiveStatus` 只多一个 `source` 注入点与 `noteExternalStart()`，缓存、TTL、`pending`、提醒口径都没改，LinkFlow 没装 / 没升级时行为与 4.5.3 完全一致。
+- **新增 · 只读跨插件入口 `AbyssQueue`（api:1）**：`modules/live-bridge.js` 挂 `globalThis.AbyssQueue = { api:1, liveQueueOf({roomId,uid}), anchors() }`，冻结、只读、不含 QQ 与凭证。前者返回某位主播在某个榜的排队视图（榜名 / 主播 / 专职 / 推荐度 / 排队中与等待开启人数 / 排队行 / 直播间链接），后者给主播与房间号、uid 的对应表，供 LinkFlow 的推送图内嵌「深渊排队」区块；匹配不到返回 `null`，让它退化为纯开播图。
+- **提醒 · 外部开播事件并入同一条队列**：LinkFlow 广播的 `onLiveStart` 经 `noteExternalStart()` 记成一次 0→1 并写进 `pending`，tick 的 `takeAnchorLiveStarted()` 照常取走；外部事件与自检刷新都不会吞掉对方的提醒。`#排队直播状态` 的回执末尾多一行「数据源：…」，用来确认当前走的是哪条链路。
+- **配置 · `anchor_live.source`**：默认 `auto`，锅巴面板给 `Input`（`auto / self / linkflow`，填错按 `auto` 处理），`defSet` 模板、`config.yaml.example`、`CONFIG_FIELDS` 与 `DEFAULT_CONFIG` 四处同步。
+- **工程 · 版本 4.6.0**：新增 `test/live-bridge.test.mjs`（18 条）覆盖快照 / 刷新 / 自连三档、`watch` 只登记一次、桥接供数时不请求 B 站、只把快照缺的 uid 交给自己查、`noteExternalStart` 幂等、`AbyssQueue` 冻结与只读视图、桥接事件落进 `pending`；先在改坏的 `live-status.js` 上确认转红再恢复。套件 **64 套（`test/` 30 + `editor/test/` 34）**，全量 63 通过 / 1 跳过，`doc-check` 绿。
+
 ## 4.5.3
 
 - **修复 · 手机端切页条点不中**：底部那条 `#mobPage` 原来是通栏贴底（`left:0;right:0;bottom:0`、高约 39px），正好落在手机的系统手势区与浏览器底栏上，手指点下去常被系统拦掉，看着在却按不到。改为浮条：左右各留 12px、高 48px（达到触控目标尺寸）、`bottom:calc(10px + env(safe-area-inset-bottom))` 抬离底边并避开 iPhone 的 home 条、圆角 14px，右侧补一枚 data-URI 箭头（`appearance:none` 去掉原生箭头后自己画）；材质层的覆盖规则从 `background` 简写改成 `background-color`，否则会把箭头背景图冲掉。`body` 底部仍留 76px，浮条顶在 58px 处，不压最后一行内容。`test/layout.test.mjs` 22 → 23 项（新增「手机端切页条：抬离底边成浮条」，含 `bottom:calc(10px + env(...))`、`height:48px`、左右 12px、禁用 `background` 简写、`body` 底部留白 ≥76px；先在通栏旧规则上转红）。

@@ -34,6 +34,10 @@ jobs:
       # 所以这里不开 actions/setup-node 的 cache，直接按 package.json 解析。
       - run: npm install --no-audit --no-fund
 
+      # 测试专用：yaml / express 由 Yunzai 框架提供，本仓库不声明，
+      # 独立 checkout 里跑套件前临时装，避免和框架重复安装。
+      - run: npm install --no-save --no-audit --no-fund yaml express
+
       # 全量套件：缺 data/queue.xlsx 时 editor-host 会自己跳过，不计失败。
       - run: node test/run.mjs
 
@@ -56,6 +60,10 @@ jobs:
           node-version: "24"
 
       - run: npm install --no-audit --no-fund
+
+      # 测试专用：yaml / express 由 Yunzai 框架提供，本仓库不声明，
+      # 独立 checkout 里跑套件前临时装，避免和框架重复安装。
+      - run: npm install --no-save --no-audit --no-fund yaml express
 
       - name: 造一份带数据的表（生成样本 → 复制到 runner 临时目录）
         run: |

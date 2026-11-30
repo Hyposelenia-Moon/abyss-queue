@@ -134,6 +134,7 @@ const PANEL_FIELDS = [
   "notify.open_anchor",
   "anchor_live.enable",
   "anchor_live.push",
+  "anchor_live.source",
   "default_sheet",
   "list_limit",
   "render_max",

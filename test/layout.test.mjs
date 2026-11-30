@@ -408,9 +408,11 @@ check("推荐度五档：图与编辑器同源（档位表一处、五档 class 
   const tone = /const REC_TONE = \[([^\]]*)\]/.exec(script)?.[1].match(/'(\w+)'/g)?.map(x => x.slice(1, -1))
   if (JSON.stringify(tone) !== JSON.stringify(["dark", "red", "orange", "green", "ink"])) throw new Error(`REC_TONE 变了：${tone}`)
   const hues = ["purple", "red", "orange", "green", "ink"]
+  /** 把选择器整串转义后再拼进正则：反斜杠与全部元字符都要转（只转点号等于漏转义，CodeQL 也认这个） */
+  const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
   const lastRule = (css, sel) => {
     /** 只认「独立的」选择器（行首或紧跟上一条规则的 }），不把 .aechips .recchip 这类后代选择器算进来 */
-    const re = new RegExp(`(?:^|\\})\\s*${sel.replace(/\./g, "\\.")}\\s*\\{([^}]*)\\}`, "gm")
+    const re = new RegExp(`(?:^|\\})\\s*${escapeRe(sel)}\\s*\\{([^}]*)\\}`, "gm")
     let m, body = null
     while ((m = re.exec(css))) body = m[1]
     return body

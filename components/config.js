@@ -76,6 +76,8 @@ export const DEFAULT_CONFIG = {
   anchor_live: {
     enable: true,
     push: true,
+    // 直播数据源：auto = 有 LinkFlow 桥接就用它，没有就自己查；self = 永远自己查；linkflow = 优先桥接
+    source: "auto",
   },
 }
 
@@ -241,6 +243,7 @@ export const CONFIG_FIELDS = [
   "notify.open_anchor",
   "anchor_live.enable",
   "anchor_live.push",
+  "anchor_live.source",
   "default_sheet",
   "list_limit",
   "render_image",

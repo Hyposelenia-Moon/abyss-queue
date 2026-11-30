@@ -1,7 +1,7 @@
 # 回归套件
 
 不依赖 Yunzai，也不启动机器人进程。`node test/run.mjs` 顺序跑 `test/*.test.mjs` 与
-`editor/test/*.test.mjs`——**插件侧 29 个 + 编辑器侧 34 个 = 63 个**，汇总后按失败数给退出码。
+`editor/test/*.test.mjs`——**插件侧 32 个 + 编辑器侧 34 个 = 66 个**，汇总后按失败数给退出码。
 被测表格只操作**副本**，结束时校验原表哈希未变。**本文件是套件清单的唯一出处**。
 
 ## 运行
@@ -22,8 +22,18 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 吊住一个就让 `pnpm test` 永远不返回，而 Windows 上 `child.kill()` 只杀直接子进程。
 
 干净克隆先在机器人根目录 `pnpm install --filter=abyss-queue`（工作区锁文件在机器人根）；只想装这一个插件
-就用 `npm i`。`jszip` / `yaml` 是运行时依赖，`express` 只给 `test/editor-host.test.mjs`（要真摆出框架那四个
-body parser，才验得了「请求体不被读空」），所以列在 `devDependencies`。
+就用 `npm i`。运行时依赖只有 `jszip`（框架没有）；`yaml` 与 `express` 用 Yunzai 自带的，不写进本仓库
+`package.json`——`express` 只给 `test/editor-host.test.mjs`（要真摆出框架那四个 body parser，才验得了
+「请求体不被读空」），缺包时该套件自动跳过。
+
+独立 checkout（不在 `<bot根>/plugins/` 下）跑套件前，先把框架那两份临时借过来：
+
+```bash
+npm install --no-save yaml express        # CI 也是这一句
+```
+
+Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modules/express` 目录链接到本仓库
+`node_modules/` 下，效果一样且不落任何声明。
 
 ## 套件
 
@@ -50,10 +60,13 @@ body parser，才验得了「请求体不被读空」），所以列在 `devDepe
 | `cycle.test.mjs` | 周期清榜 / 开榜提醒 / 进度通知的口径与幂等 |
 | `manager-link.test.mjs` | 管理员那份走私聊、只在本人发 `#排队` 时给一次、tick 不主动发链、私聊失败只在群里报一句原因 |
 | `anchor-live.test.mjs` | B 站入口解析（房间 / UID）、状态缓存与首次基线、接口失败保留旧状态、只 `@` 自己订阅过且还在排队的人、`#排队直播状态` 自检、只展示 B 站入口 |
+| `live-bridge.test.mjs` | 跨插件桥接（api:1）：只读快照 / 自连两档、快照缺的 uid 交给自己查、`sync()` 补绑开播事件且只绑一次、`noteExternalStart` 幂等写 `pending`、`AbyssQueue` api:1 冻结与只读视图 |
+| `live-push.test.mjs` | 开播推送合并卡：只在开播阶段出图、字段来自快照、表里找不到返回 null、超时与异常都退回 null、同房间并发只渲染一次 |
+| `anchor-live-card.test.mjs` | 开播卡片：只在直播中出图、排队分组与计数、封面下载（Referer / 缓存 / 失败回落）与模板契约 |
 | `attack.test.mjs`、`attack-api.test.mjs` | 攻炼 5 模式 × 3 目标的解析与简写、版更日历与「同一期只播一次」；端到端 `/api/save` 的攻炼写法（旧式套件，独立于 `editor.test.mjs`） |
 | `call-host.test.mjs` | 呼叫成员 / 主播的冷却与宿主限制 |
 | `help.test.mjs` | 帮助页内容门禁（命令以 `#` 开头、不出现配置键 / 路径）与同源文本回退 |
-| `layout.test.mjs` | 版式契约：三张渲染模板与编辑器主表的列对齐（只查规则有没有被改回去；出图人工看走 `render-check.mjs`） |
+| `layout.test.mjs` | 版式契约：五张渲染模板与编辑器主表的列对齐（只查规则有没有被改回去；出图人工看走 `render-check.mjs`） |
 | `render-fallback.test.mjs` | 出图发送链的失败口径：确认发出才算成功，重试仍失败落纯文本兜底；署名行在图与文本兜底末尾都在 |
 | `outbound-window.test.mjs` | 进程内直调对账：名单同步真调到 `registerEditorService` 注册的假 service、失败不重试不吞错；填报入口长链接仍带身份 + 当期窗口 |
 

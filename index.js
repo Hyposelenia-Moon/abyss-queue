@@ -7,6 +7,8 @@ import { boot } from "./components/boot.js"
 import { bootstrap } from "./components/bootstrap.js"
 import { log } from "./components/logger.js"
 import { startEditorHost } from "./modules/editor-host.js"
+import { installLiveBridge } from "./modules/live-bridge.js"
+import { installLivePush } from "./modules/live-push.js"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -53,5 +55,11 @@ for (let i = 0; i < appFiles.length; i++) {
   apps[name] = AppClass
   log("info", `[abyss-queue] 载入: ${name}`)
 }
+
+// 给 LinkFlow 这类同进程插件一个只读入口；那边没装时这里也不做任何事
+installLiveBridge()
+
+// 开播推送时把本插件的排队情况合成一张图，由 LinkFlow 顶替默认封面
+installLivePush()
 
 export { apps }

@@ -1,6 +1,6 @@
 {
   "name": "abyss-queue",
-  "version": "4.5.3",
+  "version": "4.8.0",
   "description": "三路深渊排队：本机 queue.json 为唯一事实源（xlsx 只做导入导出镜像），插件只读渲染查询结果",
   "type": "module",
   "main": "index.js",
@@ -8,11 +8,7 @@
     "test": "node test/run.mjs"
   },
   "dependencies": {
-    "jszip": "^3.10.1",
-    "yaml": "^2.9.1"
-  },
-  "devDependencies": {
-    "express": "^5.2.1"
+    "jszip": "^3.10.1"
   },
   "private": true
 }

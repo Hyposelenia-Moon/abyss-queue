@@ -104,6 +104,14 @@ export function getSchema() {
         "主播开播时只 @ 自己发过 #排队开播提醒 订阅、且还在排队、且选的是这位主播的人；没人订阅就不发整条提醒（不 @ 全体）",
       component: "Switch",
     },
+    {
+      field: "anchor_live.source",
+      label: "直播数据源",
+      bottomHelpMessage:
+        "auto（推荐）：装了 LinkFlow 3.3.0+ 就复用它缓存的直播数据，没有就自己查 B 站；self：只用本插件查；linkflow：优先 LinkFlow（桥接没就绪时仍退回自己查）。填别的值按 auto 处理",
+      component: "Input",
+      componentProps: { placeholder: "auto / self / linkflow" },
+    },
     { label: "高级（一般不用改）", component: "Divider" },
     {
       label: "快照缓存有效期（毫秒）",

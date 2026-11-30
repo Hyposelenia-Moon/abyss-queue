@@ -193,18 +193,21 @@ const entryText = (e, { withLink = false } = {}) => {
   return e.text
 }
 
+/** 一行里的「选择主播」可能写了多人（逗号 / 顿号分隔） */
+const anchorNamesOf = value =>
+  new Set(
+    String(value ?? "")
+      .split(/[,，、]/)
+      .map(clean)
+      .filter(Boolean),
+  )
+
 export function anchorQueueCounts(model) {
   const out = new Map()
   for (const row of model?.rows ?? []) {
     const kind = statusOf(row.status)
     if (kind !== "queued" && kind !== "waiting") continue
-    const names = new Set(
-      String(row.anchor ?? "")
-        .split(/[,，、]/)
-        .map(clean)
-        .filter(Boolean),
-    )
-    for (const name of names) {
+    for (const name of anchorNamesOf(row.anchor)) {
       const c = out.get(name) ?? { queued: 0, waiting: 0 }
       c[kind] += 1
       out.set(name, c)
@@ -417,6 +420,68 @@ export function renderAnchorDetail(view) {
     lines.push("开播状态：表里还没填 B 站")
   }
   return lines.join("\n")
+}
+
+/**
+ * 开播卡片：只在主播「正在直播」时用（`#主播 <名字>` 的图）。
+ * 推荐度 / 专职 / 强项复用 `anchorDetailView`，再按榜列出还在排队与等待开启的人；
+ * 一榜最多列 `limit` 行，多出的用 `more` 计数，图上写「还有 N 人」。
+ */
+export function anchorLiveView(models, name, { liveLookup = null, limit = 8 } = {}) {
+  const detail = anchorDetailView(models, name, { liveLookup })
+  if (!detail) return null
+  const live = (detail.entryViews ?? []).map(e => e.live).find(v => v?.state === "live") ?? null
+  if (!live) return null
+  const queues = []
+  let queued = 0
+  let waiting = 0
+  for (const model of models) {
+    const rows = []
+    let q = 0
+    let w = 0
+    for (const row of model.rows ?? []) {
+      const kind = statusOf(row.status)
+      if (kind !== "queued" && kind !== "waiting") continue
+      if (!anchorNamesOf(row.anchor).has(detail.name)) continue
+      rows.push({
+        nickname: clean(row.nickname) || "—",
+        status: displayStatus(row.status),
+        tone: statusTone(row.status),
+      })
+      if (kind === "queued") q += 1
+      else w += 1
+    }
+    if (!rows.length) continue
+    const shown = rows.slice(0, limit)
+    queues.push({
+      sheet: clean(model.name),
+      short: sheetShortOf(model.name),
+      queued: q,
+      waiting: w,
+      summary: queueTextOf({ queued: q, waiting: w }),
+      rows: shown,
+      more: rows.length - shown.length,
+    })
+    queued += q
+    waiting += w
+  }
+  return {
+    name: detail.name,
+    recommend: detail.recommend,
+    dutyText: detail.duties.length ? detail.duties.join(" / ") : "未标注",
+    skills: detail.skills,
+    live,
+    liveTitle: clean(live.title) || "正在直播",
+    area: clean(live.area),
+    link: clean(live.link),
+    cover: clean(live.cover),
+    initial: [...detail.name][0] ?? "",
+    queued,
+    waiting,
+    total: queued + waiting,
+    queues,
+    hasQueue: queues.length > 0,
+  }
 }
 
 export function queuingCount(model) {

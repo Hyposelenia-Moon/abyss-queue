@@ -2,6 +2,7 @@
 import { config } from "../components/config.js"
 import { collectBiliRefs } from "../components/live-entry.js"
 import { log } from "../components/logger.js"
+import { liveSource } from "./live-source.js"
 import { readJson, writeJson } from "./queue-state.js"
 
 const API = "https://api.live.bilibili.com"
@@ -32,16 +33,46 @@ const num = v => {
 
 const storedTime = value => (Number.isFinite(Number(value)) ? Number(value) : num(Date.parse(value)))
 
+/** LinkFlow 的 Room（camelCase）→ B 站接口那套字段，后续记录逻辑不用改 */
+const bridgePayload = room => {
+  const live = Number(room?.liveStatus)
+  if (!Number.isFinite(live)) return null
+  const roomId = num(room?.roomId)
+  if (!roomId) return null
+  return {
+    uid: String(room?.uid ?? ""),
+    room_id: roomId,
+    live_status: live,
+    title: String(room?.title ?? ""),
+    user_cover: String(room?.cover ?? ""),
+    area: String(room?.area ?? ""),
+    live_time: Math.floor(num(room?.liveTime) / 1000),
+  }
+}
+
+const trimText = value => String(value ?? "").trim()
+
+/** 封面：横版 user_cover 优先，回落竖版 cover_from_user，再回落桥接传来的 cover */
+const coverOf = info => trimText(info?.user_cover || info?.cover_from_user || info?.cover)
+
+/** 分区：桥接已经拼成「父 · 子」；自己查的时候是两个字段 */
+const areaOf = info => {
+  const area = trimText(info?.area)
+  if (area) return area
+  return [info?.area_v2_parent_name, info?.area_v2_name].map(trimText).filter(Boolean).join(" · ")
+}
+
 export function refsOf(models) {
   const seen = new Set()
   const out = []
   for (const model of models ?? []) {
     for (const anchor of model?.anchors ?? []) {
+      const label = String(anchor?.name ?? "").trim()
       for (const ref of collectBiliRefs(anchor?.entry)) {
         const key = ref.roomId ? `room:${ref.roomId}` : ref.uid ? `uid:${ref.uid}` : ""
         if (!key || seen.has(key)) continue
         seen.add(key)
-        out.push({ key, roomId: ref.roomId, uid: ref.uid })
+        out.push({ key, roomId: ref.roomId, uid: ref.uid, label })
       }
     }
   }
@@ -49,7 +80,7 @@ export function refsOf(models) {
 }
 
 export class LiveStatus {
-  constructor({ file = config.anchorLivePath, fetchImpl = globalThis.fetch, now = () => Date.now(), ttl = TTL, stale = STALE, backoff = BACKOFF, maxResolve = MAX_RESOLVE } = {}) {
+  constructor({ file = config.anchorLivePath, fetchImpl = globalThis.fetch, now = () => Date.now(), ttl = TTL, stale = STALE, backoff = BACKOFF, maxResolve = MAX_RESOLVE, source = null } = {}) {
     this.file = file
     this.fetchImpl = fetchImpl
     this.now = now
@@ -57,6 +88,8 @@ export class LiveStatus {
     this.stale = stale
     this.backoff = backoff
     this.maxResolve = maxResolve
+    /** 可选的外接数据源（LinkFlow 桥接）；`null` = 一律自己查 B 站 */
+    this.source = source
     this.state = null
   }
   load() {
@@ -108,6 +141,9 @@ export class LiveStatus {
       uid: String(room.uid ?? ""),
       link: `https://live.bilibili.com/${roomId}`,
       checkedAt: num(room.checkedAt),
+      title: trimText(room.title),
+      cover: trimText(room.cover),
+      area: trimText(room.area),
     }
   }
   roomOf(entry) {
@@ -122,6 +158,34 @@ export class LiveStatus {
     state.pending = {}
     this.#save()
     return events
+  }
+  /**
+   * 外部事件（LinkFlow 的开播广播）：记成一次 0→1，后续 tick 的 takePending 照常发提醒。
+   * 返回 `true` 表示这次确实是新开播（上一轮不是直播中）。
+   */
+  noteExternalStart(info) {
+    const at = this.now()
+    const roomId = String(info?.roomId ?? info?.room_id ?? "").trim()
+    const uid = String(info?.uid ?? "").trim()
+    if (!roomId || !uid) return false
+    const state = this.load()
+    const prev = state.rooms?.[roomId]
+    if (!state.uidRoom || typeof state.uidRoom !== "object") state.uidRoom = {}
+    if (!state.pending || typeof state.pending !== "object") state.pending = {}
+    state.rooms[roomId] = {
+      uid,
+      live: 1,
+      checkedAt: at,
+      failedAt: 0,
+      title: trimText(info?.title) || trimText(prev?.title),
+      cover: coverOf(info) || trimText(prev?.cover),
+      area: areaOf(info) || trimText(prev?.area),
+    }
+    state.uidRoom[uid] = roomId
+    const started = !(num(prev?.live) === 1)
+    if (started) state.pending[roomId] = { roomId, uid, live: 1 }
+    this.#save()
+    return started
   }
   async #request(url, options = {}) {
     try {
@@ -143,11 +207,48 @@ export class LiveStatus {
       return { __error: err?.message ?? String(err) }
     }
   }
+  async #bridged(query) {
+    if (!this.source || typeof this.source.fetch !== "function") return null
+    try {
+      return await this.source.fetch(query)
+    } catch {
+      return null
+    }
+  }
+  #bridgeRoom(bridged, { roomId = "", uid = "" } = {}) {
+    const rooms = bridged?.rooms ?? {}
+    const byRoom = bridged?.byRoom ?? {}
+    let room = roomId ? byRoom[String(roomId)] : null
+    if (!room && roomId) room = Object.values(rooms).find(item => String(item?.roomId ?? "") === String(roomId))
+    if (!room && uid) room = rooms[String(uid)] ?? null
+    return bridgePayload(room)
+  }
   async #getRoom(roomId) {
+    const bridged = await this.#bridged({ roomIds: [String(roomId)] })
+    const hit = bridged ? this.#bridgeRoom(bridged, { roomId }) : null
+    if (hit) return hit
+    return this.#ownRoom(roomId)
+  }
+  async #ownRoom(roomId) {
     const data = await this.#request(`${API}/room/v1/Room/get_info?room_id=${encodeURIComponent(roomId)}`)
     return data && !data.__error ? data : null
   }
   async #batch(uids) {
+    if (!uids.length) return {}
+    const bridged = await this.#bridged({ uids })
+    if (!bridged) return this.#ownBatch(uids)
+    const out = {}
+    const missing = []
+    for (const uid of uids) {
+      const hit = this.#bridgeRoom(bridged, { uid })
+      if (hit) out[uid] = hit
+      else missing.push(uid)
+    }
+    if (!missing.length) return out
+    // 快照只覆盖了一部分（比如刚登记 watch）：缺的那几个仍自己查，别让状态断档
+    return { ...(await this.#ownBatch(missing)), ...out }
+  }
+  async #ownBatch(uids) {
     if (!uids.length) return {}
     const data = await this.#request(`${API}/room/v1/Room/get_status_info_by_uids`, {
       method: "POST",
@@ -167,7 +268,16 @@ export class LiveStatus {
       state.roomAlias[rawRoom] = roomId
       if (state.rooms[rawRoom]) delete state.rooms[rawRoom]
     }
-    state.rooms[roomId] = { uid, live, checkedAt: at, failedAt: 0 }
+    // 标题 / 封面 / 分区留着给开播卡片用；本次没取到就沿用上一次的值，不把已有的资料冲掉
+    state.rooms[roomId] = {
+      uid,
+      live,
+      checkedAt: at,
+      failedAt: 0,
+      title: trimText(info?.title) || trimText(prev?.title),
+      cover: coverOf(info) || trimText(prev?.cover),
+      area: areaOf(info) || trimText(prev?.area),
+    }
     state.uidRoom[uid] = roomId
     if (!baseline && state.initialized && prev?.uid && num(prev.live) !== 1 && live === 1) {
       const event = { roomId, uid, live }
@@ -186,6 +296,10 @@ export class LiveStatus {
     if (!state.roomAlias || typeof state.roomAlias !== "object") state.roomAlias = {}
     if (!state.pending || typeof state.pending !== "object") state.pending = {}
     const refs = refsOf(models)
+    if (this.source && typeof this.source.sync === "function") {
+      // LinkFlow 比本插件晚加载时，在这里补绑开播事件与推送追加钩子；绑过就不再重复
+      this.source.sync()
+    }
     const updatedRooms = new Set()
     const skippedRefs = new Set()
     let dirty = false
@@ -281,4 +395,4 @@ export class LiveStatus {
   }
 }
 
-export const liveStatus = new LiveStatus()
+export const liveStatus = new LiveStatus({ source: liveSource })

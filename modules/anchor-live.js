@@ -10,7 +10,7 @@ import { isPending } from "./progress.js"
 
 const aliases = () => compileAliases(config.anchor_aliases)
 
-const anchorMatches = (value, name, aliasMap = aliases()) => {
+export const anchorMatches = (value, name, aliasMap = aliases()) => {
   const want = canonicalAnchor(name, aliasMap)
   return String(value ?? "")
     .split(/[,，、]/)

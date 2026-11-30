@@ -4,7 +4,7 @@ import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { config, pluginRoot } from "./config.js"
 import { fontUrls } from "./font.js"
-import { anchorsAllView, menuView, queueView, renderAnchorsAll, renderMenu, renderMine, renderQueue } from "./render.js"
+import { anchorLiveView, anchorsAllView, menuView, queueView, renderAnchorsAll, renderMenu, renderMine, renderQueue } from "./render.js"
 
 const PLUGIN = "abyss-queue"
 
@@ -14,6 +14,7 @@ const TPL = {
   queue: "queue/queue",
   anchors: "queue/anchors",
   menu: "queue/menu",
+  anchorLive: "queue/anchor-live",
 }
 
 const imgEnabled = () => config.render_image !== false
@@ -103,6 +104,94 @@ const themeBgUrl = () => {
 }
 
 const themeData = async () => ({ ...(await fontUrls()), themeBg: themeBgUrl() })
+
+/** 直播封面：服务端下载成 data URI（B 站图床校验 Referer）；内存缓存 10 分钟，失败给空串由模板回落首字 */
+const COVER_TTL = 10 * 60 * 1000
+const COVER_MAX = 3 * 1024 * 1024
+const COVER_TIMEOUT = 8000
+const coverCache = new Map()
+
+export async function fetchCoverUri(url, { fetchImpl = globalThis.fetch, now = Date.now } = {}) {
+  const href = String(url ?? "").trim()
+  if (!/^https?:\/\//i.test(href)) return ""
+  const hit = coverCache.get(href)
+  if (hit && now() - hit.at < COVER_TTL) return hit.uri
+  try {
+    const res = await fetchImpl(href, {
+      headers: { referer: "https://live.bilibili.com/" },
+      signal: AbortSignal.timeout(COVER_TIMEOUT),
+    })
+    if (!res?.ok) return ""
+    const buf = Buffer.from(await res.arrayBuffer())
+    if (!buf.length || buf.length > COVER_MAX) return ""
+    const type = /png/i.test(String(res.headers?.get?.("content-type") ?? "")) ? "png" : "jpeg"
+    const uri = `data:image/${type};base64,${buf.toString("base64")}`
+    coverCache.set(href, { at: now(), uri })
+    if (coverCache.size > 30) coverCache.delete(coverCache.keys().next().value)
+    return uri
+  } catch {
+    return ""
+  }
+}
+
+export async function renderAnchorLiveImg(
+  ctx,
+  e,
+  models,
+  name,
+  { version = "", liveLookup = null, text = "", entry = null, send = null, onSent = null } = {},
+) {
+  const view = anchorLiveView(models, name, { liveLookup })
+  if (!view) return false
+  const cover = await fetchCoverUri(view.cover)
+  const theme = await themeData()
+  const fallback = [text, version].filter(Boolean).join("\n")
+  const makeData = () => ({ ...view, cover, ...theme, version, plist: [] })
+  return renderOrFallback(ctx, e, TPL.anchorLive, makeData, fallback, { entry, send, onSent })
+}
+
+/**
+ * 不依赖事件对象的直出渲染：LinkFlow 的推送追加钩子手里没有 `e` / 插件实例，
+ * 只能直接借框架的 puppeteer 渲染本插件模板。拿不到渲染器就返回 null（这条推送不追加图）。
+ */
+const renderDirect = async (tpl, data) => {
+  if (!imgEnabled()) return null
+  let renderer
+  try {
+    renderer = (await import("../../lib/puppeteer/puppeteer.js")).default
+  } catch (err) {
+    globalThis.logger?.warn?.(`[abyss-queue] 直出渲染不可用（${tpl}）：${err?.message ?? err}`)
+    return null
+  }
+  const payload = {
+    ...(data ?? {}),
+    _plugin: PLUGIN,
+    _res_path: `${pathToFileURL(pluginRoot).href}/`,
+    tplFile: path.join(pluginRoot, "resources", `${tpl}.html`),
+    saveId: tpl.split("/").pop(),
+    imgType: "jpeg",
+    sys: { ...(data?.sys ?? {}), scale: imgScale() },
+  }
+  try {
+    const img = await renderer.screenshot(`${PLUGIN}/${tpl}`, payload)
+    return img && img !== true ? img : null
+  } catch (err) {
+    globalThis.logger?.warn?.(`[abyss-queue] 直出渲染失败（${tpl}）：${err?.message ?? err}`)
+    return null
+  }
+}
+
+/**
+ * 开播推送合并卡：封面 + 主播信息 + 排队情况合成一张图，
+ * 由 LinkFlow 的 `onLivePush` 顶替默认封面（钩子返回图片段即可）。
+ */
+export async function renderLivePushImg(models, name, { live = null, version = "" } = {}) {
+  const view = anchorLiveView(models, name, { liveLookup: () => live })
+  if (!view) return null
+  const cover = await fetchCoverUri(view.cover)
+  const theme = await themeData()
+  return renderDirect(TPL.anchorLive, { ...view, cover, ...theme, version, plist: [] })
+}
 
 export async function renderQueueImg(
   ctx,

@@ -219,6 +219,43 @@ const cases = [
     },
   },
   {
+    tpl: "queue/anchor-live",
+    data: {
+      ...theme,
+      version: "Created By Yunzai-Bot 3.1.3 & 三路深渊排队 1.0.0",
+      name: "阿修Axiu",
+      recommend: "夯",
+      dutyText: "剧诗 / 危战",
+      skills: [{ sheet: "幽境危战", skills: "12-3 满星 · 深境螺旋 12 层" }],
+      live: { state: "live", label: "直播中" },
+      liveTitle: "深渊排队 · 帮帮幽境危战 7.1",
+      area: "虚拟主播 · 游戏",
+      link: "https://live.bilibili.com/1960",
+      cover: "",
+      initial: "阿",
+      queued: 3,
+      waiting: 1,
+      total: 4,
+      hasQueue: true,
+      queues: [
+        {
+          sheet: "幽境危战",
+          short: "危战",
+          queued: 3,
+          waiting: 1,
+          summary: "排队中 3 人 · 等待开启 1 人",
+          rows: [
+            { nickname: "样本丁", status: "排队中", tone: "blue" },
+            { nickname: "群友甲", status: "排队中", tone: "blue" },
+            { nickname: "缄月", status: "排队中", tone: "blue" },
+            { nickname: "摸鱼摆烂", status: "等待开启", tone: "amber" },
+          ],
+          more: 0,
+        },
+      ],
+    },
+  },
+  {
     tpl: "queue/help",
       data: {
         ...theme,

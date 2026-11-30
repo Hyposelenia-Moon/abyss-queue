@@ -24,6 +24,8 @@ git clone --depth=1 https://github.com/Hyposelenia-Moon/abyss-queue.git ./plugin
 pnpm install --filter=abyss-queue
 ```
 
+> 本插件只依赖框架没有的 `jszip`；`yaml`、`express` 直接用 Yunzai 自带的，不会重复安装。
+
 然后三步：
 
 1. 把 `resources/空模板.xlsx` 复制成 `data/queue.xlsx`（起始表，编辑器首次启动据此生成 `queue.json`）。

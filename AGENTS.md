@@ -29,7 +29,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 - **编辑器**（`editor/`）：挂在 bot 自己的 HTTP server 上（前缀 `/queue`），随框架启停，是**唯一写表入口**；
 - **单入口加载**：`index.js` 动态发现 `apps/*.js`，按 `Promise.allSettled` 容错载入；
 - **四张榜**：幻想真境剧诗 / 幽境危战 / 深境螺旋 / 绝境攻炼（`components/constants.js` 的 `SHEETS`）；
-- **回归套件**：`pnpm test`（= `node test/run.mjs`，任意 cwd 可跑，缺前置打印「跳过」并 `exit 0`），**63 套**（`test/` 29 + `editor/test/` 34）。
+- **回归套件**：`pnpm test`（= `node test/run.mjs`，任意 cwd 可跑，缺前置打印「跳过」并 `exit 0`），**66 套**（`test/` 32 + `editor/test/` 34）。
 
 ### 快速参考
 
@@ -72,6 +72,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 7. **每次交付都给提交摘要**（`prefix: 中文描述` + 逐行 `- `），没有摘要视为未交付。
 8. **入库范围**：`AGENTS.md`、`README.md`、`CHANGELOG.md`、`docs/`、各 README 入库；`.dsh/`、`config/config.yaml`、`data/`、`test/.test-tmp/` 不入。
 9. **版本号跟着改动走，但别频繁动首位**：中等及以上的代码改动（新增或改变用户可见行为、接口、表结构、套件）必须**同一轮**升 `package.json` 的 `version`，并在 `CHANGELOG.md` 顶部加一节说明改了什么、为什么；只改注释 / 错别字 / 纯文档不动版本号。**平时只动后两位**（`4.0.4 → 4.0.5` 修 bug、`→ 4.1.0` 加能力）；**只有大方向的大型更新**（编辑器整体重构、仓库代码重构与精简）才动首位。
+10. **依赖只声明框架没有的**：Yunzai 根 `package.json` 已有的包一律不写进本插件（运行期由 Node 从 `<bot根>/node_modules` 向上解析）；当前唯一依赖是 `jszip`。`yaml` / `express` 用框架的，测试要用的那两份在 CI（`npm install --no-save`）与独立 checkout 里临时装，别写回 `package.json`。
 
 ## 六、硬约束速查（改前必读；细节见各册）
 
@@ -93,7 +94,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 
 ```bash
 cd app/plugins/abyss-queue
-pnpm test                            # 全量（63 套）
+pnpm test                            # 全量（66 套）
 node test/run.mjs --list             # 只列清单
 node test/run.mjs test/workbook.test.mjs   # 筛选用**位置参数**（`--filter=` 会被忽略，等于又跑全量）
 ```

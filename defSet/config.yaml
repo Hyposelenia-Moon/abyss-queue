@@ -66,6 +66,9 @@ notify:
 anchor_live:
   enable: ${anchor_live_enable}
   push: ${anchor_live_push}
+  # 直播数据源：auto = 装了 LinkFlow（3.3.0+）就复用它缓存的直播数据，没有就自己查 B 站；
+  # self = 只用本插件查；linkflow = 优先 LinkFlow（桥接没就绪时仍退回自己查）
+  source: ${anchor_live_source}
 
 # 默认榜：`#排队 全部` 不带榜名时使用
 default_sheet: ${default_sheet}

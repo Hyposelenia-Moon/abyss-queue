@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{name}}</title>
+    <style>
+      @font-face { font-family: "GenshinTitle"; src: url("{{fontTitle}}") format("truetype"); font-weight: normal; font-style: normal; }
+      @font-face { font-family: "GenshinBody"; src: url("{{fontBody}}") format("truetype"); font-weight: normal; font-style: normal; }
+      @font-face { font-family: "GenshinNumber"; src: url("{{fontNumber}}") format("truetype"); font-weight: normal; font-style: normal; }
+      @font-face { font-family: "GenshinDisplay"; src: url("{{fontDisplay}}") format("woff"); font-weight: normal; font-style: normal; }
+
+      /* ── 统一设计 token：与编辑器 editor/editor.html 末尾「统一材质」段同一套取值 ── */
+      :root {
+        --aq-canvas: #eef1f5;
+        --aq-paper: #ffffff;
+        --aq-sunk: #f6f8fb;
+        --aq-sunk-2: #eef2f8;
+        --aq-rule: #e3e8f0;
+        --aq-rule-2: #d3dae6;
+        --aq-ink: #18202e;
+        --aq-ink-2: #3a4456;
+        --aq-ink-3: #5f6a7d;
+        --aq-ink-4: #717b8d;
+        --aq-abyss: #1b3a8f;
+        --aq-abyss-deep: #13295f;
+        --aq-abyss-tint: #eaf0fb;
+        --aq-gold: #8a6420;
+        --aq-gold-line: #b48c45;
+        --aq-gold-tint: #f7efe0;
+        --aq-r-lg: 14px;
+        --aq-r-md: 10px;
+        --aq-r-sm: 7px;
+        --aq-r-xs: 5px;
+        --aq-sh-1: 0 1px 2px rgba(16, 24, 40, 0.05);
+        --aq-sh-2: 0 1px 2px rgba(16, 24, 40, 0.06), 0 12px 32px -14px rgba(16, 24, 40, 0.24);
+        --t-blue-fg: #1d4791;    --t-blue-bg: #e9effb;    --t-blue-bd: #c9d6f1;
+        --t-amber-fg: #6e4c0c;   --t-amber-bg: #f8efdb;   --t-amber-bd: #e6d0a0;
+        --t-green-fg: #1d5a3f;   --t-green-bg: #e5f2ea;   --t-green-bd: #b9dcc7;
+        --t-red-fg: #9a2a20;     --t-red-bg: #fbeae7;     --t-red-bd: #efc4be;
+        --t-purple-fg: #41246a;  --t-purple-bg: #f0eaf8;  --t-purple-bd: #d6c8ea;
+        --t-orange-fg: #7a4a06;  --t-orange-bg: #fcf0de;  --t-orange-bd: #f0d3a4;
+        --t-neutral-fg: #4a5466; --t-neutral-bg: #f1f3f6; --t-neutral-bd: #dce1e8;
+      }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { background: var(--aq-canvas); }
+      body {
+        width: 760px;
+        padding: 18px;
+        color: var(--aq-ink);
+        background-color: var(--aq-canvas);
+        font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;
+        font-size: 17px;
+        font-weight: normal;
+      }
+      .card { display: flex; flex-direction: column; gap: 14px; }
+
+      .title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 2px 4px 14px;
+        border-bottom: 1px solid var(--aq-rule);
+        color: var(--aq-ink);
+        font-family: "GenshinNumber", "GenshinDisplay", "GenshinTitle", "Microsoft YaHei", sans-serif;
+        font-size: 36px;
+        font-weight: 400;
+        letter-spacing: 1.5px;
+        line-height: 1.25;
+      }
+      .title .count { font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif; font-size: 14.5px; font-weight: 600; letter-spacing: 0; }
+      .title .count.status { color: #1d5a3f; }
+
+      /* 开播主卡：封面 + 标题 / 分区 / 链接 */
+      .hero {
+        display: flex;
+        gap: 16px;
+        padding: 16px;
+        background: var(--aq-paper);
+        border: 1px solid var(--aq-rule);
+        border-radius: var(--aq-r-lg);
+        box-shadow: var(--aq-sh-1);
+      }
+      .cover {
+        flex: 0 0 240px;
+        width: 240px;
+        height: 150px;
+        object-fit: cover;
+        border-radius: var(--aq-r-md);
+        background: var(--aq-sunk-2);
+      }
+      .cover.ph {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--aq-abyss-deep);
+        font-family: "GenshinNumber", "GenshinTitle", serif;
+        font-size: 56px;
+        letter-spacing: 2px;
+        background: var(--aq-abyss-tint);
+        border: 1px solid rgba(27, 58, 143, 0.12);
+      }
+      .hmeta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+      .row1 { display: flex; align-items: center; gap: 8px; }
+      .rec {
+        padding: 1px 10px;
+        border-radius: var(--aq-r-sm);
+        color: var(--t-neutral-fg);
+        background: var(--t-neutral-bg);
+        border: 1px solid var(--t-neutral-bd);
+        font-size: 13.5px;
+        line-height: 21px;
+      }
+      .rec.on { color: var(--aq-gold); background: var(--aq-gold-tint); border-color: rgba(180, 140, 69, 0.35); }
+      .duty { color: var(--aq-ink-3); font-size: 13.5px; }
+      .ltitle {
+        color: var(--aq-ink);
+        font-size: 19px;
+        font-weight: 600;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .larea { color: var(--aq-ink-3); font-size: 13.5px; }
+      .llink { color: var(--aq-abyss); font-size: 13px; }
+
+      .skills {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 16px;
+        background: var(--aq-paper);
+        border: 1px solid var(--aq-rule);
+        border-radius: var(--aq-r-lg);
+        box-shadow: var(--aq-sh-1);
+      }
+      .skrow { display: flex; gap: 12px; font-size: 14px; line-height: 1.6; }
+      .skrow .sheet { flex: 0 0 96px; color: var(--aq-ink-3); font-size: 13px; }
+      .skrow .v { color: var(--aq-ink-2); }
+
+      .qcard {
+        display: flex;
+        flex-direction: column;
+        padding: 4px 16px 12px;
+        background: var(--aq-paper);
+        border: 1px solid var(--aq-rule);
+        border-radius: var(--aq-r-lg);
+        box-shadow: var(--aq-sh-1);
+      }
+      .qhead {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 0 10px;
+        border-bottom: 1px solid var(--aq-gold-line);
+      }
+      .qh { color: var(--aq-gold); font-size: 14px; font-weight: 600; letter-spacing: 0.08em; }
+      .qsum { color: var(--aq-ink-3); font-size: 13px; }
+      .qgroup { padding: 10px 0 4px; border-bottom: 1px solid var(--aq-rule); }
+      .qgroup:last-child { border-bottom: 0; }
+      .qsheet { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; color: var(--aq-ink-2); font-size: 14px; font-weight: 600; }
+      .qsheet .qcnt { color: var(--aq-ink-3); font-size: 12.5px; font-weight: normal; }
+      .qrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 15px; }
+      .qname { color: var(--aq-ink); }
+      .qtag { padding: 0 9px; border-radius: var(--aq-r-sm); font-size: 13px; line-height: 21px; border: 1px solid var(--t-neutral-bd); background: var(--t-neutral-bg); color: var(--t-neutral-fg); }
+      .qtag.blue { background: var(--t-blue-bg); color: var(--t-blue-fg); border-color: var(--t-blue-bd); }
+      .qtag.amber { background: var(--t-amber-bg); color: var(--t-amber-fg); border-color: var(--t-amber-bd); }
+      .qtag.green { background: var(--t-green-bg); color: var(--t-green-fg); border-color: var(--t-green-bd); }
+      .qtag.red { background: var(--t-red-bg); color: var(--t-red-fg); border-color: var(--t-red-bd); }
+      .qmore { padding: 4px 0 6px; color: var(--aq-ink-3); font-size: 12.5px; }
+      .empty { padding: 18px 0 10px; color: var(--aq-ink-3); font-size: 14px; }
+
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 0 4px;
+        color: var(--aq-ink-3);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .ver { padding: 0 4px; color: var(--aq-ink-4); font-size: 12px; }
+
+      /* ── 云雾磨砂底（与另外四张同一份）：底图由 render-html.js 的 themeBg 下发，缺图退回纯色画布 ── */
+      html { background: #f2eef4; }
+      body {
+        position: relative;
+        isolation: isolate;
+        background-color: transparent;
+        background-image: none;
+      }
+      body::before {
+        content: "";
+        position: absolute;
+        inset: -110px;
+        z-index: -1;
+        background: url("{{themeBg}}") 50% 88% / cover no-repeat;
+        filter: blur(52px) saturate(1.85) brightness(1.04);
+      }
+      body::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(180deg, rgba(255, 252, 248, 0.44), rgba(255, 252, 248, 0.24));
+      }
+      .hero, .skills, .qcard {
+        background: rgba(255, 255, 255, 0.84);
+        border-color: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(16px) saturate(1.1);
+      }
+      .qgroup { border-bottom-color: rgba(227, 232, 240, 0.8); }
+      /* 画布上的小字落在云雾上，比卡片内深一档 */
+      .title .count { color: var(--aq-ink-2); }
+      .title .count.status { color: #1d5a3f; }
+      .foot, .ver { color: #4a5466; }
+      .ver { color: rgba(74, 84, 102, 0.72); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="title">
+        <span>{{name}}</span>
+        <span class="count status">直播中</span>
+      </div>
+
+      <div class="hero">
+        {{if cover}}<img class="cover" src="{{cover}}" alt="" />{{else}}<div class="cover ph">{{initial}}</div>{{/if}}
+        <div class="hmeta">
+          <div class="row1">
+            {{if recommend}}<span class="rec on">{{recommend}}</span>{{else}}<span class="rec">未评级</span>{{/if}}
+            <span class="duty">专职 · {{dutyText}}</span>
+          </div>
+          <div class="ltitle">{{liveTitle}}</div>
+          {{if area}}<div class="larea">{{area}}</div>{{/if}}
+          {{if link}}<div class="llink">{{link}}</div>{{/if}}
+        </div>
+      </div>
+
+      {{if skills.length}}
+      <div class="skills">
+        {{each skills s}}
+        <div class="skrow"><span class="sheet">{{s.sheet}} 强项</span><span class="v">{{s.skills}}</span></div>
+        {{/each}}
+      </div>
+      {{/if}}
+
+      <div class="qcard">
+        <div class="qhead">
+          <span class="qh">深渊排队</span>
+          <span class="qsum">{{if total}}排队中 {{queued}} 人{{if waiting}} · 等待开启 {{waiting}} 人{{/if}}{{else}}现在没人排{{/if}}</span>
+        </div>
+        {{if queues.length}}
+          {{each queues q}}
+          <div class="qgroup">
+            <div class="qsheet"><span>{{q.sheet}}</span>{{if queues.length > 1}}<span class="qcnt">{{q.summary}}</span>{{/if}}</div>
+            {{each q.rows row}}
+            <div class="qrow">
+              <span class="qname">{{row.nickname}}</span>
+              <span class="qtag {{row.tone}}">{{row.status}}</span>
+            </div>
+            {{/each}}
+            {{if q.more}}<div class="qmore">这一榜还有 {{q.more}} 人在等</div>{{/if}}
+          </div>
+          {{/each}}
+        {{else}}
+          <div class="empty">当前没有人排这位主播</div>
+        {{/if}}
+      </div>
+
+      <div class="foot">
+        <span>{{if link}}{{link}}{{/if}}</span>
+        <span>发送 #排队 &lt;榜&gt; 查看队列 · 数据来自本地排表</span>
+      </div>
+      <div class="ver">{{version}}</div>
+    </div>
+  </body>
+</html>

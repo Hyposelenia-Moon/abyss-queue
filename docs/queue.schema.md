@@ -125,7 +125,7 @@ node tools/verify.mjs "D:\…\queue.xlsx" --doc "D:\…\data\queue.json" --expor
 - `test-xlsx`：把样本落成一份磁盘文件、用 `XLSX_PATH` 指过去，走"从磁盘读真实工作簿 → 按行号写回"那条链路（`editor-host` 与
   样式比对在这条上才会真跑；样本与真实表字节一致时样式比对按 `isRealTable()` 自己跳过）。
 
-全量 63 套（`test/` 29 + `editor/test/` 34）；干净仓库上的预期结果是 **62 通过 / 1 跳过**（`test/editor-host.test.mjs` 需要
+全量 66 套（`test/` 32 + `editor/test/` 34）；干净仓库上的预期结果是 **65 通过 / 1 跳过**（`test/editor-host.test.mjs` 需要
 `data/queue.xlsx` 或 `XLSX_PATH`）。
 
 ## 9. 表格要求（手工维护 xlsx 时）
