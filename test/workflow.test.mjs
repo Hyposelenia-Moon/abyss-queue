@@ -768,7 +768,7 @@ console.log("\n【4.5】开榜播报：末尾 @ 这一榜的主播（表里名�
     const namesFile = config.anchorNamesPath
     await fs.mkdir(path.dirname(namesFile), { recursive: true })
     /** 先登记映射，第一条开榜播报就能验证特殊名字 */
-    await fs.writeFile(namesFile, JSON.stringify({ names: { [SECOND]: ALIAS } }, null, 2), "utf8")
+    await fs.writeFile(namesFile, JSON.stringify({ version: 2, anchors: { "41002": [SECOND] } }, null, 2), "utf8")
     const first = await openIt()
     await check("开榜播报末尾有「本榜主播：」那一行，主播区里每一位都写上了", () => {
       assert.ok(first, "没发出开榜播报")

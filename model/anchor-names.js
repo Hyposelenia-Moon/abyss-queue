@@ -17,26 +17,13 @@ export const anchorNamesPath = () => {
 }
 
 /**
- * 文件有两种写法，都收：
+ * 文件只有一种写法（v2，按人分组）：
  *
- * 1. 旧写法（平铺）：`{ "表里的名字": "群里的名字或 QQ" }`
- * 2. v2（带 `version` / `names` / `anchors` 任一键）：
- *    `{ "version": 2, "names": { 表内名: 群内名或QQ }, "anchors": { "QQ 或群昵称": [表内名, …] } }`
+ * `{ "version": 2, "anchors": { "QQ 或群昵称": ["表内名", …] } }`
  *
- * 返回值统一压成「表内名 → 群内名或 QQ」的一层映射，调用方（`groupNameOfAnchor` / `qqOfAnchor`）不用关心版本。
+ * - 一个键下可以挂多个表内别名；键是 @ 的目标（纯数字按 QQ 认，其余当群昵称交给群名单解析）。
+ * - 旧写法（平铺的 `表内名: 目标`、以及带 `names` 段的 v1 外壳）**已不再支持**：读到只警告一次，然后当成"没有特殊名字"。
  */
-const cleanNames = raw => {
-  const out = {}
-  for (const [key, value] of Object.entries(raw ?? {})) {
-    const name = String(key ?? "").trim()
-    const to = String(value ?? "").trim().replace(/^@+/, "")
-    /* 0 既不是 QQ 也不是昵称，按空值处理（JSON 里写数字 0 时最容易踩） */
-    if (name && to && to !== "0") out[name] = to
-  }
-  return out
-}
-
-/** v2 的 `anchors`：一个 QQ（或群昵称）名下挂多个表内别名；别名冲突时先登记的赢 */
 const cleanGroups = raw => {
   const out = {}
   for (const [key, list] of Object.entries(raw ?? {})) {
@@ -58,8 +45,19 @@ const cleanGroups = raw => {
   return out
 }
 
-/** 是不是 v2 外壳（有 version / names / anchors 任一键就当新结构，避免把这两个键当主播名） */
-const isShell = raw => ["version", "names", "anchors"].some(key => Object.prototype.hasOwnProperty.call(raw, key))
+const LEGACY_HINT = '请改成 { "version": 2, "anchors": { "QQ 或群昵称": ["表内名", …] } }'
+let legacyWarned = false
+const warnLegacy = (file, reason) => {
+  if (legacyWarned) return
+  legacyWarned = true
+  log("warn", `[abyss-queue] 主播名字映射（${file}）${reason}，已不再支持——${LEGACY_HINT}`)
+}
+
+/** 平铺旧写法：没有外壳键、值是字符串 */
+const looksFlat = raw => {
+  if (["version", "anchors"].some(key => Object.prototype.hasOwnProperty.call(raw, key))) return false
+  return Object.values(raw).some(value => typeof value === "string")
+}
 
 export const readAnchorNames = (file = anchorNamesPath()) => {
   let raw = null
@@ -71,10 +69,15 @@ export const readAnchorNames = (file = anchorNamesPath()) => {
     return {}
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {}
-  const names = isShell(raw) ? cleanNames(raw.names) : cleanNames(raw)
-  const groups = cleanGroups(raw.anchors)
-  /* 精确登记优先：同一个名字既出现在 names 又出现在 anchors 时，按 names 说的算 */
-  return { ...groups, ...names }
+  if (Object.prototype.hasOwnProperty.call(raw, "names")) {
+    warnLegacy(file, "还在用 names 段")
+    return cleanGroups(raw.anchors)
+  }
+  if (!raw.anchors || typeof raw.anchors !== "object" || Array.isArray(raw.anchors)) {
+    if (looksFlat(raw)) warnLegacy(file, "还在用平铺写法")
+    return {}
+  }
+  return cleanGroups(raw.anchors)
 }
 
 export const groupNameOfAnchor = (name, names = null) => {
