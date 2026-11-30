@@ -2,6 +2,18 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.10.0
+
+### 新增
+- **爱播**：`#关注 <主播名>`（再发即换人）、`#取关`、`#爱播`；每人只关注一位主播，`#爱播` 的回复与 `#主播 <名字>` 完全一致（开播出开播卡片图，没开播回文本详情）。数据落 `data/live-follow.json`（`version: 1`，先写临时文件再 rename），`ABYSS_QUEUE_LIVE_FOLLOW_FILE` 可重定向。
+- **开播 @ 合并进同一条推送**：按榜提醒与爱播关注者都交给 LinkFlow 的 `onLivePush`，`at` 行在「昵称」上方、图仍在最前；关注者不看榜、不要求在排队，与按榜提醒去重。
+
+### 修复
+- `resources/queue/help-cfg.js` 删掉 4.9.0 已下线的 `#开播提醒` 行（帮助图一直没跟上），换成 `#关注` / `#取关` / `#爱播`。
+
+### 工程
+- 新增 `model/live-follow.js`、`modules/anchor-detail.js`、`apps/follow.js` 与 `test/live-follow.test.mjs`（10 条）；`live-push` 扩到 19 条；套件 **68 套 = test/ 34 + editor/test/ 34**，全量 **67 通过 / 1 跳过**。
+
 ## 4.9.1
 
 ### 修复

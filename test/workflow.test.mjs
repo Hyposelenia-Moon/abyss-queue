@@ -156,9 +156,9 @@ console.log(`源表格：${SOURCE}\n测试副本：${fixture}\n`)
 
 console.log("【1】规则分发（只剩查询类指令）")
 {
-  check("注册的规则数已精简到 7 条（查询 2 条 + 退队 1 条 + 直播状态 1 条 + 帮助 1 条 + #插队 1 条 + 主人专用的 同步名单）", () => {
+  check("注册的规则数已精简到 10 条（查询 2 条 + 退队 1 条 + 直播状态 1 条 + 帮助 1 条 + #插队 1 条 + 爱播 3 条 + 主人专用的 同步名单）", () => {
     const n = APPS.reduce((sum, C) => sum + (new C().rule ?? []).length, 0)
-    assert.equal(n, 7, `实际 ${n} 条`)
+    assert.equal(n, 10, `实际 ${n} 条`)
   })
   const r = await say("#排队")
   check("#排队 命中 menu", () => assert.equal(r.fnc, "menu"))
@@ -198,6 +198,39 @@ console.log("【1】规则分发（只剩查询类指令）")
     assert.equal(DEFAULT_CONFIG.push, undefined, `push 应当整节删掉：${JSON.stringify(DEFAULT_CONFIG.push)}`)
     assert.deepEqual(DEFAULT_CONFIG.notify.groups, [], JSON.stringify(DEFAULT_CONFIG.notify.groups))
   })
+  /* 爱播：每人只关注一位；#爱播 的回复与 #主播 <名字> 同一条口径 */
+  {
+    const { config } = await import("../components/config.js")
+    config.liveFollowPath = path.join(ENV.dir, "live-follow.json")
+    const alias = (config.anchor_aliases?.[FIRST_ANCHOR] ?? [])[0]
+    const rFollow = await say(`#关注 ${alias ?? FIRST_ANCHOR}`)
+    check("#关注：登记成功（有配置别名时用别名也能认出）", () => {
+      assert.equal(rFollow.fnc, "follow")
+      assert.match(replyText(rFollow), new RegExp(`已关注「${FIRST_ANCHOR}」`))
+    })
+    const rDirect = await say(`#主播 ${FIRST_ANCHOR}`)
+    const rMine = await say("#爱播")
+    check("#爱播：与 #主播 <名字> 的回复完全一致", () => {
+      assert.equal(rMine.fnc, "showFollow")
+      assert.equal(replyText(rMine), replyText(rDirect))
+    })
+    const rSwitch = await say("#关注 没人")
+    const rAfterSwitch = await say("#爱播")
+    check("#关注 不存在的主播：提示找不到，不改已有设置", () => {
+      assert.equal(rSwitch.fnc, "follow")
+      assert.match(replyText(rSwitch), /没找到/)
+      assert.equal(replyText(rAfterSwitch), replyText(rDirect))
+    })
+    const rUnfollow = await say("#取关")
+    await say("#取关")
+    const rEmpty = await say("#爱播")
+    check("#取关：取消后 #爱播 回到未关注提示", () => {
+      assert.equal(rUnfollow.fnc, "unfollow")
+      assert.match(replyText(rUnfollow), /已取消关注/)
+      assert.match(replyText(rEmpty), /还没有关注/)
+    })
+  }
+
   const r2 = await say("#排队 危战")
   check("#排队 危战 命中 menu（单榜）", () => assert.equal(r2.fnc, "menu"))
   const queueCall = sent.renderCalls.at(-1)

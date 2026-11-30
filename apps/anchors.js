@@ -2,11 +2,11 @@
 import { config } from "../components/config.js"
 import { PLUGIN_DSC, PLUGIN_NAME } from "../components/constants.js"
 import { versionFooter } from "../components/pluginVersion.js"
-import { renderAnchorLiveImg, renderAnchorsImg } from "../components/render-html.js"
+import { renderAnchorsImg } from "../components/render-html.js"
 import { canonicalAnchor, compileAliases } from "../components/aliases.js"
-import { anchorDetailView, renderAnchorDetail } from "../components/render.js"
 import { resolveSheet, sheetChoices } from "../modules/router.js"
 import { liveLookup } from "../modules/anchor-live.js"
+import { replyAnchorDetail } from "../modules/anchor-detail.js"
 import { AppBase } from "../components/base.js"
 
 const aliases = () => compileAliases(config.anchor_aliases)
@@ -32,18 +32,9 @@ export class AbyssAnchorList extends AppBase {
             version: versionFooter(PLUGIN_NAME),
             liveLookup,
           })
-        const detail = anchorDetailView([...models.values()], canonicalAnchor(arg, aliases()), { liveLookup })
-        if (!detail) return this.reply(`没找到「${arg}」这个榜或主播。榜：${sheetChoices(models).join("、")}`, true)
-        const text = renderAnchorDetail(detail)
-        // 正在直播时才出开播卡片；没开播仍旧回文本详情
-        const live = (detail.entryViews ?? []).some(e => e.live?.state === "live")
-        if (live)
-          return renderAnchorLiveImg(this, this.e, [...models.values()], detail.name, {
-            version: versionFooter(PLUGIN_NAME),
-            liveLookup,
-            text,
-          })
-        return this.reply(text, true)
+        const out = await replyAnchorDetail(this, this.e, models, canonicalAnchor(arg, aliases()), { liveLookup })
+        if (out === null) return this.reply(`没找到「${arg}」这个榜或主播。榜：${sheetChoices(models).join("、")}`, true)
+        return out
       }
       return renderAnchorsImg(this, this.e, sheetChoices(models).map(n => models.get(n)), {
         version: versionFooter(PLUGIN_NAME),

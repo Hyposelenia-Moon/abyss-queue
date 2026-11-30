@@ -5,6 +5,7 @@ import { at, memberDirectory, qqOfRow } from "../components/notify-send.js"
 import { versionFooter } from "../components/pluginVersion.js"
 import { renderLivePushImg } from "../components/render-html.js"
 import { isLiveAlertOn } from "../model/live-alerts.js"
+import { followersOf } from "../model/live-follow.js"
 import { liveSource } from "../model/live-source.js"
 import { readTable } from "../model/local.js"
 import { anchorMatches } from "./anchor-live.js"
@@ -54,6 +55,15 @@ export async function mentionsOf({ models, view, groupId } = {}) {
     if (!isLiveAlertOn(qq, model.name)) continue
     seen.add(qq)
     const seg = at(qq, row.nickname)
+    if (seg) out.push(seg)
+  }
+  /* 爱播：关注了这位主播的人也要 @ 到——不看榜、不要求在排队；只在有这位成员的群里 @ */
+  const members = new Set(dir.values())
+  for (const qq of followersOf(view.anchor)) {
+    if (!qq || seen.has(qq) || !members.has(qq)) continue
+    seen.add(qq)
+    const label = [...dir.entries()].find(([, value]) => value === qq)?.[0] ?? ""
+    const seg = at(qq, label)
     if (seg) out.push(seg)
   }
   return out

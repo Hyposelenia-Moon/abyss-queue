@@ -1,7 +1,7 @@
 # 回归套件
 
 不依赖 Yunzai，也不启动机器人进程。`node test/run.mjs` 顺序跑 `test/*.test.mjs` 与
-`editor/test/*.test.mjs`——**插件侧 33 个 + 编辑器侧 34 个 = 67 个**，汇总后按失败数给退出码。
+`editor/test/*.test.mjs`——**插件侧 34 个 + 编辑器侧 34 个 = 68 个**，汇总后按失败数给退出码。
 被测表格只操作**副本**，结束时校验原表哈希未变。**本文件是套件清单的唯一出处**。
 
 ## 运行
@@ -62,6 +62,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `anchor-live.test.mjs` | B 站入口解析（房间 / UID）、状态缓存与首次基线、接口失败保留旧状态、开播提醒按「人 + 榜」存（v2 旧数据忽略）、`#排队直播状态` 自检、只展示 B 站入口 |
 | `live-bridge.test.mjs` | 跨插件桥接（api:1）：只读快照 / 自连两档、快照缺的 uid 交给自己查、`sync()` 补绑开播事件且只绑一次、`noteExternalStart` 幂等写 `pending`、`AbyssQueue` api:1 冻结与只读视图、视图也接受 Map 形态的 models |
 | `live-push.test.mjs` | 开播推送合并卡：只在开播阶段出图、字段来自快照、表里找不到返回 null、超时与异常都退回 null、同房间并发只渲染一次、按群按榜算 @ 名单并与图一起返回 |
+| `live-follow.test.mjs` | 爱播关注文件：未关注、写入与换人只留一条、`at` 刷新、反查顺序、取关幂等、坏 QQ / 空名 / 坏 JSON 容错 |
 | `anchor-live-card.test.mjs` | 开播卡片：只在直播中出图、排队分组与计数、封面下载（Referer / 缓存 / 失败回落）与模板契约 |
 | `anchor-names.test.mjs` | 主播名字映射文件：旧平铺写法、v2 分组（一个 QQ 挂多个别名）、`names` 优先、重复别名先登记、坏值与坏 JSON 容错 |
 | `attack.test.mjs`、`attack-api.test.mjs` | 攻炼 5 模式 × 3 目标的解析与简写、版更日历与「同一期只播一次」；端到端 `/api/save` 的攻炼写法（旧式套件，独立于 `editor.test.mjs`） |

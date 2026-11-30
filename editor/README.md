@@ -130,7 +130,7 @@ Node 会把同一条请求发给所有监听器，后来的那个会与编辑器
 
 ## 测试
 
-在插件根目录 `node test/run.mjs` 会一起跑两侧全部套件（67 套）；编辑器自己的 34 个在 `editor/test/`，
+在插件根目录 `node test/run.mjs` 会一起跑两侧全部套件（68 套）；编辑器自己的 34 个在 `editor/test/`，
 清单与口径**只在 [`../test/README.md`](../test/README.md) 维护**。会起编辑器进程的套件都显式设
 `ABYSS_EDITOR_TEST_PATHS=1`；「生产口径只认插件内的 data」由 `editor/test/data-confinement.test.mjs` 钉住。
 

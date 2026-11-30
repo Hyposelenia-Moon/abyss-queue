@@ -43,6 +43,7 @@ const DERIVED_KEYS = [
   /** 主播直播状态缓存 / 开播提醒订阅名单：内部落点，没有配置项 */
   "anchorLivePath",
   "liveAlertsPath",
+  "liveFollowPath",
 ]
 const defaultsOnly = Object.fromEntries(Object.entries(config).filter(([k]) => !DERIVED_KEYS.includes(k)))
 

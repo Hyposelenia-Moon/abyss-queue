@@ -231,4 +231,55 @@ console.log("【4】开播 @ 名单：按群、按榜、只 @ 还在排队且开
   })
 }
 
+console.log("【5】爱播：关注了这位主播的人也被 @（不看榜、不要求在排队）")
+{
+  const { installFrameworkStubs } = await import("./_helper.mjs")
+  installFrameworkStubs({ members: { 甲: "10001", 乙: "10002", 丁: "10003" } })
+  const fs = await import("node:fs")
+  const os = await import("node:os")
+  const path = await import("node:path")
+  const { config } = await import("../components/config.js")
+  config.liveFollowPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "abyss-push-follow-")), "live-follow.json")
+  const { followAnchor } = await import("../model/live-follow.js")
+
+  const table = new Map([
+    [
+      "幽境危战",
+      {
+        name: "幽境危战",
+        anchors: [{ name: "阿修Axiu", entry: ["B站https://live.bilibili.com/1960"] }],
+        rows: [{ row: 3, nickname: "甲", anchor: "阿修Axiu", status: "排队中" }],
+      },
+    ],
+  ])
+  const view = { sheet: "幽境危战", anchor: "阿修Axiu" }
+  const qqsOf = list => list.map(seg => seg.qq ?? seg.data?.qq)
+
+  setLiveAlert("10001", "幽境危战", false)
+  setLiveAlert("10002", "幽境危战", false)
+  followAnchor("10003", "阿修Axiu")
+  await check("关注者没排队、也没开榜提醒 → 也 @ 他", async () => {
+    const out = await mentionsOf({ models: table, view, groupId: 100 })
+    assert.deepEqual(qqsOf(out), ["10003"], JSON.stringify(out))
+  })
+
+  await check("关注者同时在排队且开了提醒 → 只 @ 一次", async () => {
+    followAnchor("10001", "阿修Axiu")
+    setLiveAlert("10001", "幽境危战", true)
+    const out = await mentionsOf({ models: table, view, groupId: 100 })
+    assert.deepEqual(qqsOf(out), ["10001", "10003"], JSON.stringify(out))
+  })
+
+  await check("关注者不在这个群 → 不 @（避免 @ 空气）", async () => {
+    followAnchor("10009", "阿修Axiu")
+    const out = await mentionsOf({ models: table, view, groupId: 100 })
+    assert.deepEqual(qqsOf(out), ["10001", "10003"], JSON.stringify(out))
+  })
+
+  await check("关注了别的主播 → 这条推送里不 @", async () => {
+    const other = await mentionsOf({ models: table, view: { ...view, anchor: "漠天秋" }, groupId: 100 })
+    assert.deepEqual(qqsOf(other), [], JSON.stringify(other))
+  })
+}
+
 await finish()

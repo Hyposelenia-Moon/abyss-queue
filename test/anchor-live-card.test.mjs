@@ -224,6 +224,7 @@ check("renderAnchorLiveImg 走 queue/anchor-live 模板，并把 statusTone 之�
 // ⑥ 模板与分派：静态契约（模板少一环图上就会露出变量名）
 const tpl = fs.readFileSync(path.join(pluginRoot, "resources/queue/anchor-live.html"), "utf8")
 const app = fs.readFileSync(path.join(pluginRoot, "apps/anchors.js"), "utf8")
+  const detail = fs.readFileSync(path.join(pluginRoot, "modules/anchor-detail.js"), "utf8")
 
 check("开播卡片模板：云雾磨砂底 + 封面回落首字 + 队列行 + 署名", () => {
   assert.match(tpl, /url\("{{themeBg}}"\)/)
@@ -235,9 +236,10 @@ check("开播卡片模板：云雾磨砂底 + 封面回落首字 + 队列行 + �
 })
 
 check("`#主播 X` 只在开播时走开播卡片，未开播仍回文本详情", () => {
-  assert.match(app, /renderAnchorLiveImg\(/)
-  assert.match(app, /e\.live\?\.state === "live"/)
-  assert.match(app, /return this\.reply\(text, true\)/)
+  assert.match(app, /replyAnchorDetail\(/)
+  assert.match(detail, /renderAnchorLiveImg\(/)
+  assert.match(detail, /\.live\?\.state === "live"/)
+  assert.match(detail, /reply\(text, true\)/)
 })
 
 finish()

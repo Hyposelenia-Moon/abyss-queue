@@ -29,7 +29,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 - **编辑器**（`editor/`）：挂在 bot 自己的 HTTP server 上（前缀 `/queue`），随框架启停，是**唯一写表入口**；
 - **单入口加载**：`index.js` 动态发现 `apps/*.js`，按 `Promise.allSettled` 容错载入；
 - **四张榜**：幻想真境剧诗 / 幽境危战 / 深境螺旋 / 绝境攻炼（`components/constants.js` 的 `SHEETS`）；
-- **回归套件**：`pnpm test`（= `node test/run.mjs`，任意 cwd 可跑，缺前置打印「跳过」并 `exit 0`），**67 套**（`test/` 33 + `editor/test/` 34）。
+- **回归套件**：`pnpm test`（= `node test/run.mjs`，任意 cwd 可跑，缺前置打印「跳过」并 `exit 0`），**68 套**（`test/` 34 + `editor/test/` 34）。
 
 ### 快速参考
 
@@ -38,6 +38,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 | `#排队` / `#排队 <榜>` / `#<榜>排队` | `apps/queue.js`（4000） | all | 总览 / 单榜；主人与白名单管理员的回复走私聊 |
 | `#主播` / `#主播 <名字>` | `apps/anchors.js`（4000） | all | 主播列表 / 单个主播详情（含开播状态） |
 | `#插队` / `#退队` | `apps/inserter.js` / `apps/leaver.js`（4000） | all | 往队列里挪 / 退出排队 |
+| `#关注 <主播名>` / `#取关` / `#爱播` | `apps/follow.js`（4000） | all | 爱播：每人关注一位主播，开播时在本群推送里被 @；`#爱播` 与 `#主播 <名字>` 同一条回复 |
 | `#排队直播状态` | `apps/live.js`（4000） | all | 强制刷新一轮直播状态（开播提醒改在编辑器里按榜开关） |
 | `#排队帮助` | `apps/help.js`（4000） | all | 帮助图，失败回落同源文本；只认这一个写法 |
 | `#排队同步名单` | `apps/roster-sync.js`（4000） | master | 立刻推一次群名单（两道人判：框架 + handler） |
@@ -97,7 +98,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 
 ```bash
 cd app/plugins/abyss-queue
-pnpm test                            # 全量（67 套）
+pnpm test                            # 全量（68 套）
 node test/run.mjs --list             # 只列清单
 node test/run.mjs test/workbook.test.mjs   # 筛选用**位置参数**（`--filter=` 会被忽略，等于又跑全量）
 ```

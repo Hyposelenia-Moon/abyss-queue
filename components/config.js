@@ -126,6 +126,7 @@ function buildConfig(user) {
   config.anchorNamesPath = atData("anchor-names.json")
   config.anchorLivePath = atData("anchor-live.json")
   config.liveAlertsPath = atData("live-alerts.json")
+  config.liveFollowPath = atData("live-follow.json")
   if (testPathsAllowed()) {
     const env = name => String(process.env[name] ?? "").trim()
     if (env("ABYSS_QUEUE_STORE_FILE"))
@@ -161,6 +162,12 @@ function buildConfig(user) {
         "ABYSS_QUEUE_LIVE_ALERTS_FILE",
         env("ABYSS_QUEUE_LIVE_ALERTS_FILE"),
         "data/live-alerts.json",
+      )
+    if (env("ABYSS_QUEUE_LIVE_FOLLOW_FILE"))
+      config.liveFollowPath = confineDataPath(
+        "ABYSS_QUEUE_LIVE_FOLLOW_FILE",
+        env("ABYSS_QUEUE_LIVE_FOLLOW_FILE"),
+        "data/live-follow.json",
       )
     config.xlsxPath = env("ABYSS_QUEUE_XLSX_PATH")
       ? path.resolve(pluginRoot, env("ABYSS_QUEUE_XLSX_PATH"))
