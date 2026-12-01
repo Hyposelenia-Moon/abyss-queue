@@ -553,5 +553,26 @@ check("总览图里的 #命令 都在规则表里，已下线的命令不再出�
   if (/三个榜/.test(help)) throw new Error("帮助图还写着「三个榜」：本站有四个榜")
 })
 
+check("页头标题加大不加粗、贴近小字，状态胶囊不折行", () => {
+  const css = cssOf(read("editor/editor.html"))
+  /** 同一选择器可能出现多条规则，取最后一条（覆盖层在后面） */
+  const rule = sel => {
+    const pat = new RegExp(`(?:^|\\})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`, "gm")
+    let m, body = null
+    while ((m = pat.exec(css))) body = m[1]
+    return body || ""
+  }
+  const title = rule(".brand b")
+  if (!/font-size:\s*22px/.test(title)) throw new Error(`页头标题字号没加到 22px：${title}`)
+  if (!/font-weight:\s*400/.test(title)) throw new Error(`页头标题应不加粗（400）：${title}`)
+  const small = rule(".brand small")
+  if (!/margin-top:\s*0/.test(small)) throw new Error(`页头小字与标题之间还有间距：${small}`)
+  /** 状态胶囊只放一个词（等待开启 / 排队中），窄列里也不许折行；攻炼多段仍在段与段之间换行 */
+  const chip = rule(".statcell .chip")
+  if (!/white-space:\s*nowrap/.test(chip)) throw new Error(`排队状态胶囊还会折行：${chip}`)
+  if (!/overflow-wrap:\s*normal/.test(chip)) throw new Error(`状态胶囊还允许任意断词：${chip}`)
+  if (!/flex-wrap:\s*wrap/.test(rule(".tr>span.statcell"))) throw new Error("状态区不再按段换行了（攻炼多段会溢出）")
+})
+
 await finish()
 /* 收尾后不强制退出：Windows + Node 24 上 process.exit 可能在 undici 句柄收尾途中触发 libuv 断言崩溃 */

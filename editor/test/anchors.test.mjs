@@ -199,20 +199,17 @@ await (async () => {
     assert.equal(post.body.sheet, data.sheets[0].name)
     assert.equal(post.body.row, row)
   })
-  await check("排队区没人时，主播卡的呼叫按钮置灰不可点", async () => {
+  await check("呼叫按钮按服务端的 callable 置灰（排队区没人时不给人点）", async () => {
     const data = makeData()
-    data.sheets[0].anchorRows[0].queued = 0
-    data.sheets[0].anchorRows[0].waiting = 0
     data.sheets[0].anchorRows[0].callable = false
-    data.sheets[0].anchorRows[0].callReason = "当前没人排这位主播，不能呼叫"
+    data.sheets[0].anchorRows[0].callReason = "当前无人在排队中，不能呼叫"
     const h = bootPage({ timers: makeFakeTimers(), dataFor: () => data })
     await h.ready()
     const btn = h.el("acards").querySelector("[data-acall]")
     assert.equal(btn.disabled, true, "没人排队时呼叫按钮不该可点")
     const reason = btn.getAttribute?.("title") ?? btn.title ?? ""
-    assert.ok(/没人排/.test(reason), `按钮说明没写清原因：${reason}`)
+    assert.ok(/当前无人在排队中/.test(reason), `按钮说明没写清原因：${reason}`)
 
-    data.sheets[0].anchorRows[0].queued = 2
     data.sheets[0].anchorRows[0].callable = true
     data.sheets[0].anchorRows[0].callReason = ""
     const h2 = bootPage({ timers: makeFakeTimers(), dataFor: () => data })
@@ -257,6 +254,18 @@ await (async () => {
     timers.advance(200)
     await h.ready()
     assert.equal(btn.classList.contains("called"), false, "失败了还把按钮画成「已发出」")
+  })
+  await check("呼叫判据看整张表：公共队列排着也算，只有「等待开启」不算", async () => {
+    const { sheetHasQueued } = await shared("editor/queue-view.js")
+    const row = (status, anchor = "") => ({ status, anchor })
+    if (!sheetHasQueued({ rows: [row("排队中", "公共队列")] }))
+      throw new Error("公共队列里有人排队中，应算有人在排")
+    if (!sheetHasQueued({ rows: [row("排队中", "云舟"), row("等待开启", "竹风")] }))
+      throw new Error("有人排队中就应算有人在排")
+    if (sheetHasQueued({ rows: [row("等待开启", "云舟")] }))
+      throw new Error("只有「等待开启」不算有人在排队中")
+    if (!sheetHasQueued({ rows: [row("7.2排队中 7.3等待开启")] }))
+      throw new Error("攻炼部分排队中也应算有人在排")
   })
   await finish()
 })()

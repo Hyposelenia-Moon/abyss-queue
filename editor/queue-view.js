@@ -55,6 +55,21 @@ export const anchorQqOf = (name, mapping = null) => {
   return ""
 }
 
+const rowStatusKind = row => {
+  const parts = attackStatusParts(row.status)
+  if (parts) {
+    if (parts.some(p => p.kind === "queued")) return "queued"
+    return parts.some(p => p.kind === "waiting") ? "waiting" : "done"
+  }
+  const status = String(row.status ?? "").trim()
+  if (status === QUEUED_STATUS) return "queued"
+  if (status === WAITING_STATUS) return "waiting"
+  return isDoneStatus(row.status) ? "done" : ""
+}
+
+/** 排队区里是否有人处于「排队中」（含公共队列的行；「等待开启」不算） */
+export const sheetHasQueued = model => (model?.rows ?? []).some(row => rowStatusKind(row) === "queued")
+
 export const anchorQueueCounts = model => {
   const out = new Map()
   const anchorNames = new Set(
@@ -67,20 +82,7 @@ export const anchorQueueCounts = model => {
     out.set(name, c)
   }
   for (const row of model?.rows ?? []) {
-    const parts = attackStatusParts(row.status)
-    const kind = parts
-      ? parts.some(p => p.kind === "queued")
-        ? "queued"
-        : parts.some(p => p.kind === "waiting")
-          ? "waiting"
-          : "done"
-      : String(row.status ?? "").trim() === QUEUED_STATUS
-        ? "queued"
-        : String(row.status ?? "").trim() === WAITING_STATUS
-          ? "waiting"
-          : isDoneStatus(row.status)
-            ? "done"
-            : ""
+    const kind = rowStatusKind(row)
     if (!kind) continue
     const selected = new Set(
       String(row.anchor ?? "")
@@ -181,6 +183,7 @@ export const buildPayload = async (caller, req = null, seen = null) => {
         defaults: { status: /攻炼|绝境/.test(model.name) ? WAITING_STATUS : defaultStatusOf(model.name) },
         anchorRows: (() => {
           const counts = anchorQueueCounts(model)
+          const hasQueued = sheetHasQueued(model)
           const rowOf = (a, c, extra = {}) => {
             const queuePills = queuePillsOf(c)
             return {
@@ -209,11 +212,10 @@ export const buildPayload = async (caller, req = null, seen = null) => {
             if (String(a.name ?? "").trim() === PUBLIC_ANCHOR) continue
             const callQq = anchorQqOf(a.name)
             const c = counts.get(String(a.name ?? "").trim()) ?? { queued: 0, waiting: 0, done: 0 }
-            const busy = (c.queued ?? 0) + (c.waiting ?? 0) > 0
             out.push(rowOf(a, c, {
-              callable: Boolean(callQq) && busy,
-              callReason: !busy
-                ? "当前没人排这位主播，不能呼叫"
+              callable: Boolean(callQq) && hasQueued,
+              callReason: !hasQueued
+                ? "当前无人在排队中，不能呼叫"
                 : callQq ? "" : "群名单里找不到唯一对应的主播 QQ（含别名归一）",
             }))
           }

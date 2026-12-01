@@ -617,25 +617,34 @@ try {
   }
   // 管理员视角的**现表**
   const sheetNow = async (sheetName = sheet) => (await api("/api/data", null, { a: ADMIN_TOKEN })).json.sheets.find(x => x.name === sheetName)
-  await check("主播区呼叫按钮：排队区没人时置灰，所有身份一致", async () => {
-    const drama = await sheetNow("幻想真境剧诗")
-    const busy = (drama.anchorRows ?? []).filter(a => !a.isPublic && (a.queued ?? 0) + (a.waiting ?? 0) > 0)
-    if (!busy.length) throw new Error("桩表里没有人在排队，这条用例的前提没了")
-    const target = busy.slice().sort((x, y) => (x.queued + x.waiting) - (y.queued + y.waiting))[0]
-    const mine = (drama.rows ?? []).filter(r => String(r.anchor ?? "").split(/[,，、]/).map(v => v.trim()).includes(target.name) && /排队中|等待开启/.test(String(r.status ?? "")))
-    if (!mine.length) throw new Error(`找不到 ${target.name} 的排队行`)
-    const before = mine.map(r => ({ row: r.row, status: String(r.status ?? "") }))
-    const saved = await api("/api/save", { sheet: "幻想真境剧诗", rows: before.map(r => ({ row: r.row, values: { status: "本人已完成" } })) }, { a: ADMIN_TOKEN })
-    if (!saved.json.ok) throw new Error(saved.json.error || "保存失败")
-    try {
-      const after = await sheetNow("幻想真境剧诗")
-      const a2 = after.anchorRows.find(x => x.name === target.name)
-      if ((a2.queued ?? 0) + (a2.waiting ?? 0) !== 0) throw new Error(`${target.name} 还有人在排队：${a2.queued}/${a2.waiting}`)
-      if (a2.callable !== false) throw new Error(`没人排队却可呼叫（callable=${a2.callable}）`)
-      if (!/没人排/.test(String(a2.callReason ?? ""))) throw new Error(`置灰说明不对：${a2.callReason}`)
-    } finally {
-      await api("/api/save", { sheet: "幻想真境剧诗", rows: before.map(r => ({ row: r.row, values: { status: r.status } })) }, { a: ADMIN_TOKEN })
+  await check("主播区呼叫按钮：判据是整张表有没有人排队中（不是只看这位主播）", async () => {
+    const kindOf = status => {
+      const t = String(status ?? "").trim()
+      if (/等待开启/.test(t)) return "waiting"
+      if (/排队中/.test(t)) return "queued"
+      return "done"
     }
+    const allSheets = (await api("/api/data", null, { a: ADMIN_TOKEN })).json.sheets
+    let queuedSheets = 0
+    let idleSheets = 0
+    for (const x of allSheets) {
+      const hasQueued = (x.rows ?? []).some(r => kindOf(r.status) === "queued")
+      if (hasQueued) queuedSheets += 1
+      else idleSheets += 1
+      for (const a of x.anchorRows ?? []) {
+        if (a.isPublic) continue
+        if (hasQueued) {
+          /* 榜里有人排队中：任何主播都不该以「排队区没人」为由置灰（认不出 QQ 是另一条说明）。 */
+          if (/无人在排队中/.test(String(a.callReason ?? "")))
+            throw new Error(`${x.name}／${a.name}：榜里有人排队中，却按「没人排队」置灰`)
+        } else {
+          if (a.callable !== false) throw new Error(`${x.name}／${a.name}：排队区没人却可呼叫`)
+          if (!/无人在排队中/.test(String(a.callReason ?? "")))
+            throw new Error(`${x.name}／${a.name}：没人排队的说明不对：${a.callReason}`)
+        }
+      }
+    }
+    if (!queuedSheets || !idleSheets) throw new Error(`桩表没覆盖「有人在排」与「没人排」两种榜（${queuedSheets}/${idleSheets}）`)
   })
   // 挑一行适合"改一下再改回来"的：**完成情况 ≠ 自身群昵称**
   const pickSaveableRow = rows =>

@@ -1,4 +1,6 @@
 /** HTTP 分发：按路径把请求交给对应的处理段 */
+import { gameAccountsOf } from "../game-names.js"
+
 export const createHandler = deps => {
   const {
     ADMIN_TOKEN,
@@ -269,6 +271,12 @@ export const createHandler = deps => {
         footer: footerHtml(),
         versionsKeep: VERSIONS_KEEP,
       })
+    if (req.method === "GET" && pathname === "/api/game-names") {
+      // 群昵称 → QQ → 这个 QQ 绑定的原神账号（只读别的插件的数据；取不到就给空）
+      const raw = String(paramOf(req, "nickname") ?? "").trim()
+      const qq = /^\d{5,12}$/.test(raw) ? raw : rosterQqOfNick(raw)
+      return json(res, 200, { ok: true, names: qq ? gameAccountsOf(qq) : [] })
+    }
     if (req.method === "GET" && pathname === "/api/attack-versions")
       return json(res, 200, { ok: true, versions: attackVersions() })
     const caller = callerNow(req).value

@@ -1,7 +1,7 @@
 # 回归套件
 
 不依赖 Yunzai，也不启动机器人进程。`node test/run.mjs` 顺序跑 `test/*.test.mjs` 与
-`editor/test/*.test.mjs`——**插件侧 34 个 + 编辑器侧 34 个 = 68 个**，汇总后按失败数给退出码。
+`editor/test/*.test.mjs`——**插件侧 35 个 + 编辑器侧 34 个 = 69 个**，汇总后按失败数给退出码。
 被测表格只操作**副本**，结束时校验原表哈希未变。**本文件是套件清单的唯一出处**。
 
 ## 运行
@@ -104,6 +104,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `cycle.test.mjs`、`comma-status.test.mjs`、`attack-status-scope.test.mjs` | 周期清榜与完成情况；逗号分隔的状态词；攻炼状态只作用于该榜 |
 | `auto-anchor.test.mjs`、`anchors.test.mjs` | 自动主播收窄（`statusLabels` 与生产同源）；主播区排序与新增主播 |
 | `autosave.test.mjs`、`reload-drafts.test.mjs`、`client-state.test.mjs` | 自动保存与草稿；重读与回退语义、撞号挪行；前端草稿状态、群昵称候选浮层、手机端只读与浮层 15 秒自动收 |
+| `game-names.test.mjs` | 跨插件只读：stoken 解析（只认 region / region_name）、只返回有原神资料缓存的账号、未绑定 / 坏文件 / 同名去重 |
 | `roster.test.mjs` | 名单候选 / 改名同步 / 退群删行并压紧（同一趟里改名 + 退群都要写成） |
 | `body-limit.test.mjs` | 请求体契约：边界、超限后继续追加、连接中断 |
 

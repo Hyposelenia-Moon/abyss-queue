@@ -88,11 +88,11 @@ await check("凭证：config.yaml 解析不了就不写、只报失败", () => {
 
 await check("白名单：首次启动把框架主人写进去（过滤 stdin、去重、转字符串）", () => {
   fs.rmSync(adminsFile, { force: true })
-  const out = ensureAdminWhitelist({ dataDir, adminsFile, owners: ["stdin", "1733491779", 1733491779] })
+  const out = ensureAdminWhitelist({ dataDir, adminsFile, owners: ["stdin", "100000001", 100000001] })
   assert.equal(out.status, "done")
   const saved = JSON.parse(fs.readFileSync(adminsFile, "utf8"))
-  assert.deepEqual(saved.owner, ["1733491779"])
-  assert.deepEqual(saved.admins, ["1733491779"])
+  assert.deepEqual(saved.owner, ["100000001"])
+  assert.deepEqual(saved.admins, ["100000001"])
 })
 
 await check("白名单：已有 owner 就不再改（换一批主人也不覆盖）", () => {
@@ -120,10 +120,10 @@ await check("白名单：框架没配主人就跳过（不写空 owner）", () =
 await check("bootstrap：两步一起跑、不抛；第二次跑全跳过", () => {
   writeConfig(FULL)
   fs.rmSync(adminsFile, { force: true })
-  const first = bootstrap({ root, owners: ["1733491779"], say: (level, text) => say.push({ level, text }) })
+  const first = bootstrap({ root, owners: ["100000001"], say: (level, text) => say.push({ level, text }) })
   assert.equal(first.secrets.status, "done")
   assert.equal(first.whitelist.status, "done")
-  const second = bootstrap({ root, owners: ["1733491779"], say: quiet })
+  const second = bootstrap({ root, owners: ["100000001"], say: quiet })
   assert.equal(second.secrets.status, "skip")
   assert.equal(second.whitelist.status, "skip")
   assert.ok(say.some(line => line.level === "info" && /启动补齐/.test(line.text)), "成功没记日志")

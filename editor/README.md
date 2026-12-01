@@ -17,6 +17,9 @@
 编辑器按绝对路径从插件目录加载共用模块：`--plugin <插件目录>` / `ABYSS_PLUGIN_DIR` / 默认 `editor/` 的上一级。
 复用的部分：`model/`（表格读写 + 绑定存储 + 身份签名）、`modules/`（queue 定位 / 进度）、`components/`（配置 / 字体 / 别名 / 渲染）。
 
+跨插件只读的一处例外：`game-names.js` 读 `plugins/Axiu-Plugin/data/stoken/<QQ>.yaml` 与机器人根 `data/PlayerData/gs/<UID>.json`
+（`genshin` 插件落盘的资料），只取原神游戏名、只回名字不露 UID；两个插件缺一个或没有缓存就静默跳过，不影响填表。
+
 本目录自己的文件按职责分（完整目录树见 [`../docs/开发说明.md`](../docs/开发说明.md)）：
 
 | 文件 | 职责 |
@@ -130,7 +133,7 @@ Node 会把同一条请求发给所有监听器，后来的那个会与编辑器
 
 ## 测试
 
-在插件根目录 `node test/run.mjs` 会一起跑两侧全部套件（68 套）；编辑器自己的 34 个在 `editor/test/`，
+在插件根目录 `node test/run.mjs` 会一起跑两侧全部套件（69 套）；编辑器自己的 34 个在 `editor/test/`，
 清单与口径**只在 [`../test/README.md`](../test/README.md) 维护**。会起编辑器进程的套件都显式设
 `ABYSS_EDITOR_TEST_PATHS=1`；「生产口径只认插件内的 data」由 `editor/test/data-confinement.test.mjs` 钉住。
 

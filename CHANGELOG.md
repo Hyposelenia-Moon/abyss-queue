@@ -2,6 +2,40 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.17.3
+
+群昵称自动带游戏名改成「停手半秒就查」，不再依赖失焦事件。
+
+- `editor/editor.html`：昵称格在原有 `change`（失焦 / 回车上）之外，`input` 上挂 `GAME_FILL_DELAY = 600` 的防抖，回调按行号重取当前行再查——1.2 秒自动保存会 `renderAll()` 重绘表格，只等 `change` 的话输入框先被换掉，事件连同回填一起丢。回填成功时状态栏回显「已按群昵称填入游戏名：X」；`fillGameName(input, rowNo)` 支持只给行号（重绘后旧节点已不在文档里），多个账号时把浮层挂到该行当前的输入框上。
+- 断言：`editor/test/client-state.test.mjs` 新增「群昵称停手半秒就带出游戏名（自动保存重绘后也不会漏）」，53 → **54**。
+- 文档：`docs/编辑器-页面.md` 的联动节补「何时触发」。
+
+## 4.17.2
+
+编辑器页头与排队状态的排版微调，呼叫置灰说明改成实际判据。
+
+- `editor/editor.html`：页头「排队表」字号 17 → **22px**、字重 700 → **400**（不加粗），小字与标题之间的 2px 间距去掉；排队状态胶囊固定 `white-space:nowrap`（窄列里「等待开启」不再折成两行），攻炼多段仍在段与段之间换行。
+- `editor/queue-view.js`：置灰说明从「排队区现在没有人在排队中，不能呼叫」改成「当前无人在排队中，不能呼叫」。
+- 断言：`layout.test.mjs` 新增「页头标题加大不加粗、贴近小字，状态胶囊不折行」；`anchors.test` 与 `editor.test` 的文案断言跟改。
+
+## 4.17.1
+
+主播区「呼叫」按钮的置灰条件按实际口径修正：看整张表有没有人在排队中，不是只看这位主播。
+
+- `editor/queue-view.js`：抽出 `rowStatusKind()` 与 `sheetHasQueued()`（含公共队列的行，「等待开启」不算），`anchorRows` 的 `callable` 改用它；`callReason` 改成「排队区现在没有人在排队中，不能呼叫」。
+- 页面侧不变（按钮仍按服务端 `callable` 禁点）；`editor/test/anchors.test.mjs` 17 → 18（新增「判据看整张表」的模块级断言）；`editor/test/editor.test.mjs` 断言改为逐榜核对「有人在排 ⇒ 不以没人排队为由置灰 / 没人排 ⇒ 全置灰」。
+- `README.md` 的「使用」命令表按**查询 / 排队与关注 / 管理与维护 / 帮助**重新分组，与帮助图同一套分类。
+- 工程：`docs/编辑器-页面.md`、`docs/业务口径.md` 的呼叫口径同步改写。
+
+## 4.17.0
+
+编辑器里填完群昵称，会自动带出这个人的原神游戏名（跨插件只读）。
+
+- 新 `editor/game-names.js` 与 `GET /api/game-names`：群昵称 → 该 QQ → `plugins/Axiu-Plugin/data/stoken/<QQ>.yaml` 的原神 UID → `<bot根>/data/PlayerData/gs/<UID>.json` 的 `name`。星铁账号（没有原神资料缓存）与非原神条目自然过滤；不调外部接口、不写对方数据。
+- 页面侧：群昵称失焦或点选候选后查一次（按昵称缓存）；一个名字直接填进「原神游戏名」，多个弹 `#gamePick` 让用户挑，未绑定 / 失效 / 查不到都不填任何字；已有值不覆盖。接口只回游戏名，**UID 不出服务端**。
+- 前置（可选）：需要同时装 `Axiu-Plugin`（提供 `data/stoken`）与 `genshin` 插件（落盘 `data/PlayerData/gs`）；缺一个或没有缓存，功能静默跳过，不影响填表。
+- 工程：新增 `editor/test/game-names.test.mjs`（8 条）与 `client-state` 一条 UI 断言（52 → 53）；套件 68 → **69**（`test/` 35 + `editor/test/` 34），全量 68 通过 / 1 跳过。
+
 ## 4.16.0
 
 主播区呼叫加上「有人排队才可点」，并把全仓样例统一改成化名。

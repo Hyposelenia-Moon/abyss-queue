@@ -180,7 +180,7 @@ console.log("\n【6】小尾巴（规范署名行）：单榜与主播列表也�
     sheet: model.name,
     seq: "1",
     nickname: "甲",
-    gameName: "Sylva",
+    gameName: "云舟",
     anchor: "云舟",
     goalPrefix: "月谕模式",
     goalTarget: "满星章",

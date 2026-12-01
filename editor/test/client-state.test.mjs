@@ -909,4 +909,73 @@ await check("填写页身份卡：只读身份写成「访客 · 只读」", asy
   must(!g.el("fillMeAv").querySelector("img"), "没头像时不该凭空造一张图")
 })
 
+/* ------------------- ⑦c 跨插件联动：群昵称带出原神游戏名 ------------------- */
+
+await check("群昵称填完自动带出原神游戏名：唯一直接填、多个弹浮层、接口空就不动", async () => {
+  const data = makeData()
+  data.roster.candidates = ["小满", "竹风", "长夜"]
+  const asked = []
+  const reply = url => {
+    asked.push(url)
+    const nick = decodeURIComponent(String(url).split("nickname=")[1] || "")
+    if (nick === "小满") return { ok: true, names: ["云舟"] }
+    if (nick === "竹风") return { ok: true, names: ["竹风A", "竹风B"] }
+    return { ok: true, names: [] }
+  }
+  const open = async () => {
+    const h = boot({ dataFor: () => data, gameNamesReply: reply })
+    await settle(h)
+    return h
+  }
+  const ask = async (h, nick) => {
+    const tr = h.rowNo(10)
+    h.type(tr, "gameName", "")
+    h.type(tr, "nickname", nick)
+    tr.querySelector('[data-edit="nickname"]').onchange()
+    await settle(h)
+    return tr
+  }
+
+  // 唯一名字：失焦那一瞬就填进去
+  const h1 = await open()
+  const tr1 = await ask(h1, "小满")
+  must(tr1.querySelector('[data-edit="gameName"]').value === "云舟", `唯一名字没自动填：${tr1.querySelector('[data-edit="gameName"]').value}`)
+  must(asked.some(u => u.includes("nickname=%E5%B0%8F%E6%BB%A1")), `没把群昵称发给接口：${asked.join("|")}`)
+
+  // 多个名字：弹浮层让用户挑，没点之前不写
+  const h2 = await open()
+  const tr2 = await ask(h2, "竹风")
+  must(tr2.querySelector('[data-edit="gameName"]').value === "", "多个账号时不该先替用户选一个")
+  const box = h2.el("gamePick")
+  must(box.classList.contains("open"), "多个账号时没打开游戏名浮层")
+  const opts = [...box.querySelectorAll("[data-gname]")].map(b => b.dataset.gname)
+  must(opts.join("|") === "竹风A|竹风B", `浮层选项不对：${opts.join("|")}`)
+  box.querySelector("[data-gname]").onclick({ stopPropagation() {} })
+  must(tr2.querySelector('[data-edit="gameName"]').value === "竹风A", `点了没填进去：${tr2.querySelector('[data-edit="gameName"]').value}`)
+  must(!box.classList.contains("open"), "选完没收起浮层")
+
+  // 查不到：一个字都不填
+  const h3 = await open()
+  const tr3 = await ask(h3, "长夜")
+  must(tr3.querySelector('[data-edit="gameName"]').value === "", "查不到名字时不该填任何字")
+  must(!h3.el("gamePick").classList.contains("open"), "查不到名字时不该弹浮层")
+})
+
+await check("群昵称停手半秒就带出游戏名（自动保存重绘后也不会漏）", async () => {
+  const data = makeData()
+  const asked = []
+  const h = boot({ dataFor: () => data, gameNamesReply: url => { asked.push(url); return { ok: true, names: ["云舟"] } } })
+  await settle(h)
+  const tr = h.rowNo(10)
+  h.type(tr, "gameName", "")
+  h.type(tr, "nickname", "小满")
+  must(asked.length === 0, `还没停手就打了接口：${asked.join("|")}`)
+  /* 600ms 防抖到点，早于 1.2s 自动保存：先填进去，保存时一起落盘 */
+  h.advance(700)
+  await settle(h)
+  must(tr.querySelector('[data-edit="gameName"]').value === "云舟", `停手后没填游戏名：${tr.querySelector('[data-edit="gameName"]').value}`)
+  must(asked.length === 1, `同一行打了两遍接口：${asked.length}`)
+  must(String(h.el("saveState").textContent).includes("已按群昵称填入"), `没有回显：${h.el("saveState").textContent}`)
+})
+
 await finish()

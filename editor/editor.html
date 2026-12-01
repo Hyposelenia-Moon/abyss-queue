@@ -58,8 +58,8 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;opacity:.035;pointer-eve
 .brand{display:flex;align-items:center;gap:9px;padding:0 2px 16px;border-bottom:1px solid rgba(28,40,66,.08)}
 .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(145deg,#1b3a8f,#3f63c9);color:#fff;
   display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:17px;flex:none}
-.brand b{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.04em;display:block}
-.brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.08em;margin-top:2px}
+.brand b{font-family:var(--display);font-weight:400;font-size:22px;line-height:1.12;letter-spacing:.04em;display:block}
+.brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.08em;margin-top:0}
 .nav{display:flex;flex-direction:column;gap:3px;overflow:auto}
 .g{font-size:12px;color:var(--muted);letter-spacing:.12em;margin:16px 4px 7px}
 .g:first-child{margin-top:14px}
@@ -288,7 +288,7 @@ body.attack-sheet .tablecard{--status-w:190px}
   /* 这一格里已经装着胶囊了，外壳不再叠一层玻璃底（否则像套娃） */
   background:none;border-color:transparent;box-shadow:none;
   backdrop-filter:none;-webkit-backdrop-filter:none}
-.statcell .chip{max-width:100%}
+.statcell .chip{max-width:none;white-space:nowrap;overflow-wrap:normal}
 .statcell .chip{font-size:calc(var(--fs) - .5px);font-weight:700;min-height:34px;padding:6px 15px;letter-spacing:.02em}
 /* 攻炼的状态是「7.2排队中 7.3等待开启」这类复合值，模式名还可能很长（「7.2你去哪儿了啊？月神大人！」）。
    列宽给到装得下两行的程度，字号与左右内边距相应收一点，否则一个胶囊里要折成三行。 */
@@ -1004,7 +1004,7 @@ body:after{content:none}
 /* 可改的目标格悬停：给胶囊加一圈墨蓝细环，代替原来的发光投影 */
 .goalcell:not(.ro):hover .chip{box-shadow:0 0 0 2px rgba(27,58,143,.18)}
 /* 状态列只有 86–100px：内边距收一点、中文不在词中断开，「排队中」不再被折成「排队 / 中」 */
-.statcell .chip{padding:5px 11px;word-break:keep-all}
+.statcell .chip{padding:5px 11px;word-break:keep-all;white-space:nowrap;overflow-wrap:normal}
 
 /* 「已发出」回执：放在按钮覆盖之后，保证悬停时也看得到 */
 .callbtn.called,.acall.called{background:var(--aq-abyss);border-color:var(--aq-abyss);color:#fff;box-shadow:none}
@@ -1458,6 +1458,7 @@ html{-webkit-tap-highlight-color:transparent}
 
 <div class="pk" id="picker"></div>
 <div class="pk nickpick" id="nickpick"></div>
+<div class="pk nickpick" id="gamePick"></div>
 <div id="anchorEdit"><div class="aebox"><div class="aehead"><h3 id="aeTitle">编辑主播</h3><button id="aeClose" type="button">×</button></div><div id="aeBody"></div><div class="aefoot"><span id="aeHint"></span><button class="chipbtn" id="aeCancel" type="button">取消</button><button class="chipbtn pri" id="aeSave" type="button">保存</button></div></div></div>
 <div id="msheet"><div class="msbox"><div class="mshead"><h3 id="msTitle">编辑</h3><button id="msClose" type="button">×</button></div><div id="msBody"></div><button class="msclose" id="msDone" type="button">收起</button></div></div>
 <!-- `role="status"` + `aria-live`：保存失败 / 口令失效这类关键提示读屏也收得到（审核 A-01） -->
@@ -1944,14 +1945,22 @@ window.addEventListener('error', ev => {
   function bindGrid(host) {
     host.querySelectorAll('[data-edit]').forEach(inp => {
       const key = inp.dataset.edit
+      let fillTimer = 0
       inp.oninput = () => {
         if (inp.tagName === 'TEXTAREA') autoGrow(inp)
         mark(Number(inp.closest('.tr').dataset.row), key, inp.value)
         /** 昵称这一格边打字边筛候选；动别的格说明视线已经走了，把昵称浮层收掉 */
-        if (key === 'nickname') syncNickPicker(inp)
-        else if (nickInput) closeNickPicker()
+        if (key === 'nickname') {
+          syncNickPicker(inp)
+          /** 停手半秒就查游戏名：只等 change 的话，1.2 秒自动保存重绘后输入框没了，事件也跟着丢 */
+          clearTimeout(fillTimer)
+          const row = Number(inp.closest('.tr').dataset.row)
+          fillTimer = setTimeout(() => { fillTimer = 0; void fillGameName(null, row) }, GAME_FILL_DELAY)
+        } else if (nickInput) closeNickPicker()
       }
       if (inp.tagName === 'TEXTAREA') setTimeout(() => autoGrow(inp), 0)
+      /** 失焦时按群昵称补一次游戏名；停手半秒也查一次——自动保存 1.2 秒会重绘表格，只等 change 会连输入框一起丢 */
+      if (key === 'nickname') inp.onchange = () => { void fillGameName(inp) }
       inp.onclick = e => e.stopPropagation()
       if (key === 'nickname' && !st.readonly && !isNarrow()) {
         inp.onfocus = () => showNickPicker(inp)
@@ -2834,6 +2843,112 @@ window.addEventListener('error', ev => {
   /** 当前打开着候选的那个输入框（关掉时置空） */
   let nickInput = null
 
+  /* ---------------- 原神游戏名联动 ---------------- */
+  /**
+   * 群昵称 → 该 QQ 绑定的原神账号 → 游戏名（跨插件只读，见 editor/game-names.js）
+   *
+   * 只在「点了候选 / 昵称停手半秒 / 昵称格失焦」时查，不逐字打接口；结果按昵称缓存。
+   * 停手就查是因为 1.2 秒自动保存会重绘表格——只等 `change` 的话输入框先被换掉，事件就丢了。
+   * 只有一个名字就直接填，多个弹 `#gamePick` 让用户挑，空或失败都不动输入框。
+   */
+  const GAME_NAME_CACHE = new Map()
+  const GAME_FILL_DELAY = 600
+  let gameInput = null
+
+  function closeGamePick() {
+    gameInput = null
+    const host = $('gamePick'); if (host) host.classList.remove('open')
+  }
+
+  function gameNamesCached(nickname) {
+    const key = String(nickname ?? '').trim()
+    if (!key) return Promise.resolve([])
+    if (GAME_NAME_CACHE.has(key)) return Promise.resolve(GAME_NAME_CACHE.get(key))
+    return api('api/game-names?nickname=' + encodeURIComponent(key))
+      .then(out => {
+        /* 接口只回游戏名（字符串），不把账号 UID 带到页面上 */
+        const names = (Array.isArray(out && out.names) ? out.names : [])
+          .map(x => String(x ?? '').trim()).filter(Boolean)
+        if (GAME_NAME_CACHE.size >= 50) GAME_NAME_CACHE.clear()
+        GAME_NAME_CACHE.set(key, names)
+        return names
+      })
+      .catch(() => [])
+  }
+
+  /** 这个输入框属于哪一行：表格里的取所在行，手机抽屉里的取当前编辑行 */
+  function rowOfInput(input) {
+    const tr = input.closest && input.closest('.tr')
+    if (tr) return Number(tr.dataset.row)
+    return msRow
+  }
+
+  /** 写游戏名：表格两处（`#grid`/`#fillGrid`）与手机抽屉同时跟手，避免看着没填上 */
+  function writeCellValue(row, key, text) {
+    const s = sheet(); const r = s && s.rows.find(x => x.row === row)
+    if (!r) return
+    mark(row, key, text)
+    for (const host of ['grid', 'fillGrid']) {
+      const el = $(host)
+      const tr = el && [...el.querySelectorAll('.tr[data-row]')].find(x => Number(x.dataset.row) === row)
+      const inp = tr && tr.querySelector(`[data-edit="${key}"]`)
+      if (inp) { inp.value = text; if (inp.tagName === 'TEXTAREA') autoGrow(inp) }
+    }
+    const ms = $('msBody') && $('msBody').querySelector(`[data-ms="${key}"]`)
+    if (ms && row === msRow) ms.value = text
+  }
+
+  function paintGamePick(input, names) {
+    const host = $('gamePick'); if (!host) return
+    gameInput = input
+    host.innerHTML = `<div class="hd">这个群昵称绑定了多个原神账号 · 点一下填入</div><div class="opts">` +
+      names.map(n => `<button class="opt" data-gname="${esc(n)}" type="button"><span>${esc(n)}</span></button>`).join('') +
+      `</div>`
+    host.classList.add('open')
+    place(host, input)
+    bindClose(host, input)
+    armAutoClose(host, () => closeGamePick())
+    host.querySelectorAll('[data-gname]').forEach(b => b.onclick = e => {
+      e.stopPropagation()
+      const row = rowOfInput(input)
+      if (row) writeCellValue(row, 'gameName', b.dataset.gname)
+      closeGamePick()
+    })
+  }
+
+  /** 这一行现在的昵称输入框：重绘后旧节点已经不在文档里，浮层要挂到新的上面 */
+  function inputOfRow(row) {
+    for (const host of ['grid', 'fillGrid']) {
+      const el = $(host)
+      const tr = el && [...el.querySelectorAll('.tr[data-row]')].find(x => Number(x.dataset.row) === row)
+      const inp = tr && tr.querySelector('[data-edit="nickname"]')
+      if (inp) return inp
+    }
+    const ms = $('msBody') && $('msBody').querySelector('[data-ms="nickname"]')
+    return ms && row === msRow ? ms : null
+  }
+
+  /** 填游戏名：已有值不覆盖、查不到不动；`rowNo` 是防抖路径用的行号（那时输入框可能已经被重绘换掉） */
+  async function fillGameName(input, rowNo) {
+    if (st.readonly) return
+    const row = Number(rowNo ?? rowOfInput(input))
+    if (!row) return
+    const s = sheet(); const r = s && s.rows.find(x => Number(x.row) === row)
+    if (!r) return
+    const nickname = String((input && input.value) ?? value(r, 'nickname') ?? '').trim()
+    if (!nickname) return
+    if (String(value(r, 'gameName') ?? '').trim()) return
+    const names = await gameNamesCached(nickname)
+    if (!names.length) return
+    if (names.length === 1) {
+      writeCellValue(row, 'gameName', names[0])
+      setState('ok', `已按群昵称填入游戏名：${names[0]}`)
+      return
+    }
+    const anchor = (input && input.closest && input.closest('.tr')) ? input : inputOfRow(row)
+    if (anchor) paintGamePick(anchor, names)
+  }
+
   function closeNickPicker() {
     nickInput = null
     const host = $('nickpick'); if (host) host.classList.remove('open')
@@ -2870,6 +2985,7 @@ window.addEventListener('error', ev => {
       e.stopPropagation()
       input.value = b.dataset.nick
       input.oninput?.()
+      void fillGameName(input)
       closeNickPicker()
     })
   }
@@ -3058,6 +3174,7 @@ window.addEventListener('error', ev => {
     msRow = null
     $('msheet').classList.remove('on')
     closeNickPicker()
+    closeGamePick()
   }
   function refreshMobile() {
     if (!msRow) return
@@ -3083,6 +3200,7 @@ window.addEventListener('error', ev => {
         if (inp.dataset.ms === 'nickname') syncNickPicker(inp)
       }
       if (inp.dataset.ms === 'nickname') inp.onfocus = () => showNickPicker(inp)
+      if (inp.dataset.ms === 'nickname') inp.onchange = () => { void fillGameName(inp) }
     })
     $('msBody').querySelectorAll('[data-pick]').forEach(sp => sp.onclick = e => {
       e.stopPropagation()

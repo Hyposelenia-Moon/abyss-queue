@@ -157,6 +157,7 @@ export function makeFakeTimers() {
  * @param {(n:number, body:object) => {status:number, body:object}} [opts.restoreReply] 第 n 次 POST /api/restore 该怎么回
  * @param {(url:string) => {status:number, body:object}} [opts.linkCodeReply] GET /api/link-code 该怎么回（页面 boot 的短码兑换）
  * @param {(n:number, body:object) => {status:number, body:object}} [opts.adminsReply] 第 n 次 /api/admins 该怎么回
+ * @param {(url:string) => {status?:number, body?:object}} [opts.gameNamesReply] GET /api/game-names 该怎么回
  * @param {(n:number, body:object) => {status:number, body:object}} [opts.ownershipReply] 第 n 次 POST /api/ownership 该怎么回
  * @param {() => {status?:number, body?:object}} [opts.ownershipGetReply] GET `/api/ownership` 该怎么回
  * @param {() => {status?:number, body?:object}} [opts.metaReply] GET `/api/meta` 该怎么回（页脚）
@@ -176,6 +177,7 @@ export function bootPage({
   restoreReply = null,
   linkCodeReply = null,
   adminsReply = null,
+  gameNamesReply = null,
   ownershipReply = null,
   ownershipGetReply = null,
   /** 主播呼叫 / 呼叫本人这两种通知型接口的回执（默认成功） */
@@ -255,6 +257,11 @@ export function bootPage({
       const got = ownershipGetReply?.()
       if (got) return resOf(got.status ?? 200, got.body ?? got)
       return jsonRes(emptyOwnership())
+    }
+    if (u.includes("api/game-names")) {
+      const reply = gameNamesReply?.(u)
+      if (reply) return resOf(reply.status ?? 200, reply.body ?? reply)
+      return jsonRes({ ok: true, names: [] })
     }
     if (u.includes("api/admins")) {
       admins++
