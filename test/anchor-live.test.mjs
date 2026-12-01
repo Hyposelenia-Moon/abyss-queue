@@ -839,6 +839,36 @@ await (async () => {
     assert.equal(restarted.coverFor({ uid: "1001" }), "https://i0.hdslb.com/a.jpg", "重启后仍能从文件读回")
     assert.equal(restarted.coverFor({ uid: "2002" }), "")
   })
+  await check("默认缓存主播区封面：批量不带封面时按 uid 补一次，之后不再重复请求", async () => {
+    const file = path.join(ENV.dir, "cover-prefetch.json")
+    let now = NOW
+    let cover = ""
+    const calls = []
+    const fetchImpl = async url => {
+      calls.push(String(url))
+      if (String(url).includes("get_status_info_by_uids")) {
+        return { ok: true, status: 200, json: async () => ({ code: 0, data: { 1001: { room_id: 1960, live_status: 0 } } }) }
+      }
+      if (String(url).includes("Room/get_info")) {
+        return { ok: true, status: 200, json: async () => ({ code: 0, data: { uid: 1001, room_id: 1960, live_status: 0, user_cover: cover } }) }
+      }
+      throw new Error(`未预期的请求：${url}`)
+    }
+    const live = new LiveStatus({ file, now: () => now, ttl: 1000, stale: 600_000, fetchImpl })
+    const models = [{ name: "测试榜", anchors: [{ name: "甲", entry: ["https://live.bilibili.com/1960"] }] }]
+    await live.refresh(models, now, { prefetchCovers: 5 })
+    assert.equal(live.lookup({ roomId: "1960" }).cover, "", "第一次拿不到封面就是空的")
+    cover = "https://i0.hdslb.com/prefetch.jpg"
+    now += 2000
+    await live.refresh(models, now, { force: true, prefetchCovers: 5 })
+    assert.equal(live.lookup({ roomId: "1960" }).cover, cover, "第二轮应该按 uid 把封面补回来")
+    const asked = calls.filter(url => url.includes("Room/get_info")).length
+    now += 2000
+    await live.refresh(models, now, { force: true, prefetchCovers: 5 })
+    assert.equal(calls.filter(url => url.includes("Room/get_info")).length, asked, "已经有封面就不再重复请求")
+    const restarted = new LiveStatus({ file, now: () => now })
+    assert.equal(restarted.coverFor({ uid: "1001" }), cover, "重启后仍能从文件读回")
+  })
   await finish()
 })()
 

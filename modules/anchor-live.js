@@ -27,6 +27,16 @@ export const liveLookup = (entry, status = liveStatus) => {
 
 export const refreshAnchorLiveDetailed = (models, at = Date.now(), opts = {}) => liveStatus.refreshDetailed(models, at, opts)
 
+/** 启动时就把主播区每一位的封面缓存下来（不等到他开播；失败只记日志，不挡启动） */
+export async function prefetchAnchorLive(models) {
+  try {
+    return await liveStatus.refreshDetailed(models, new Date(), { force: true, baseline: true, prefetchCovers: 40 })
+  } catch (err) {
+    log("warn", `[abyss-queue] 启动预取主播封面失败：${err?.message ?? err}`)
+    return null
+  }
+}
+
 export const takeAnchorLiveStarted = () => liveStatus.takePending()
 
 export function liveLinesForMenu(models, active, status = liveStatus) {

@@ -57,7 +57,7 @@
           radial-gradient(circle at 100% 0, rgba(238, 241, 245, 0) 0, var(--aq-canvas) 620px),
           repeating-radial-gradient(circle at 100% 0, rgba(27, 58, 143, 0.06) 0, rgba(27, 58, 143, 0.06) 1px, rgba(27, 58, 143, 0) 1.5px, rgba(27, 58, 143, 0) 22px);
         font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;
-        font-size: 15px;
+        font-size: 16px;
         font-weight: normal;
         color: var(--aq-ink);
       }
@@ -74,24 +74,24 @@
         border-bottom: 1px solid var(--aq-rule);
         color: var(--aq-ink);
         font-family: "GenshinNumber", "GenshinDisplay", "GenshinTitle", "Microsoft YaHei", sans-serif;
-        font-size: 36px;
+        font-size: 38px;
         font-weight: 400;
         line-height: 1.25;
         letter-spacing: 1.5px;
       }
       .title .count, .title .sub {
         font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;
-        font-size: 14.5px;
+        font-size: 15.5px;
         font-weight: 600;
         color: var(--aq-ink-3);
         letter-spacing: 0.04em;
         white-space: nowrap;
       }
       /* 分区小标题：小字 + 前置一截暗金短线（与编辑器 hero 上的小标签同一笔触） */
-      .sec { display: flex; align-items: center; gap: 9px; padding: 0 4px; font-size: 13.5px; font-weight: 600; color: var(--aq-ink-3); letter-spacing: 0.12em; }
-      .sec::before { content: ""; flex: none; width: 3px; height: 14px; border-radius: 2px; background: var(--aq-abyss); }
-      .foot { padding: 0 4px; font-size: 14px; color: var(--aq-ink-3); }
-      .ver { padding: 0 4px; font-size: 13px; color: var(--aq-ink-4); }
+      .sec { display: flex; align-items: center; gap: 9px; padding: 0 4px; font-size: 14.5px; font-weight: 600; color: var(--aq-ink-3); letter-spacing: 0.12em; }
+      .sec::before { content: ""; flex: none; width: 3px; height: 15px; border-radius: 2px; background: var(--aq-abyss); }
+      .foot { padding: 0 4px; font-size: 15px; color: var(--aq-ink-3); }
+      .ver { padding: 0 4px; font-size: 14px; color: var(--aq-ink-4); }
 
       /* ── 帮助分组：一组一张白卡，组头浅底 + 暗金细线；行间只有发丝线，不再用斑马纹 ── */
       .groups { display: flex; flex-direction: column; gap: 14px; padding: 0; }
@@ -99,20 +99,20 @@
       .group .h {
         display: flex; align-items: center; gap: 10px;
         background: rgba(240, 244, 250, 0.92); color: var(--aq-abyss); padding: 12px 18px;
-        font-family: "Times New Roman", "GenshinTitle", "Microsoft YaHei", sans-serif; font-size: 17px; font-weight: bold; letter-spacing: 0.06em;
+        font-family: "Times New Roman", "GenshinTitle", "Microsoft YaHei", sans-serif; font-size: 18px; font-weight: bold; letter-spacing: 0.06em;
         border-bottom: 1px solid var(--aq-rule);
       }
-      .group .h::before { content: ""; flex: none; width: 4px; height: 16px; border-radius: 2px; background: var(--aq-abyss); }
-      .row { display: flex; gap: 18px; padding: 11px 18px; align-items: center; min-height: 48px; border-top: 1px solid var(--aq-rule); }
+      .group .h::before { content: ""; flex: none; width: 4px; height: 17px; border-radius: 2px; background: var(--aq-abyss); }
+      .row { display: flex; gap: 18px; padding: 12px 18px; align-items: center; min-height: 52px; border-top: 1px solid var(--aq-rule); }
       .group .h + .row { border-top: 0; }
       /* 指令：做成一列醒目的蓝色粗字，允许换行、不再用省略号截断——指令本身就是这张图要读的内容 */
       .row .cmd {
-        flex: 0 0 210px; font-family: "Times New Roman", "GenshinNumber", "GenshinBody", sans-serif;
-        color: var(--aq-abyss); font-weight: bold; font-size: 16px; line-height: 1.6;
+        flex: 0 0 226px; font-family: "Times New Roman", "GenshinNumber", "GenshinBody", sans-serif;
+        color: var(--aq-abyss); font-weight: bold; font-size: 17px; line-height: 1.6;
         white-space: normal; overflow-wrap: anywhere;
       }
-      .row .desc { flex: 1; min-width: 0; color: var(--aq-ink); font-size: 15px; line-height: 1.65; }
-      .note { padding: 0 4px; font-size: 14px; color: var(--aq-ink-3); line-height: 1.7; }
+      .row .desc { flex: 1; min-width: 0; color: var(--aq-ink); font-size: 16px; line-height: 1.65; }
+      .note { padding: 0 4px; font-size: 15px; color: var(--aq-ink-3); line-height: 1.7; }
     
       /* ── 云雾磨砂底（2026-11-27）：底图随源码入库，重模糊后铺满画布；卡片半透明白 + backdrop-filter 压出磨砂感。
          底图 url 由 render-html.js 的 themeBg 下发（缺图时为空串，退回纯色画布）。 ── */

@@ -101,5 +101,17 @@ await (async () => {
     assert.equal(resolveAnchorName(models, "路人甲"), "路人甲")
   })
 
+  /* ⑪ 反查：从 QQ / 群昵称拿回表内名（排队区呼叫时用来认「谁在呼叫」） */
+  const { anchorNamesOf } = await import("../model/anchor-names.js")
+  write({ version: 2, anchors: { "1194310418": ["阿修Axiu", "阿修"], "群友甲": ["漠天秋"] } })
+  await check("反查：QQ 能拿回他挂的全部表内名", () => {
+    assert.deepEqual(anchorNamesOf("1194310418", read()), ["阿修Axiu", "阿修"])
+  })
+  await check("反查：也能按群昵称查；查不到给空数组", () => {
+    assert.deepEqual(anchorNamesOf("群友甲", read()), ["漠天秋"])
+    assert.deepEqual(anchorNamesOf("没登记的人", read()), [])
+    assert.deepEqual(anchorNamesOf("", read()), [])
+  })
+
   finish()
 })()

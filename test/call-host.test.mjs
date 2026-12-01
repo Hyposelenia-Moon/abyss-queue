@@ -1,6 +1,8 @@
 /** 群呼叫宿主回归：编辑器点「呼叫TA」后，真正发群消息这一段 */
 import assert from "node:assert/strict"
 import { sendGroupCall } from "../modules/editor-host.js"
+import fs from "node:fs"
+import { memberCallText } from "../editor/call-text.js"
 import { createSoftChecker } from "./_helper.mjs"
 
 /** 框架注入的 segment（真实运行时有，测试里补上） */
@@ -90,6 +92,26 @@ await check("发消息抛错：原样冒出来", async () => {
       }),
     /风控拦截/,
   )
+})
+
+await check("排队区呼叫：身份取自链接（QQ / 群昵称 → 表内名），再交给文案", () => {
+  const src = fs.readFileSync(new URL("../editor/editor.mjs", import.meta.url), "utf8")
+  assert.ok(src.includes("anchorNamesOf(callerQq)"), "没按 QQ 反查表内名")
+  assert.ok(src.includes("rosterNickOfQq(callerQq)"), "别名表查不到时没有回落到群名单昵称")
+  assert.ok(src.includes("linkNick"), "没有按链接里的群昵称兜底")
+  assert.ok(src.includes('import { cleanNickValue, normNick, rosterQqOfNick, rosterNickOfQq'), "没从 queue-view.js 引入反查函数")
+  assert.ok(src.includes("found.anchors.includes(n)"), "没有优先取当前榜主播区里的名字")
+  assert.ok(src.includes("memberCallText({ actor, short: sheetShortOf(name) })"), "文案没走公共函数")
+})
+
+await check("排队区呼叫文案：点名具体呼叫的主播（身份来自链接）", () => {
+  assert.equal(memberCallText({ actor: "阿修Axiu", short: "剧诗" }), " 阿修Axiu喊你打剧诗了")
+  assert.equal(memberCallText({ actor: " 阿修Axiu ", short: "剧诗" }), " 阿修Axiu喊你打剧诗了")
+})
+
+await check("认不出呼叫者时退回中性的「主播」", () => {
+  assert.equal(memberCallText({ short: "剧诗" }), " 主播喊你打剧诗了")
+  assert.equal(memberCallText({ actor: "   ", short: "剧诗" }), " 主播喊你打剧诗了")
 })
 
 await check("空 QQ：直接拒绝", async () => {

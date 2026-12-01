@@ -22,6 +22,14 @@ export const rosterQqOfNick = nick => {
   return hits.length === 1 ? String(hits[0].qq ?? "") : ""
 }
 
+/** 反查：QQ → 群名单里的昵称（唯一命中才给，群名单没这个人就给空串） */
+export const rosterNickOfQq = qq => {
+  const want = String(qq ?? "").trim()
+  if (!want) return ""
+  const hits = (ctx.roster.loadRoster().members ?? []).filter(m => String(m?.qq ?? "").trim() === want)
+  return hits.length === 1 ? String(hits[0].nick ?? "").trim() : ""
+}
+
 export const anchorQqOf = (name, mapping = null) => {
   const text = String(name ?? "").trim()
   if (!text) return ""

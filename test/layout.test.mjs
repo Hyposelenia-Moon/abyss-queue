@@ -134,8 +134,14 @@ check("两张图按 miao 风格放大字号比例并铺开金色层级", () => {
     throw new Error("帮助图还残留暖金底（--aq-gold-tint）")
   if (!/\.row\s+\.cmd\s*\{[^}]*color:\s*var\(--aq-abyss\)/s.test(h))
     throw new Error("帮助指令名没有用深渊蓝（与分组头同一层级的强调色）")
-  if (!/\.row\s+\.desc\s*\{[^}]*font-size:\s*15px/s.test(h))
-    throw new Error("帮助说明字号没放大到 15px")
+  if (!/body\s*\{[^}]*font-size:\s*16px/s.test(h))
+    throw new Error("帮助图正文字号没加到 16px（2026-12-01 用户要求整体加一档）")
+  if (!/\.group\s+\.h\s*\{[^}]*font-size:\s*18px/s.test(h))
+    throw new Error("帮助分组头字号没加到 18px")
+  if (!/\.row\s+\.cmd\s*\{[^}]*font-size:\s*17px/s.test(h))
+    throw new Error("帮助指令字号没加到 17px")
+  if (!/\.row\s+\.desc\s*\{[^}]*font-size:\s*16px/s.test(h))
+    throw new Error("帮助说明字号没加到 16px")
 })
 
 check("页头装饰字：只给两张图的大标题用 miao 的 NZBZ，正文与小字不碰", () => {
@@ -146,8 +152,8 @@ check("页头装饰字：只给两张图的大标题用 miao 的 NZBZ，正文�
       throw new Error(`${file} 没有声明装饰字体 GenshinDisplay（@font-face 取 {{fontDisplay}}）`)
     const title = (css.match(/\.title\s*\{([^}]*)\}/s) ?? [])[1] ?? ""
     if (!title || !title.includes('"GenshinDisplay"')) throw new Error(`${file} 页头没用装饰字体`)
-    /** NZBZ 字面偏窄：同样 34px 会比 HYWH 显得小，所以页头补到 36px */
-    if (!/font-size:\s*36px/.test(title)) throw new Error(`${file} 页头字号不是 36px`)
+    /** NZBZ 字面偏窄：同样 34px 会比 HYWH 显得小，所以页头补到 36px；帮助图 2026-12-01 整体加一档到 38px */
+    if (!/font-size:\s*(36|38)px/.test(title)) throw new Error(`${file} 页头字号不是 36px（帮助图可 38px）`)
     /** NZBZ 只有一档字重，再叠 bold 会被浏览器补成伪粗体，笔画糊成一片，所以页头明确不加粗 */
     if (/font-weight:\s*(bold|[6-9]00)/.test(title)) throw new Error(`${file} 页头还加粗着，文字发糊`)
     if (!/font-weight:\s*400/.test(title)) throw new Error(`${file} 页头没有明确写 font-weight: 400`)

@@ -80,6 +80,14 @@ export const readAnchorNames = (file = anchorNamesPath()) => {
   return cleanGroups(raw.anchors)
 }
 
+/** 反过来查：这个 QQ / 群昵称，在表里可能叫什么（一个目标可挂多个表内名） */
+export const anchorNamesOf = (target, names = null) => {
+  const key = String(target ?? "").trim()
+  if (!key) return []
+  const map = names ?? readAnchorNames()
+  return Object.keys(map).filter(alias => String(map[alias] ?? "").trim() === key)
+}
+
 export const groupNameOfAnchor = (name, names = null) => {
   const key = String(name ?? "").trim()
   if (!key) return ""

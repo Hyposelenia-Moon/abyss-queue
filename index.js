@@ -9,6 +9,8 @@ import { log } from "./components/logger.js"
 import { startEditorHost } from "./modules/editor-host.js"
 import { installLiveBridge } from "./modules/live-bridge.js"
 import { installLivePush } from "./modules/live-push.js"
+import { prefetchAnchorLive } from "./modules/anchor-live.js"
+import { readTable } from "./model/local.js"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -61,5 +63,13 @@ installLiveBridge()
 
 // 开播推送时把本插件的排队情况合成一张图，由 LinkFlow 顶替默认封面
 installLivePush()
+
+// 缓存主播区每一位的封面（进服即补，不等下一次 cron tick）；失败不影响启动
+void readTable(({ models }) => models)
+  .then(models => prefetchAnchorLive(models))
+  .then(out => {
+    if (out) log("info", `[abyss-queue] 主播封面预取：${out.refreshed ?? 0} 位已更新`)
+  })
+  .catch(err => log("warn", `[abyss-queue] 主播封面预取失败：${err?.message ?? err}`))
 
 export { apps }

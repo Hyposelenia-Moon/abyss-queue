@@ -140,7 +140,7 @@ const { BindStore } = await shared("model/store.js")
 const { readLinkTarget } = await shared("model/editor-links.js")
 const { matchOption, locateSelf } = await shared("modules/queue.js")
 const { canonicalAnchor, compileAliases } = await shared("components/aliases.js")
-const { groupNameOfAnchor, readAnchorNames } = await shared("model/anchor-names.js")
+const { groupNameOfAnchor, readAnchorNames, anchorNamesOf } = await shared("model/anchor-names.js")
 const { pluginVersion } = await shared("components/pluginVersion.js")
 
 let TABLE = null
@@ -269,7 +269,8 @@ import {
 } from "./rows.js"
 import { ctx, installCtx } from "./ctx.js"
 import { afterSaveFollowUp, missingCandidates, nicknameCheckNow, pruneMissingRows, reconcileRoster } from "./roster-sync.js"
-import { cleanNickValue, normNick, rosterQqOfNick, anchorQqOf, anchorQueueCounts, queueTextOf, queuePillsOf, buildPayload, memberStateOf, callTargetOf } from "./queue-view.js"
+import { memberCallText } from "./call-text.js"
+import { cleanNickValue, normNick, rosterQqOfNick, rosterNickOfQq, anchorQqOf, anchorQueueCounts, queueTextOf, queuePillsOf, buildPayload, memberStateOf, callTargetOf } from "./queue-view.js"
 
 const acl = createAcl({
   adminsFile: ADMINS_FILE,
@@ -376,6 +377,7 @@ const applyCall = async (caller, { sheet, row } = {}) => {
           nickname: String(r.nickname ?? "").trim(),
           goal: String(r.goal ?? "").trim(),
           status: String(r.status ?? "").trim(),
+          anchors: (model?.anchors ?? []).map(a => String(a.name ?? "").trim()).filter(Boolean),
         }
       : null
   })
@@ -394,12 +396,25 @@ const applyCall = async (caller, { sheet, row } = {}) => {
     err.statusCode = 503
     throw err
   }
+  /* 呼叫的人是谁：链接身份（管理员用会话 cookie 时只有 QQ、没有昵称）
+     → anchor-names 的表内名 → 群名单里这个 QQ 的昵称 → 链接里的群昵称。
+     多个候选时优先取「当前这榜主播区里也有」的那个，避免一个 QQ 挂多个别名时点错人；
+     全都没有才退回「主播」。 */
+  const callerQq = String(caller.identity?.qq ?? "").trim()
+  const linkNick = String(caller.identity?.nick ?? "").trim()
+  const candidates = [
+    ...anchorNamesOf(callerQq),
+    ...anchorNamesOf(linkNick),
+    callerQq ? rosterNickOfQq(callerQq) : "",
+    linkNick,
+  ].filter((v, i, all) => v && all.indexOf(v) === i)
+  const actor = candidates.find(n => found.anchors.includes(n)) ?? candidates[0] ?? ""
   const out = await hook({
     qq: target.qq,
     sheet: name,
     row: rowNum,
     nickname: found.nickname,
-    text: ` 主播喊你打${sheetShortOf(name)}了`,
+    text: memberCallText({ actor, short: sheetShortOf(name) }),
   })
   return { ok: true, group: Number(out?.group) || 0 }
 }

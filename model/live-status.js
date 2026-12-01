@@ -276,6 +276,36 @@ export class LiveStatus {
     })
     return data && !data.__error && typeof data === "object" ? data : null
   }
+  /**
+   * 默认就把主播区每一位的封面缓存下来（不等到他开播）。
+   *
+   * 批量接口只给在播房间的 `cover_from_user`，没开播时是空的；这里对「还没有封面」的 uid
+   * 逐个问一次 `room/v1/Room/get_info`（`user_cover` 与是否在播无关），拿到就按 uid 记进
+   * `covers`，以后离线/重启都还用这张。每轮最多补 5 位，避免一次把接口打满。
+   */
+  async #fillCovers(refs, state, at, max = 5) {
+    let added = 0
+    let tried = 0
+    for (const ref of refs) {
+      if (tried >= max) break
+      // 只补「房间号链接」：空间号链接的房间是批量接口现查的，等它开播时批量会带封面
+      const rawRoom = String(ref.roomId ?? "")
+      if (!rawRoom) continue
+      const room = state.rooms[state.roomAlias?.[rawRoom] ?? rawRoom]
+      const uid = String(room?.uid ?? ref.uid ?? "")
+      if (!uid || state.covers?.[uid]) continue
+      tried++
+      const info = await this.#ownRoom(rawRoom)
+      const cover = coverOf(info)
+      if (!cover) continue
+      state.covers[uid] = cover
+      const origin = state.rooms[state.roomAlias?.[rawRoom] ?? rawRoom]
+      if (origin) origin.cover = cover
+      added++
+    }
+    return added
+  }
+
   #recordRoom(info, rawRoom, at, started, baseline = false) {
     const uid = String(info?.uid ?? "")
     const roomId = String(info?.room_id || this.#canonical(rawRoom) || "")
@@ -311,7 +341,7 @@ export class LiveStatus {
     const result = await this.refreshDetailed(models, at, opts)
     return result.started
   }
-  async refreshDetailed(models, at = this.now(), { force = false, maxResolve = this.maxResolve } = {}) {
+  async refreshDetailed(models, at = this.now(), { force = false, maxResolve = this.maxResolve, baseline = false, prefetchCovers = 0 } = {}) {
     at = Number(at)
     const state = this.load()
     if (!state.roomAlias || typeof state.roomAlias !== "object") state.roomAlias = {}
@@ -379,7 +409,7 @@ export class LiveStatus {
       const data = await this.#batch(uids)
       for (const [uid, dueRoom] of due) {
         const info = data?.[uid]
-        const full = this.#recordRoom(info ? { ...info, uid } : null, dueRoom, at, started)
+        const full = this.#recordRoom(info ? { ...info, uid } : null, dueRoom, at, started, baseline)
         if (full) {
           updatedRooms.add(full)
           dirty = true
@@ -388,7 +418,7 @@ export class LiveStatus {
         const canonical = this.#canonical(dueRoom)
         if (!dueRoom || updatedRooms.has(canonical)) continue
         const fallback = await this.#getRoom(dueRoom)
-        const recovered = this.#recordRoom(fallback, dueRoom, at, started)
+        const recovered = this.#recordRoom(fallback, dueRoom, at, started, baseline)
         if (recovered) updatedRooms.add(recovered)
         else state.rooms[canonical] = { ...(state.rooms[canonical] ?? {}), failedAt: at }
         dirty = true
@@ -400,8 +430,12 @@ export class LiveStatus {
       state.initialized = true
       dirty = true
     }
+    const covers = prefetchCovers > 0 ? await this.#fillCovers(refs, state, at, prefetchCovers) : 0
+    if (covers) dirty = true
     if (dirty) this.#save()
     const result = { started, total: refs.length, refreshed: 0, failed: 0, skipped: 0 }
+    // 只在真的补了封面时才多这个字段，避免改变既有调用方看到的形状
+    if (covers) result.covers = covers
     const failed = []
     for (const ref of refs) {
       if (updatedRooms.has(this.roomOf(ref))) result.refreshed++
