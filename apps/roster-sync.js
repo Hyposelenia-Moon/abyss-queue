@@ -16,7 +16,7 @@ export class AbyssRosterSync extends AppBase {
   async rosterSync() {
     return this.safe(async () => {
       if (this.e?.isMaster !== true) return this.reply("只有机器人的主人才能同步群成员名单", true)
-      const out = await pushRoster()
+      const out = await pushRoster({ force: true })
       if (out?.ok)
         return this.reply(
           `群成员名单已更新：${out.count} 人` +

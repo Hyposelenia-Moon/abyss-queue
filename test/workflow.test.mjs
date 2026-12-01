@@ -177,17 +177,19 @@ console.log("【1】规则分发（只剩查询类指令）")
     assert.equal(menuCall?.data.editorUrl, undefined)
     assert.ok(!replyText(r).includes("编辑器"), replyText(r))
   })
-  check("定时任务：只注册唯一一条统一 tick，其余按频率注册的任务都没了", () => {
+  check("定时任务：三条 cron 分工（进度 / 每日 / 名单），没有旧的合并任务", () => {
     const app = APPS.find(C => (new C().rule ?? []).some(r => String(r.fnc) === "menu"))
     const inst = Object.assign(new app(), { e: makeEvent("#x"), __replies: [] })
     /** init() 是同步的：任务表当场就位（框架注册 cron 时读的就是它） */
     inst.init()
     const names = (inst.task ?? []).map(t => t.name)
-    assert.equal(inst.task?.length ?? 0, 1, `应当只有一条定时任务：${names.join(",")}`)
-    assert.equal(names[0], TICK_NAME)
+    assert.equal(inst.task?.length ?? 0, 3, `应当有三条定时任务：${names.join(",")}`)
+    for (const t of inst.task) assert.ok(String(t.name).startsWith(TICK_NAME), `任务名不对：${t.name}`)
     for (const gone of ["深渊排队推送", "排队完成情况轮询", "月末排队催办", "群成员名单同步"])
       assert.ok(!names.includes(gone), `仍然注册着「${gone}」：${names.join(",")}`)
-    assert.equal(inst.task[0].cron, config.notify.cron)
+    assert.equal(inst.task[0].cron, config.notify.crons.progress)
+    assert.equal(inst.task[1].cron, config.notify.crons.daily)
+    assert.equal(inst.task[2].cron, config.roster.cron)
     for (const t of inst.task) assert.ok(/^[\d*/,\- ]+$/.test(t.cron), `cron 不合法：${t.cron}`)
   })
   check("定时推送功能已删除：连 handler 都不在了", () => {
@@ -559,10 +561,10 @@ console.log("\n【3】定时任务里没有「队列推送」这回事")
   const app = APPS.find(C => (new C().rule ?? []).some(r => String(r.fnc) === "menu"))
   const inst = Object.assign(new app(), { e: makeEvent("#x"), __replies: [] })
   check("pushQueue 已删除（定时推送随 4 条任务一起精简掉）", () => assert.equal(typeof inst.pushQueue, "undefined"))
-  check("注册的那条任务不是推送，而是统一 tick", () => {
+  check("注册的三条任务是定时检查，不是推送", () => {
     inst.init()
-    assert.equal((inst.task ?? []).length, 1)
-    assert.equal(inst.task[0].name, TICK_NAME)
+    assert.equal((inst.task ?? []).length, 3)
+    for (const t of inst.task) assert.ok(String(t.name).startsWith(TICK_NAME), t.name)
   })
 }
 

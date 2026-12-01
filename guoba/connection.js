@@ -41,11 +41,12 @@ export function getSchema() {
       componentProps: { multiple: false, placeholder: "选择一个群" },
     },
     {
-      field: "roster.at",
-      label: "名单推送时刻",
-      bottomHelpMessage: "每天到这个时刻推一次（本地时间，HH:MM）。到点之后一整天都算数，机器人夜里关着、早上起来也会补做",
-      component: "Input",
-      componentProps: { placeholder: "05:00" },
+      field: "roster.cron",
+      label: "名单对账周期",
+      bottomHelpMessage:
+        "多久扫一次群成员名单（5 段 cron，默认每天 05:00）。两次扫描之间至少隔 24 小时：群里有人不在名单里时不会立刻重扫，要立刻刷新用 #排队同步名单（主人）。改完要重启机器人才生效",
+      component: "EasyCron",
+      componentProps: { placeholder: "0 5 * * *", hideSecond: true },
     },
     { label: "通知（三条 @ 提醒）", component: "Divider" },
     {
@@ -62,12 +63,20 @@ export function getSchema() {
       componentProps: { multiple: true },
     },
     {
-      field: "notify.cron",
-      label: "定时任务周期",
+      field: "notify.crons.progress",
+      label: "进度与直播轮询周期",
       bottomHelpMessage:
-        "只有这一条定时任务（默认每 3 分钟）：完成轮询 / 清榜提醒 / 自动清榜 / 开榜提醒 / 月末催办 / 名单对账都在它里面按时间判断。清榜在每天 04:00，tick 只要在 36 小时窗口内跑到就会补做；**改完要重启机器人才生效**（其余配置项都是热重载）。错过了（停机超过一天半）用 #清榜 <榜名> 手动补，只有主人/管理员能用，已经清过的轮次不会重复清",
+        "完成 / 回退检测与 @ 播报、直播状态刷新都在这一条里（5 段 cron，默认每 3 分钟）。改完要重启机器人才生效",
       component: "EasyCron",
-      componentProps: { placeholder: "*/3 * * * *" },
+      componentProps: { placeholder: "*/3 * * * *", hideSecond: true },
+    },
+    {
+      field: "notify.crons.daily",
+      label: "每日周期任务",
+      bottomHelpMessage:
+        "开榜提醒 / 清榜提醒 / 自动清榜 / 月末催办 / 每日整理在这一条里（5 段 cron，默认整点跑，内部按业务时刻判断）。清榜在每天 04:00，只要在 36 小时窗口内跑到就会补做；错过了用 #清榜 <榜名> 手动补（主人/管理员，已清过的轮次不重复清）。改完要重启机器人才生效",
+      component: "EasyCron",
+      componentProps: { placeholder: "0 * * * *", hideSecond: true },
     },
     {
       field: "notify.monthly_enable",

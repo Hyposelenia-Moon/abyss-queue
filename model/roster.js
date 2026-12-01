@@ -166,9 +166,18 @@ export const reloadRosterFromDisk = () => {
   rosterLoaded = false
 }
 
-export async function pushRoster() {
+export const ROSTER_MIN_INTERVAL_MS = 24 * 60 * 60 * 1000
+
+export async function pushRoster({ force = false, now = Date.now() } = {}) {
   const group = String(config.roster?.group ?? "").trim()
   if (!group) return { ok: false, skipped: "没配 roster.group（群号）" }
+  const cache = cachedRoster(group) || loadRosterFromDisk()
+  const age = Number(cache?.at) ? now - Number(cache.at) : Number.POSITIVE_INFINITY
+  if (!force && age < ROSTER_MIN_INTERVAL_MS)
+    return {
+      ok: false,
+      skipped: `群名单 ${Math.floor(age / 3_600_000)} 小时前刚同步过（一天只扫一次；要立刻刷新用 #排队同步名单）`,
+    }
   try {
     const members = await collectMembers(group)
     if (!members.length) throw new Error("取到的成员是空的，先不推（避免被当成全员退群）")

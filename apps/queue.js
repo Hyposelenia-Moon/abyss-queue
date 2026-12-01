@@ -6,7 +6,7 @@ import { fillEntry } from "../components/fill-entry.js"
 import { at as atSegment, notifyGroups, sendToGroups } from "../components/notify-send.js"
 import { versionFooter } from "../components/pluginVersion.js"
 import { renderMenuImg, renderQueueImg } from "../components/render-html.js"
-import { cachedRoster, pushRoster } from "../model/roster.js"
+import { cachedRoster, pushRoster, ROSTER_MIN_INTERVAL_MS } from "../model/roster.js"
 import { issueLink, recordLinkTarget } from "../model/editor-links.js"
 import { getEditorService } from "../editor/service.js"
 import { messageHandlesOf, replaceGroupOutput } from "../modules/group-link.js"
@@ -48,11 +48,27 @@ export class AbyssQueueQuery extends AppBase {
     const managers = managerQqs()
     const liveOn = Boolean(config.anchor_live?.enable)
     if (groups.length || rosterGroup || managers.length || liveOn) {
+      const cronOf = (value, fallback) => {
+        const cron = String(value ?? "").trim()
+        return cron || fallback
+      }
       this.task = [
         {
-          name: TICK_NAME,
-          cron: String(config.notify?.cron ?? "").trim() || "*/3 * * * *",
-          fnc: () => this.tick(),
+          name: `${TICK_NAME} · 进度`,
+          cron: cronOf(config.notify?.crons?.progress, "*/3 * * * *"),
+          fnc: () => this.tick(new Date(), "progress"),
+          log: false,
+        },
+        {
+          name: `${TICK_NAME} · 每日`,
+          cron: cronOf(config.notify?.crons?.daily, "0 * * * *"),
+          fnc: () => this.tick(new Date(), "daily"),
+          log: false,
+        },
+        {
+          name: `${TICK_NAME} · 名单`,
+          cron: cronOf(config.roster?.cron, "0 5 * * *"),
+          fnc: () => this.tick(new Date(), "roster"),
           log: false,
         },
       ]
@@ -76,7 +92,7 @@ export class AbyssQueueQuery extends AppBase {
         () =>
           Promise.resolve(pushRoster())
             .then(out => {
-              if (!out?.ok && out?.skipped) log("warn", `[abyss-queue] 启动后那次群成员名单同步没做：${out.skipped}`)
+              if (!out?.ok && out?.skipped) log("info", `[abyss-queue] 启动后那次群成员名单同步没做：${out.skipped}`)
             })
             .catch(err => log("warn", `[abyss-queue] 启动后那次群成员名单同步失败：${err?.message ?? err}`)),
         20_000,
@@ -193,11 +209,12 @@ export class AbyssQueueQuery extends AppBase {
     const qq = String(this.e?.user_id ?? "").trim()
     if (!qq) return false
     const cache = cachedRoster(group)
-    if (cache?.members?.some(m => String(m?.qq ?? "").trim() === qq)) return false
+    const age = Number(cache?.at) ? Date.now() - Number(cache.at) : Number.POSITIVE_INFINITY
+    if (age < ROSTER_MIN_INTERVAL_MS) return false
     try {
       const pushed = await pushRoster()
-      if (pushed?.ok) log("info", `[abyss-queue] #排队 前补推了一次群成员名单（${qq} 不在已有名单里）：${pushed.count} 人`)
-      else if (pushed?.skipped) log("warn", `[abyss-queue] #排队 前想补推群成员名单，但没做：${pushed.skipped}`)
+      if (pushed?.ok) log("info", `[abyss-queue] #排队 前补推了一次群成员名单（距今超过一天）：${pushed.count} 人`)
+      else if (pushed?.skipped) log("info", `[abyss-queue] #排队 前没补推群成员名单：${pushed.skipped}`)
       return Boolean(pushed?.ok)
     } catch (err) {
       log("warn", `[abyss-queue] #排队 前补推群成员名单失败（不影响这次回复）：${err?.message ?? err}`)
@@ -331,8 +348,16 @@ export class AbyssQueueQuery extends AppBase {
     }
   }
 
-  async tick(now = new Date()) {
+  /**
+   * 三条 cron 共用：kind = progress（完成/回退/直播）| daily（开榜、清榜、月末、整理）|
+   * roster（名单对账）；不带 kind 时全做（测试与手动兜底用）。
+   */
+  async tick(now = new Date(), kind = "all") {
     const at = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date()
+    const wantAll = kind === "all"
+    const wantProgress = wantAll || kind === "progress"
+    const wantDaily = wantAll || kind === "daily"
+    const wantRoster = wantAll || kind === "roster"
     const models = [...(await this.models()).values()]
     const file = statePath()
     const prev = readState(() => readJson(file))
@@ -342,7 +367,6 @@ export class AbyssQueueQuery extends AppBase {
       now: at,
       cfg: {
         monthlyAt: config.notify?.monthly_at,
-        rosterAt: config.roster?.at,
         monthlyEnable: config.notify?.monthly_enable,
       },
     })
@@ -358,7 +382,7 @@ export class AbyssQueueQuery extends AppBase {
     const liveDaily =
       Boolean(config.anchor_live?.enable) && atOrAfter(at, "00:00") && plan.state.daily?.live !== liveDay
     writeJson(file, plan.state)
-    if (config.anchor_live?.enable) {
+    if (wantProgress && config.anchor_live?.enable) {
       try {
         const result = await refreshAnchorLiveDetailed(models, at, { force: liveDaily })
         if (result.failed) {
@@ -372,23 +396,25 @@ export class AbyssQueueQuery extends AppBase {
         log("warn", `[abyss-queue] 直播状态刷新失败：${err?.message ?? err}`)
       }
     }
-    try {
-      await runCycle({ models, now: at, store: await this.store() })
-    } catch (err) {
-      log("warn", `[abyss-queue] 周期清榜任务失败：${err?.message ?? err}`)
+    if (wantDaily) {
+      try {
+        await runCycle({ models, now: at, store: await this.store() })
+      } catch (err) {
+        log("warn", `[abyss-queue] 周期清榜任务失败：${err?.message ?? err}`)
+      }
     }
     if (!plan.ready) return log("info", `[abyss-queue] 已记录排队进度基线（${Object.keys(plan.state.rows).length} 行）`)
     const groups = notifyGroups()
-    if (plan.roster) {
+    if (wantRoster && plan.roster) {
       const pushed = await pushRoster()
       if (pushed?.ok) {
         plan.state.daily.roster = localDayKey(at)
         writeJson(file, plan.state)
       } else if (pushed?.skipped) {
-        log("warn", `[abyss-queue] 群成员名单这次没推：${pushed.skipped}`)
+        log("info", `[abyss-queue] 群成员名单这次没推：${pushed.skipped}`)
       }
     }
-    if (plan.tidy) {
+    if (wantDaily && plan.tidy) {
       try {
         const tidied = await tidySheets()
         const store = await this.store()
@@ -403,13 +429,15 @@ export class AbyssQueueQuery extends AppBase {
       }
     }
     if (!groups.length) return
-    if (attackVersion) {
+    if (wantProgress && attackVersion) {
       const atAll = atSegment("all")
       await sendToGroups(groups, [atAll, `\n${ATTACK_VERSION_MESSAGE}`])
     }
-    await notifyOpenSheets(models, plan.openNow, groups, at)
-    await notifyCompletions(models, plan.completions, groups, { store: await this.store() })
-    await notifyReverts(models, plan.reverts, groups)
+    if (wantDaily) await notifyOpenSheets(models, plan.openNow, groups, at)
+    if (wantProgress) {
+      await notifyCompletions(models, plan.completions, groups, { store: await this.store() })
+      await notifyReverts(models, plan.reverts, groups)
+    }
     if (config.anchor_live?.enable) {
       /* 开播提醒由 LinkFlow 的推送统一发（本插件只提供合并图与 @ 名单），这里把待发事件取走即可 */
       takeAnchorLiveStarted()

@@ -37,7 +37,7 @@ pnpm install --filter=abyss-queue
 2. 启动一次机器人：`editor.token` / `editor.sign_key` 为空会自动补齐（只写这一次），主人 QQ 同时写进编辑器白名单。
 3. 在 `config/config.yaml` 的 `editor` 段填 `public_url`——群友能打开的编辑器地址，只用于拼链接，插件不向它发请求。
 
-之后改凭证或 `notify.cron` 需**重启 Yunzai**。反代、nginx 与安全口径见 [`editor/DEPLOY.md`](editor/DEPLOY.md)。
+之后改凭证或三条 cron（`notify.crons.progress` / `notify.crons.daily` / `roster.cron`）需**重启 Yunzai**。反代、nginx 与安全口径见 [`editor/DEPLOY.md`](editor/DEPLOY.md)。
 
 ## 使用
 

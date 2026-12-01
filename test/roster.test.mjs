@@ -22,9 +22,8 @@ process.env.ABYSS_QUEUE_ROSTER_FILE = path.join(dir, "roster.json")
 
 const { config, reloadConfig } = await import("../components/config.js")
 reloadConfig()
-const { pushRoster, collectMembers, rosterScanSource, ROSTER_QQ, cachedRoster, forgetRoster, reloadRosterFromDisk } = await import(
-  "../model/roster.js"
-)
+const { pushRoster, collectMembers, rosterScanSource, ROSTER_QQ, cachedRoster, forgetRoster, reloadRosterFromDisk, ROSTER_MIN_INTERVAL_MS } =
+  await import("../model/roster.js")
 
 /** 名单缓存落点（断言直接读这个文件） */
 const ROSTER_FILE = config.rosterPath
@@ -83,10 +82,37 @@ await check("推送：以机器人身份直调编辑器、内容正确", async (
   if (out.renamed !== 2 || out.removed !== 1) throw new Error("编辑器的对账结果没透传：" + JSON.stringify(out))
 })
 
+// 冷却：一天只扫一次群成员；真扫一次很贵（整群跑一遍），没必要每次 #排队 都来一遍
+await check("刚同步过：一天内再推直接跳过，不碰群成员接口也不调编辑器", async () => {
+  const before = calls.length
+  let scanned = 0
+  globalThis.Bot = { pickGroup: () => ({ getMemberMap: () => (scanned++, members) }) }
+  const out = await pushRoster()
+  if (out.ok) throw new Error("冷却内却报成功")
+  if (!String(out.skipped).includes("一天只扫一次")) throw new Error(`跳过理由不对：${out.skipped}`)
+  if (scanned !== 0) throw new Error(`冷却内还是扫了 ${scanned} 次群成员`)
+  if (calls.length !== before) throw new Error("冷却内还调了编辑器")
+  if (ROSTER_MIN_INTERVAL_MS !== 24 * 60 * 60 * 1000) throw new Error(`冷却不是 24 小时：${ROSTER_MIN_INTERVAL_MS}`)
+})
+
+await check("超过 24 小时：照常再扫一次", async () => {
+  const before = calls.length
+  const out = await pushRoster({ now: Date.now() + ROSTER_MIN_INTERVAL_MS + 60 * 1000 })
+  if (!out.ok) throw new Error(out.error || out.skipped || "过了冷却却没推")
+  if (calls.length !== before + 1) throw new Error("过了冷却没调编辑器")
+})
+
+await check("force（#排队同步名单）：冷却内也照扫", async () => {
+  const before = calls.length
+  const out = await pushRoster({ force: true })
+  if (!out.ok) throw new Error(out.error || out.skipped || "force 却没推")
+  if (calls.length !== before + 1) throw new Error("force 没调编辑器")
+})
+
 await check("编辑器没挂载：报错点名主播库，不静默跳过", async () => {
   resetEditorService()
   const before = calls.length
-  const out = await pushRoster()
+  const out = await pushRoster({ force: true })
   if (out.ok) throw new Error("没挂载却报成功")
   if (!String(out.error).includes("编辑器没有在进程内挂载（主播库需要它）"))
     throw new Error(`错误文案不对：${out.error}`)
@@ -97,7 +123,7 @@ await check("编辑器没挂载：报错点名主播库，不静默跳过", asyn
 await check("空名单不推（避免被当成全员退群）", async () => {
   const before = calls.length
   globalThis.Bot = { pickGroup: () => ({ getMemberMap: () => new Map() }) }
-  const out = await pushRoster()
+  const out = await pushRoster({ force: true })
   if (out.ok) throw new Error("空名单却报成功")
   if (calls.length !== before) throw new Error("空名单也调编辑器了")
 })
@@ -236,7 +262,7 @@ await check("状态文件是原子替换：写到一半崩了也不破坏原来�
 check("没配群号就不推", async () => {
   config.roster.group = ""
   const before = calls.length
-  const out = await pushRoster()
+  const out = await pushRoster({ force: true })
   if (out.ok || !out.skipped) throw new Error(JSON.stringify(out))
   if (calls.length !== before) throw new Error("没配群号也调编辑器了")
 })

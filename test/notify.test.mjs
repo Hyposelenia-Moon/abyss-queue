@@ -1,6 +1,6 @@
 /** 隔离配置必须最先就位：ESM 的静态 import 先于顶层代码执行， */
 import { ensureEnv } from "./env.mjs"
-// 定时通知回归：**唯一一条定时任务**（`notify.cron`）里的四件事
+// 定时通知回归：三条定时任务（进度 / 每日 / 名单）各管一类事
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import fs from "node:fs"
@@ -82,23 +82,30 @@ console.log(`源表格：${SOURCE}\n测试副本：${ENV.fixture}\n状态文件�
 
 /* ------------------------------ 用例 ------------------------------ */
 
-console.log("【1】只注册一条定时任务")
+console.log("【1】三条定时任务各管一类事")
 {
   const inst = new AbyssQueueQuery()
   inst.init()
-  check("注册的任务恰好 1 条", () => {
-    assert.equal(inst.task?.length ?? 0, 1, `实际 ${(inst.task ?? []).map(t => t.name).join(",")}`)
+  check("注册的任务恰好 3 条：进度 / 每日 / 名单", () => {
+    assert.equal(inst.task?.length ?? 0, 3, `实际 ${(inst.task ?? []).map(t => t.name).join(",")}`)
   })
-  check("这一条就是统一 tick，cron 取 notify.cron", () => {
-    assert.equal(inst.task?.[0]?.name, TICK_NAME)
-    assert.equal(inst.task?.[0]?.cron, config.notify.cron)
+  check("三条 cron 分别取 notify.crons.progress / notify.crons.daily / roster.cron", () => {
+    assert.equal(inst.task?.[0]?.cron, config.notify.crons.progress)
+    assert.equal(inst.task?.[1]?.cron, config.notify.crons.daily)
+    assert.equal(inst.task?.[2]?.cron, config.roster.cron)
+    for (const t of inst.task) assert.ok(String(t.name).startsWith(TICK_NAME), `任务名不对：${t.name}`)
   })
-  check("除了那一条统一 tick，没有别的任务被注册", () => {
+  check("没有再注册别的定时任务", () => {
     const names = (inst.task ?? []).map(t => t.name)
     for (const gone of ["深渊排队推送", "排队完成情况轮询", "月末排队催办", "群成员名单同步"])
       assert.ok(!names.includes(gone), `仍然注册着「${gone}」：${names.join(",")}`)
   })
-  check("默认 cron 与示例配置一致", () => assert.equal(DEFAULT_CONFIG.notify.cron, "*/3 * * * *"))
+  check("默认 cron 与示例配置一致", () => {
+    assert.equal(DEFAULT_CONFIG.notify.crons.progress, "*/3 * * * *")
+    assert.equal(DEFAULT_CONFIG.notify.crons.daily, "0 * * * *")
+    assert.equal(DEFAULT_CONFIG.roster.cron, "0 5 * * *")
+    assert.equal(DEFAULT_CONFIG.notify.cron, undefined, "旧的单条 notify.cron 应当已删除")
+  })
 }
 
 console.log("\n【2】榜开启提醒")
@@ -235,12 +242,20 @@ console.log("\n【6】月末催办：到点后当天只发一次")
 
 console.log("\n【7】群成员名单同步：到点后当天只发一次")
 {
+  /** 名单有「一天只扫一次」的冷却（`ROSTER_MIN_INTERVAL_MS`）：本套件在别的日子
+   *  tick 过，前面几轮可能已经推过名单。这里清掉缓存与落盘文件，让这条用例
+   *  只测「每日时刻」这件事，不被冷却拦住。 */
+  const { forgetRoster } = await import("../model/roster.js")
+  forgetRoster()
+  try {
+    fs.rmSync(config.rosterPath, { force: true })
+  } catch {}
   const state = readState()
   delete state.daily.roster
   fs.writeFileSync(STATE, JSON.stringify(state, null, 2), "utf8")
   const early = sent.length
   await tick(new Date(2026, 9, 20, 4, 0, 0))
-  check(`未到 roster.at（${config.roster.at}）不同步名单`, () =>
+  check("未到 05:00 不同步名单", () =>
     assert.equal(sent.length, early, flat(sent.at(-1)?.msg ?? "")),
   )
   await tick(new Date(2026, 9, 20, 5, 30, 0))
@@ -253,7 +268,7 @@ console.log("\n【7】群成员名单同步：到点后当天只发一次")
   })
 }
 
-// 【7b】每日整理：与名单同步**同一个时刻**（`roster.at`），当天只调一次
+// 【7b】每日整理：沿用内部的 05:00 时刻，当天只调一次
 console.log("\n【7b】每日整理：到点后当天只做一次")
 {
   // 挑一个**本套件没用过**的日子（10-26）：当天标记天然是空的，所以"没做 / 做了 / 不重复做"
@@ -262,7 +277,7 @@ console.log("\n【7b】每日整理：到点后当天只做一次")
   const at = (h, m) => new Date(DAY.getFullYear(), DAY.getMonth(), DAY.getDate(), h, m, 0)
   const beforeCalls = calls()
   await tick(at(4, 0))
-  check(`未到 roster.at（${config.roster.at}）不整理`, () => {
+  check("未到 05:00 不整理", () => {
     assert.equal(calls(), beforeCalls, "还没到点就调了编辑器")
     assert.notEqual(readState().daily.tidy, "2026-10-26")
   })

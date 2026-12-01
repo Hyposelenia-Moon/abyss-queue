@@ -56,12 +56,12 @@ await check("名单推送走进程内直调（对账不是空跑）", () => {
 await check("推送失败不重试、也不吞错（HTTP 超时那一层已经不存在）", async () => {
   const before = calls.length
   failNext = true
-  const bad = await pushRoster()
+  const bad = await pushRoster({ force: true })
   failNext = false
   if (bad.ok) throw new Error(`编辑器报错却回了成功：${JSON.stringify(bad)}`)
   if (!/编辑器那边炸了/.test(String(bad.error))) throw new Error(`错误没透出来：${JSON.stringify(bad.error)}`)
   if (calls.length !== before + 1) throw new Error(`失败后被重试了：${calls.length - before} 次`)
-  const again = await pushRoster()
+  const again = await pushRoster({ force: true })
   if (!again.ok) throw new Error(`失败一次之后就推不动了：${JSON.stringify(again)}`)
   if (calls.length !== before + 2) throw new Error(`恢复后调用次数不对：${calls.length - before}`)
 })

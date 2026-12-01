@@ -126,9 +126,11 @@ console.log("\n【3】往返：刁钻的值渲染后解析回来，值与类型�
     "editor.token": 'p@ss:word #tag "quoted"',
     "editor.sign_key": "0123456789abcdef0123456789abcdef",
     "roster.group": "123456789",
+    "roster.cron": "0 5 * * *",
     "notify.enable": true,
     "notify.groups": [111111111, 222222222],
-    "notify.cron": "*/3 * * * *",
+    "notify.crons.progress": "*/3 * * * *",
+    "notify.crons.daily": "0 * * * *",
     "notify.monthly_enable": false,
     "notify.monthly_at": "12:00",
     default_sheet: "幽境危战",
@@ -263,8 +265,8 @@ console.log("\n【5】锅巴 schema 的契约")
     if (!Array.isArray(data.anchor_aliases_list)) throw new Error(JSON.stringify(data.anchor_aliases_list))
   })
   check("getConfigData 的值来自当前配置（不是模板里的占位符）", () => {
-    if (String(data["notify.cron"]) !== String(config.notify.cron))
-      throw new Error(`面板值 ${data["notify.cron"]} ≠ 配置 ${config.notify.cron}`)
+    if (String(data["notify.crons.progress"]) !== String(config.notify.crons.progress))
+      throw new Error(`面板值 ${data["notify.crons.progress"]} ≠ 配置 ${config.notify.crons.progress}`)
     if (/\$\{/.test(JSON.stringify(data))) throw new Error("面板数据里带了未替换的占位符")
   })
 }
@@ -668,8 +670,16 @@ console.log("\n【11】生效时机：哪些键改了要重启（提醒只提真
   /** 从参考文件起步：值全是默认 / 空串，注释齐全 */
   fs.writeFileSync(panelFile, exampleText, "utf8")
   reloadConfig()
-  await check("重启类键的名单：notify.cron + 三个凭证 + footer.html（编辑器在加载时取走的那批）", () => {
-    for (const field of ["notify.cron", "editor.token", "editor.sign_key", "editor.admin_token", "footer.html"])
+  await check("重启类键的名单：三条 cron + 三个凭证 + footer.html（编辑器在加载时取走的那批）", () => {
+    for (const field of [
+      "notify.crons.progress",
+      "notify.crons.daily",
+      "roster.cron",
+      "editor.token",
+      "editor.sign_key",
+      "editor.admin_token",
+      "footer.html",
+    ])
       if (!RESTART_ONLY_FIELDS.includes(field))
         throw new Error(`RESTART_ONLY_FIELDS 少了 ${field}：${JSON.stringify(RESTART_ONLY_FIELDS)}`)
   })

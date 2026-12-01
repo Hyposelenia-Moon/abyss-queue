@@ -49,7 +49,8 @@ export const DEFAULT_CONFIG = {
   default_sheet: "幽境危战",
   roster: {
     group: "",
-    at: "05:00",
+    // 名单对账的 cron：每天扫一次群成员；另有一天的冷却兜底（#排队 时不会重复扫）
+    cron: "0 5 * * *",
   },
   list_limit: 20,
   render_image: true,
@@ -68,7 +69,11 @@ export const DEFAULT_CONFIG = {
   notify: {
     enable: true,
     groups: [],
-    cron: "*/3 * * * *",
+    // 三条定时任务各自一条 cron：进度轮询 / 每日周期 / 名单对账（在 roster.cron）
+    crons: {
+      progress: "*/3 * * * *",
+      daily: "0 * * * *",
+    },
     monthly_at: "12:00",
     monthly_enable: true,
     open_anchor: true,
@@ -114,8 +119,21 @@ function readUserConfig(file) {
   }
 }
 
+let warnedLegacySchedule = false
+
 function buildConfig(user) {
   const config = merge(DEFAULT_CONFIG, user)
+  if (!warnedLegacySchedule) {
+    const legacy = []
+    if (user?.notify && Object.hasOwn(user.notify, "cron")) legacy.push("notify.cron")
+    if (user?.roster && Object.hasOwn(user.roster, "at")) legacy.push("roster.at")
+    if (legacy.length)
+      log(
+        "warn",
+        `[abyss-queue] 配置里的 ${legacy.join(" / ")} 已废弃（定时任务拆成三条 cron）：请到锅巴「通知」页填 notify.crons.progress、notify.crons.daily 与 roster.cron；旧键不会再生效`,
+      )
+    warnedLegacySchedule = true
+  }
   config.storePath = atData("bindings.json")
   config.notifyStatePath = atData("progress.json")
   config.backupDir = atData("backup")
@@ -244,7 +262,8 @@ export const CONFIG_FIELDS = [
   "roster.group",
   "notify.enable",
   "notify.groups",
-  "notify.cron",
+  "notify.crons.progress",
+  "notify.crons.daily",
   "notify.monthly_enable",
   "notify.monthly_at",
   "notify.open_anchor",
@@ -259,7 +278,7 @@ export const CONFIG_FIELDS = [
   "anchor_aliases",
   "attack_versions",
   "footer.html",
-  "roster.at",
+  "roster.cron",
   "snapshot_backup.enable",
 ]
 
@@ -286,7 +305,15 @@ export function reloadConfig() {
   return config
 }
 
-export const RESTART_ONLY_FIELDS = ["notify.cron", "editor.token", "editor.sign_key", "editor.admin_token", "footer.html"]
+export const RESTART_ONLY_FIELDS = [
+  "notify.crons.progress",
+  "notify.crons.daily",
+  "roster.cron",
+  "editor.token",
+  "editor.sign_key",
+  "editor.admin_token",
+  "footer.html",
+]
 
 export function watchConfig({ debounceMs = 200, intervalMs = 700 } = {}) {
   const file = resolveConfigPath()

@@ -2,6 +2,21 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.18.0
+
+定时任务从「一条 tick 管所有事」拆成三条 cron 各管一类，群名单读取降为一天一次。
+
+- 配置：`notify.cron` 拆成 `notify.crons.progress`（默认 `*/3 * * * *`：完成/回退播报、直播刷新、开播提醒）
+  与 `notify.crons.daily`（默认 `0 * * * *`：清榜提醒、自动清榜、开榜提醒、月末催办、每日整理，业务时刻仍在代码里判断）；
+  `roster.at` 换成 `roster.cron`（默认 `0 5 * * *`）。旧键读到会打一次 warn，**不静默沿用**。
+- 行为：`tick(now, kind)` 按「进度 / 每日 / 名单」分工，同一轮只做自己那一类；`#排队` 前的按需补扫与启动后 20 秒那次
+  都受 **24 小时冷却**（`ROSTER_MIN_INTERVAL_MS`），`#排队同步名单` 强制刷新不受限。
+- 锅巴：三个 `EasyCron` 字段（隐藏秒），说明里写清默认值与「改完要重启」；`RESTART_ONLY_FIELDS` 换成这三条 cron。
+- 断言：`notify` 50、`guoba` 85、`workflow` 71、`roster` 23；新增冷却三条与三任务分工断言；
+  红验证四次（去掉冷却 / 进度 cron 不取配置 / `CONFIG_FIELDS` 少一个键 / 重启键少了 cron，都会转红）。
+- 文档：`AGENTS.md` 速查、`README.md`、`docs/配置.md`、`docs/业务口径.md`、`docs/开发说明.md`、
+  `docs/编辑器-链接与认领.md`、`docs/编辑器-写入与安全.md`、`defSet/config.yaml` 注释、沿革。
+
 ## 4.17.4
 
 修掉「游戏名联动在线上一个都带不出来」：数据目录不再写死两层上级。

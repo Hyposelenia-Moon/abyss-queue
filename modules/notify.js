@@ -1,4 +1,4 @@
-/** 唯一的定时任务：一条 tick 里按**内部时间判断**做四件事 */
+/** 三条定时任务（进度轮询 / 每日周期 / 名单对账）共用这套判断：算「这一轮该做什么」 */
 import {
   atOrAfter,
   defaultStatusOf,
@@ -24,6 +24,9 @@ import {
 } from "../components/cycle.js"
 
 export const TICK_NAME = "队列定时检查"
+
+/** 每日整理的时刻：名单对账有自己的 cron，整理沿用这个内部时刻（到点之后一整天都算数） */
+export const TIDY_AT = "05:00"
 
 export const sheetOpenOf = (model, now = new Date()) =>
   defaultStatusOf(model.name, now) === QUEUED || (model.rows ?? []).some(r => statusOf(r.status) === "queued")
@@ -80,8 +83,8 @@ export function tickTasks({ prev, models, now, cfg = {} }) {
   const day = localDayKey(now)
   const daily = { ...beforeDaily }
   const monthly = monthlyTask({ models, now, cfg, daily, day })
-  const roster = atOrAfter(now, cfg.rosterAt || "05:00")
-  const tidy = atOrAfter(now, cfg.rosterAt || "05:00") && daily.tidy !== day
+  const roster = atOrAfter(now, TIDY_AT)
+  const tidy = atOrAfter(now, TIDY_AT) && daily.tidy !== day
   return {
     state: { rows: next, shape, open, openNotified, daily, at: now.getTime() },
     ready: !first,
