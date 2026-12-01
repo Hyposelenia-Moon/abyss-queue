@@ -42,6 +42,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 | `#排队直播状态` | `apps/live.js`（4000） | all | 强制刷新一轮直播状态（开播提醒改在编辑器里按榜开关） |
 | `#排队帮助` | `apps/help.js`（4000） | all | 帮助图，失败回落同源文本；只认这一个写法 |
 | `#排队同步名单` | `apps/roster-sync.js`（4000） | master | 立刻推一次群名单（两道人判：框架 + handler） |
+| `#清榜 [<榜名>]` | `apps/queue.js` 的 `clear` | 主人 / 白名单 | 手动补一次分榜清榜（归档 → 清行 → 记账；已清过的轮次不重复清） |
 | 定时任务 | `apps/queue.js` 的 `task` | — | 按 `notify.cron` 跑 tick：刷新直播、进度比对、播报、名单对账、每日整理 |
 | 启动补齐 | `index.js` → `components/bootstrap.js` | — | 首次启动补 `editor.token` / `sign_key` 与编辑器白名单，之后不再写 |
 

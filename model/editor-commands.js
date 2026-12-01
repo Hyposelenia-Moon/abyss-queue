@@ -1,8 +1,10 @@
 /** 插件对编辑器的写命令：整理、插队、退队、清榜核查、周期清榜。 */
 import crypto from "node:crypto"
+import fsp from "node:fs/promises"
 import { log } from "../components/logger.js"
 import { getEditorService } from "../editor/service.js"
-import { snapshotBuffer } from "./local.js"
+import { snapshotBuffer, tableFile } from "./local.js"
+import { docFileOf } from "./queue-doc.js"
 import { ROSTER_QQ } from "./roster.js"
 
 const serviceOf = (name, need) => {
@@ -57,10 +59,36 @@ export async function leaveRow({ caller = {}, sheet, row } = {}) {
   return { ok: true, ...out }
 }
 
+/**
+ * 当前表的版本 = 编辑器打开表时算出的 sha256（`editor/model/json-table.js`），
+ * 也是清榜 `expect` 要的那个值。不能自己 hash `queue.xlsx`：那只是导出镜像，
+ * 字节与 `queue.json` 不同，两边永远不相等（2026-12-01 清榜反复 409 的根因）。
+ * 优先问编辑器要；没挂载时退回 hash `queue.json`（与编辑器同一份字节）。
+ */
 export async function tableVersion() {
-  const buffer = await snapshotBuffer()
-  return crypto.createHash("sha256").update(buffer).digest("hex")
+  const service = getEditorService()
+  if (service?.health) {
+    try {
+      const out = await service.health({})
+      const version = String(out?.version ?? "").trim()
+      if (/^[0-9a-f]{64}$/i.test(version)) return version
+      log("warn", "[abyss-queue] 编辑器 health 没给出有效版本，改用 queue.json 的摘要")
+    } catch (err) {
+      log("warn", `[abyss-queue] 从编辑器取版本失败：${err?.message ?? err}`)
+    }
+  }
+  try {
+    const buffer = await fsp.readFile(docFileOf(tableFile()))
+    return crypto.createHash("sha256").update(buffer).digest("hex")
+  } catch (err) {
+    if (err?.code !== "ENOENT") throw err
+    // 还没迁到 queue.json 的旧环境（套件的临时表就是这种）：退回镜像摘要，保持旧行为。
+    log("warn", "[abyss-queue] 还没有 queue.json，清榜版本退回导出镜像的摘要")
+    return crypto.createHash("sha256").update(await snapshotBuffer()).digest("hex")
+  }
 }
+
+export const sourceVersionOf = tableVersion
 
 export async function markChecked({ sheet, version, rows = [] } = {}) {
   const sourceVersion = String(version ?? "").trim()

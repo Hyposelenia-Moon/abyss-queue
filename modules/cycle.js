@@ -3,10 +3,21 @@ import fs from "node:fs"
 import fsp from "node:fs/promises"
 import path from "node:path"
 import crypto from "node:crypto"
-import { cycleEvents, fmt, SHEET_ABYSS, SHEET_ATTACK, SHEET_DRAMA, SHEET_STYGIAN } from "../components/cycle.js"
+import {
+  attackCycle,
+  abyssCycle,
+  cycleEvents,
+  dramaCycle,
+  fmt,
+  SHEET_ABYSS,
+  SHEET_ATTACK,
+  SHEET_DRAMA,
+  SHEET_STYGIAN,
+  stygianCycle,
+} from "../components/cycle.js"
 import { config } from "../components/config.js"
 import { log } from "../components/logger.js"
-import { cycleStatus, cycleWrite } from "../model/editor-commands.js"
+import { cycleStatus, cycleWrite, sourceVersionOf } from "../model/editor-commands.js"
 import { runPrecheck } from "./check-done.js"
 import { readJson, statePath, writeJson } from "../model/queue-state.js"
 import { readTable, snapshotBuffer } from "../model/local.js"
@@ -20,6 +31,11 @@ const cycleStateFile = () => path.join(path.dirname(statePath()), "cycle.json")
 const archiveDir = () => path.join(path.dirname(statePath()), "archives")
 const sha256 = buffer => crypto.createHash("sha256").update(buffer).digest("hex")
 const isSha256 = value => /^[0-9a-f]{64}$/i.test(String(value ?? ""))
+
+const monthKeyOf = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`
+const prevMonthKeyOf = date => monthKeyOf(new Date(date.getFullYear(), date.getMonth() - 1, 1))
+const dayKeyOf = date =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const eventKey = event => `${event.sheet}:${event.type}:${event.round}`
 
@@ -64,7 +80,7 @@ async function readArchiveMeta(file) {
   return meta
 }
 
-async function archiveSheet(sheet, round) {
+async function archiveSheet(sheet, round, version) {
   const dir = archiveDir()
   await fsp.mkdir(dir, { recursive: true })
   const file = path.join(dir, `${sheet}-${round}.xlsx`)
@@ -76,8 +92,13 @@ async function archiveSheet(sheet, round) {
     const bytes = await fsp.readFile(file)
     if (sha256(bytes) !== meta.archiveSha256)
       throw new Error(`归档内容与元数据摘要不符：${file}`)
+    if (meta.sourceVersion !== version)
+      log(
+        "warn",
+        `[abyss-queue] 归档 ${sheet}-${round} 存的是旧版本（${meta.sourceVersion.slice(0, 8)}），按当前表版本继续；归档保留首份`,
+      )
     log("info", `[abyss-queue] 归档已存在，保留首份：${file}`)
-    return { file, sourceVersion: meta.sourceVersion }
+    return { file, sourceVersion: version }
   } catch (err) {
     if (err?.code !== "ENOENT") throw err
   }
@@ -88,7 +109,7 @@ async function archiveSheet(sheet, round) {
     if (err?.code !== "ENOENT") throw err
   }
   const buffer = await snapshotBuffer()
-  const sourceVersion = sha256(buffer)
+  const sourceVersion = version || sha256(buffer)
   const one = await oneSheetBuffer(buffer, sheet)
   const archiveSha256 = sha256(one)
   const meta = { version: 1, sheet, round, sourceVersion, archiveSha256 }
@@ -103,10 +124,7 @@ async function archiveSheet(sheet, round) {
   return { file, sourceVersion }
 }
 
-async function currentSourceVersion() {
-  const buffer = await snapshotBuffer()
-  return sha256(buffer)
-}
+const currentSourceVersion = () => sourceVersionOf()
 
 async function sendReminder(event, models, { store } = {}) {
   if (config.notify?.enable === false) {
@@ -211,10 +229,10 @@ export async function runCycle({ models, now = new Date(), store } = {}) {
             log("warn", `[abyss-queue] ${event.sheet} 清榜时完成复查失败（不阻断清榜）：${err?.message ?? err}`)
           }
         }
-        let version
-        if (event.type === "start") version = await currentSourceVersion()
-        else ({ sourceVersion: version } = await archiveSheet(event.sheet, event.round))
-        const written = await cycleWrite({ ...writeForEvent(event), eventKey: key, version })
+        const version = await currentSourceVersion()
+        let sourceVersion = version
+        if (event.type !== "start") ({ sourceVersion } = await archiveSheet(event.sheet, event.round, version))
+        const written = await cycleWrite({ ...writeForEvent(event), eventKey: key, version: sourceVersion })
         if (store && written?.rowMap && typeof written.rowMap === "object") {
           const moved = store.remap(written.sheet ?? event.sheet, written.rowMap)
           if (moved) await store.save()
@@ -231,4 +249,60 @@ export async function runCycle({ models, now = new Date(), store } = {}) {
     }
   }
   return { done, failed }
+}
+
+/** 手动清榜：这一轮该用哪个 round（与自动事件同一套规则，但不受 36 小时窗口限制） */
+export function manualTargetOf(sheet, now = new Date()) {
+  const at = new Date(now)
+  if (Number.isNaN(at.getTime())) throw new Error("手动清榜的时刻不合法")
+  if (sheet === SHEET_DRAMA) {
+    const c = dramaCycle(at)
+    return { sheet, type: "clear", round: prevMonthKeyOf(c.lastClear) }
+  }
+  if (sheet === SHEET_ABYSS) {
+    const c = abyssCycle(at)
+    return {
+      sheet,
+      type: "clear",
+      round: at.getTime() >= c.clear.getTime() ? monthKeyOf(c.clear) : prevMonthKeyOf(c.clear),
+    }
+  }
+  if (sheet === SHEET_STYGIAN) {
+    const c = stygianCycle(at)
+    return { sheet, type: "clear", round: dayKeyOf(c.start) }
+  }
+  if (sheet === SHEET_ATTACK) {
+    const c = attackCycle(at)
+    return { sheet, type: "update", round: dayKeyOf(c.lastStart) }
+  }
+  throw new Error(`不认识的榜：${sheet}`)
+}
+
+/**
+ * 手动清榜（兜底）：不等每天 04:00、不受 36 小时窗口限制，
+ * 但和自动清榜走同一条链路（归档 → 版本校验 → 写表 → 记账），所以不会清第二次。
+ */
+export async function manualClear(sheet, { now = new Date(), store } = {}) {
+  const event = manualTargetOf(sheet, now)
+  const key = eventKey(event)
+  const state = loadCycleState()
+  const status = await cycleStatus(key)
+  if (status.protocol !== 2) throw new Error(`编辑器周期协议不是 2（${status.protocol ?? "缺失"}）`)
+  if (status.pending) throw new Error("服务端存在未决 intent，先人工核对账本再清")
+  if (status.done || state.done[key]) return { ok: true, skipped: true, key, done: true }
+  const version = await currentSourceVersion()
+  let sourceVersion = version
+  if (event.type !== "start") ({ sourceVersion } = await archiveSheet(event.sheet, event.round, version))
+  const written = await cycleWrite({ ...writeForEvent(event), eventKey: key, version: sourceVersion })
+  if (store && written?.rowMap && typeof written.rowMap === "object") {
+    const moved = store.remap(written.sheet ?? event.sheet, written.rowMap)
+    if (moved) await store.save()
+  }
+  state.done[key] = new Date().toISOString()
+  saveCycleState(state)
+  log(
+    "info",
+    `[abyss-queue] 手动清榜完成：${key}（清掉 ${written?.cleared ?? 0} 行${written?.promoted ? `，翻排队 ${written.promoted} 行` : ""}）`,
+  )
+  return { ok: true, key, ...written }
 }

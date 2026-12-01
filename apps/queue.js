@@ -24,7 +24,7 @@ import { windowEpoch } from "../model/identity.js"
 import { isManagerQq, managerQqs } from "../model/whitelist.js"
 import { dmSender, DM_FAILED_TEXT, recordManagerLink } from "../modules/manager-link.js"
 import { tidySheets } from "../model/editor-commands.js"
-import { runCycle } from "../modules/cycle.js"
+import { runCycle, manualClear } from "../modules/cycle.js"
 import { AppBase } from "../components/base.js"
 
 const aliases = () => compileAliases(config.anchor_aliases)
@@ -38,6 +38,7 @@ export class AbyssQueueQuery extends AppBase {
       priority: 4000,
       rule: [
         { reg: SHEET_CMD_REGEX, fnc: "menu" },
+        { reg: "^#清榜(?:\\s+\\S+)?$", fnc: "clear" },
       ],
     })
   }
@@ -304,6 +305,32 @@ export class AbyssQueueQuery extends AppBase {
       }
     }
   }
+  /**
+   * 手动清榜兜底：定时任务错过了（机器人停机、cron 没覆盖 04:00 且过了 36 小时窗口）时用。
+   * 只有主人/白名单管理员能发；走和自动清榜同一条链路，已经清过的轮次不会重复清。
+   */
+  async clear() {
+    const qq = String(this.e.user_id ?? "")
+    if (!this.e.isMaster && !isManagerQq(qq)) return this.reply("只有主人或白名单管理员可以手动清榜。", true)
+    const arg = String(this.e.msg ?? "").replace(/^#清榜\s*/, "").trim()
+    const models = await this.models()
+    const choices = sheetChoices(models).join(" / ")
+    if (!arg) return this.reply(`用法：#清榜 <榜名>（${choices}）\n会立刻归档并清榜，不用等每天 04:00。`, true)
+    try {
+      const sheet = resolveSheet(arg, models)
+      if (!sheet) return this.reply(`没找到「${arg}」。可选：${choices}`, true)
+      const out = await manualClear(sheet, { store: await this.store() })
+      if (out.skipped) return this.reply(`【${sheet}】这一轮已经清过了（${out.key}），没有重复清。`, true)
+      return this.reply(
+        `【${sheet}】手动清榜完成：清掉 ${out.cleared ?? 0} 行${out.promoted ? `，翻排队 ${out.promoted} 行` : ""}；这一轮已记账（${out.key}）。`,
+        true,
+      )
+    } catch (err) {
+      log("warn", `[abyss-queue] 手动清榜失败：${err?.message ?? err}`)
+      return this.reply(`手动清榜失败：${err?.message ?? err}`, true)
+    }
+  }
+
   async tick(now = new Date()) {
     const at = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date()
     const models = [...(await this.models()).values()]

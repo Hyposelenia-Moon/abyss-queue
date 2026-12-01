@@ -34,6 +34,9 @@ registerEditorService({
     linkCalls.push({ caller, code })
     return { url: readLinkTarget(code, { file: config.editorLinksPath }) }
   },
+  // 本套件只测“tick 不发链”。tick 里还有周期清榜：这一天若正落在某榜的清榜窗口，
+  // 它会去问编辑器要状态；这里统一回“这一轮已经清过”，免得周期任务去私聊主人、把私聊条数搅乱。
+  cycleStatus: async () => ({ protocol: 2, done: true }),
 })
 
 const { AbyssQueueQuery } = await import("../apps/queue.js")

@@ -156,9 +156,9 @@ console.log(`源表格：${SOURCE}\n测试副本：${fixture}\n`)
 
 console.log("【1】规则分发（只剩查询类指令）")
 {
-  check("注册的规则数已精简到 10 条（查询 2 条 + 退队 1 条 + 直播状态 1 条 + 帮助 1 条 + #插队 1 条 + 爱播 3 条 + 主人专用的 同步名单）", () => {
+  check("注册的规则数已精简到 11 条（查询 2 条 + 退队 1 条 + 直播状态 1 条 + 帮助 1 条 + #插队 1 条 + 爱播 3 条 + 主人专用的 同步名单 + 手动清榜）", () => {
     const n = APPS.reduce((sum, C) => sum + (new C().rule ?? []).length, 0)
-    assert.equal(n, 10, `实际 ${n} 条`)
+    assert.equal(n, 11, `实际 ${n} 条`)
   })
   const r = await say("#排队")
   check("#排队 命中 menu", () => assert.equal(r.fnc, "menu"))

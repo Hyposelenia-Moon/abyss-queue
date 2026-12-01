@@ -248,10 +248,10 @@ async function main() {
     const { apps } = await import("../index.js")
     const rules = Object.values(apps).flatMap(C => new C().rule ?? []).map(r => ({ reg: String(r.reg), fnc: r.fnc }))
     const hit = msg => rules.find(r => new RegExp(r.reg).test(msg))?.fnc ?? null
-    // 命令表：10 条规则 —— 查询 2 条（menu / anchors）+ 退队 1 条（leave）+ 直播状态 1 条 +
-    // 帮助 1 条 + 插队 1 条 + 爱播 3 条（#关注 / #取关 / #爱播）+ 同步名单 1 条
-    assert.equal(rules.length, 10, `规则条数应为 10，当前 ${rules.length} 条`)
-    for (const fnc of ["menu", "leave", "anchors", "showLiveStatus", "help", "insert", "rosterSync", "follow", "unfollow", "showFollow"])
+    // 命令表：11 条规则 —— 查询 2 条（menu / anchors）+ 退队 1 条（leave）+ 直播状态 1 条 +
+    // 帮助 1 条 + 插队 1 条 + 爱播 3 条（#关注 / #取关 / #爱播）+ 同步名单 1 条 + 手动清榜 1 条
+    assert.equal(rules.length, 11, `规则条数应为 11，当前 ${rules.length} 条`)
+    for (const fnc of ["menu", "leave", "anchors", "showLiveStatus", "help", "insert", "rosterSync", "follow", "unfollow", "showFollow", "clear"])
       assert.ok(rules.some(r => r.fnc === fnc), `缺少 ${fnc} 规则`)
     /** 参数化入口：#排队 <榜> 的前缀式与后缀式两种写法 */
     for (const m of [
@@ -264,6 +264,8 @@ async function main() {
     assert.equal(hit("#关注 阿修"), "follow", "#关注 应命中 follow")
     assert.equal(hit("#取关"), "unfollow", "#取关 应命中 unfollow")
     assert.equal(hit("#爱播"), "showFollow", "#爱播 应命中 showFollow")
+    assert.equal(hit("#清榜"), "clear", "#清榜 应命中 clear")
+    assert.equal(hit("#清榜 剧诗"), "clear", "#清榜 剧诗 应命中 clear")
     /** 裸榜名必须不命中：这些命令归 Axiu-Plugin 等（优先级更低）所有 */
     for (const m of ["#幽境危战", "#幻想真境剧诗", "#深境螺旋", "#深渊", "#危战", "#剧诗", "#螺旋全部"])
       assert.equal(hit(m), null, `${m} 不该命中本插件规则`)

@@ -334,6 +334,30 @@ await (async () => {
     assert.deepEqual(r.completions, [])
     assert.deepEqual(r.state.shape["幽境危战"], ["20:甲", "21:乙"])
   })
+
+  const { manualTargetOf } = await import("../modules/cycle.js")
+  const cyc = await import("../components/cycle.js")
+  const atDate = s => new Date(s)
+  check("手动清榜：轮次与自动清榜同一套规则", () => {
+    assert.equal(manualTargetOf(cyc.SHEET_DRAMA, atDate("2026-12-01T12:00:00+08:00")).round, "2026-11")
+    assert.equal(manualTargetOf(cyc.SHEET_ABYSS, atDate("2026-11-20T20:00:00+08:00")).round, "2026-11")
+    assert.equal(manualTargetOf(cyc.SHEET_STYGIAN, atDate("2026-11-03T12:00:00+08:00")).type, "clear")
+    assert.equal(manualTargetOf(cyc.SHEET_ATTACK, atDate("2026-11-04T12:00:00+08:00")).type, "update")
+    assert.throws(() => manualTargetOf("不存在的榜"), /不认识的榜/)
+  })
+
+  const { registerEditorService, resetEditorService } = await import("../editor/service.js")
+  const { tableVersion } = await import("../model/editor-commands.js")
+  await check("清榜版本取自编辑器，而不是导出镜像的哈希", async () => {
+    const version = "a".repeat(64)
+    registerEditorService({ health: () => ({ version }) })
+    try {
+      assert.equal(await tableVersion(), version)
+    } finally {
+      resetEditorService()
+    }
+  })
+
   await finish()
 })()
 

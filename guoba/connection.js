@@ -51,13 +51,13 @@ export function getSchema() {
     {
       field: "notify.enable",
       label: "开启通知",
-      bottomHelpMessage: "总开关：关掉后「上一位完成 @ 下一位」「榜开启提醒」「月末催办」都不发（群名单同步不受影响）",
+      bottomHelpMessage: "总开关：关掉后「上一位完成 @ 下一位」「开榜提醒」「清榜提醒」「月末催办」都不发（群名单同步不受影响）",
       component: "Switch",
     },
     {
       field: "notify.groups",
       label: "通知发到哪些群",
-      bottomHelpMessage: "可以选多个。留空 = 上述三条通知都不发（启动日志会提示）",
+      bottomHelpMessage: "可以选多个。留空 = 上述各类通知都不发（启动日志会提示）",
       component: "GSelectGroup",
       componentProps: { multiple: true },
     },
@@ -65,7 +65,7 @@ export function getSchema() {
       field: "notify.cron",
       label: "定时任务周期",
       bottomHelpMessage:
-        "只有这一条定时任务（默认每 3 分钟）：完成轮询 / 开榜提醒 / 月末催办都在它里面按时间判断。**改完要重启机器人才生效**（其余配置项都是热重载）",
+        "只有这一条定时任务（默认每 3 分钟）：完成轮询 / 清榜提醒 / 自动清榜 / 开榜提醒 / 月末催办 / 名单对账都在它里面按时间判断。清榜在每天 04:00，tick 只要在 36 小时窗口内跑到就会补做；**改完要重启机器人才生效**（其余配置项都是热重载）。错过了（停机超过一天半）用 #清榜 <榜名> 手动补，只有主人/管理员能用，已经清过的轮次不会重复清",
       component: "EasyCron",
       componentProps: { placeholder: "*/3 * * * *" },
     },
