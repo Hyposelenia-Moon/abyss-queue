@@ -258,8 +258,16 @@ console.log("\n【7】群成员名单同步：到点后当天只发一次")
   check("未到 05:00 不同步名单", () =>
     assert.equal(sent.length, early, flat(sent.at(-1)?.msg ?? "")),
   )
-  await tick(new Date(2026, 9, 20, 5, 30, 0))
-  check("到点后同步一次并记下当天标记", () => assert.equal(readState().daily.roster, "2026-10-20"))
+  const synced = await tick(new Date(2026, 9, 20, 5, 30, 0))
+  check("到点后同步一次并记下当天标记", () =>
+    assert.equal(
+      readState().daily.roster,
+      "2026-10-20",
+      `tick 的名单结果是 ${JSON.stringify(synced?.roster)}；` +
+        `roster.group=${JSON.stringify(config.roster?.group)}；` +
+        `roster.json 存在=${fs.existsSync(config.rosterPath)}`,
+    ),
+  )
   const again = sent.length
   await tick(new Date(2026, 9, 20, 18, 0, 0))
   check("同一天再 tick：不再同步", () => {

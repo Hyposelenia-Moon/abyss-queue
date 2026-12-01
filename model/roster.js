@@ -176,6 +176,8 @@ export async function pushRoster({ force = false, now = Date.now() } = {}) {
   if (!force && age < ROSTER_MIN_INTERVAL_MS)
     return {
       ok: false,
+      /* 冷却命中说明「名单还在今天这轮里」，调用方可以据此把当天标记补上，不必每天再试一遍 */
+      age,
       skipped: `群名单 ${Math.floor(age / 3_600_000)} 小时前刚同步过（一天只扫一次；要立刻刷新用 #排队同步名单）`,
     }
   try {

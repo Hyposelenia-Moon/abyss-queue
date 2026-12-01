@@ -363,6 +363,8 @@ export class AbyssQueueQuery extends AppBase {
     const wantProgress = wantAll || kind === "progress"
     const wantDaily = wantAll || kind === "daily"
     const wantRoster = wantAll || kind === "roster"
+    /* 本次 tick 做了哪些副作用（名单 / 整理），测试与排查要靠它区分「没做」和「做了但失败」 */
+    const done = { roster: null, tidy: null }
     const models = [...(await this.models()).values()]
     const file = statePath()
     const prev = readState(() => readJson(file))
@@ -408,15 +410,26 @@ export class AbyssQueueQuery extends AppBase {
         log("warn", `[abyss-queue] 周期清榜任务失败：${err?.message ?? err}`)
       }
     }
-    if (!plan.ready) return log("info", `[abyss-queue] 已记录排队进度基线（${Object.keys(plan.state.rows).length} 行）`)
+    if (!plan.ready) {
+      log("info", `[abyss-queue] 已记录排队进度基线（${Object.keys(plan.state.rows).length} 行）`)
+      return done
+    }
     const groups = notifyGroups()
     if (wantRoster && plan.roster) {
       const pushed = await pushRoster()
+      done.roster = pushed
       if (pushed?.ok) {
         plan.state.daily.roster = localDayKey(at)
         writeJson(file, plan.state)
       } else if (pushed?.skipped) {
+        /* 冷却命中说明 24 小时内已经推过，名单是今天的：把当天标记补上，别让每个 tick 都再试一遍 */
+        if (Number(pushed.age) < ROSTER_MIN_INTERVAL_MS) {
+          plan.state.daily.roster = localDayKey(at)
+          writeJson(file, plan.state)
+        }
         log("info", `[abyss-queue] 群成员名单这次没推：${pushed.skipped}`)
+      } else if (pushed?.error) {
+        log("warn", `[abyss-queue] 群成员名单推送失败：${pushed.error}`)
       }
     }
     if (wantDaily && plan.tidy) {
@@ -429,11 +442,13 @@ export class AbyssQueueQuery extends AppBase {
         if (moved) await store.save()
         plan.state.daily.tidy = localDayKey(at)
         writeJson(file, plan.state)
+        done.tidy = { moved, rows: Object.keys(tidied?.shiftRows ?? {}).length }
       } catch (err) {
         log("warn", `[abyss-queue] 每日整理失败（下一个 tick 还会再试）：${err?.message ?? err}`)
+        done.tidy = { error: err?.message ?? String(err) }
       }
     }
-    if (!groups.length) return
+    if (!groups.length) return done
     if (wantProgress && attackVersion) {
       const atAll = atSegment("all")
       await sendToGroups(groups, [atAll, `\n${ATTACK_VERSION_MESSAGE}`])
@@ -447,5 +462,6 @@ export class AbyssQueueQuery extends AppBase {
       /* 开播提醒由 LinkFlow 的推送统一发（本插件只提供合并图与 @ 名单），这里把待发事件取走即可 */
       takeAnchorLiveStarted()
     }
+    return done
   }
 }
