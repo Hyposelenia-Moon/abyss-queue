@@ -32,7 +32,10 @@ export function liveQueueView(models, { roomId = "", uid = "" } = {}) {
   for (const model of listOf(models)) {
     for (const anchor of model?.anchors ?? []) {
       const refs = anchorRefs(anchor)
-      const hit = wantRoom ? refs.find(entry => text(entry.roomId) === wantRoom) : refs.find(entry => text(entry.uid) === wantUid)
+      /* 房间号与 uid 任一命中都算：主播区有时只填了个人空间链接（只有 uid） */
+      const hit =
+        (wantRoom ? refs.find(entry => text(entry.roomId) === wantRoom) : null) ||
+        (wantUid ? refs.find(entry => text(entry.uid) === wantUid) : null)
       if (!hit) continue
       const name = String(anchor?.name ?? "")
       const rows = (model?.rows ?? []).filter(row => {
@@ -51,7 +54,7 @@ export function liveQueueView(models, { roomId = "", uid = "" } = {}) {
         total: rows.length,
         queued: countStatus(rows, "queued"),
         waiting: countStatus(rows, "waiting"),
-        rows: rows.map(row => ({ nickname: String(row?.nickname ?? ""), status: String(row?.status ?? "") })),
+        rows: rows.map(row => ({ row: Number(row?.row) || 0, nickname: String(row?.nickname ?? ""), status: String(row?.status ?? "") })),
         url: room ? `https://live.bilibili.com/${room}` : "",
       }
     }

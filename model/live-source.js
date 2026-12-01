@@ -159,6 +159,16 @@ export class LiveSource {
   }
 
   /** 插件启动、每轮刷新与订阅时调用：桥接晚出现就这时补绑，绑过就不再重复 */
+  /** 是否已经接上 LinkFlow 的开播推送（`onLivePush`） */
+  get pushBound() {
+    return Boolean(this.#boundPush)
+  }
+
+  /** 是否已经接上 LinkFlow 的开播事件（`onLiveStart`） */
+  get startBound() {
+    return Boolean(this.#boundStart)
+  }
+
   sync() {
     const bridge = this.#usable()
     if (!bridge) return false

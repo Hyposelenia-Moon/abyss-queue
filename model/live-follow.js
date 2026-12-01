@@ -2,6 +2,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { config } from "../components/config.js"
+import { canonicalAnchor } from "../components/aliases.js"
 import { log } from "../components/logger.js"
 
 export const LIVE_FOLLOW_VERSION = 1
@@ -69,12 +70,14 @@ export const unfollowAnchor = qq => {
   return true
 }
 
-/** 关注了这位主播的所有 QQ（按登记时间先后） */
-export const followersOf = anchor => {
+/** 关注了这位主播的所有 QQ（按登记时间先后）；给了别名表就按规范名比较 */
+export const followersOf = (anchor, aliasMap = null) => {
   const name = String(anchor ?? "").trim()
   if (!name) return []
+  const canonical = value => (aliasMap ? canonicalAnchor(value, aliasMap) : String(value ?? "").trim())
+  const want = canonical(name)
   return Object.entries(readLiveFollow().uids)
-    .filter(([, entry]) => entry.anchor === name)
+    .filter(([, entry]) => canonical(entry.anchor) === want)
     .sort((a, b) => (a[1].at || 0) - (b[1].at || 0))
     .map(([qq]) => qq)
 }

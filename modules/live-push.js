@@ -1,5 +1,7 @@
 /** 开播推送合并卡：把封面、主播信息与排队情况画成一张图，交给 LinkFlow 顶替默认封面 */
 import { PLUGIN_NAME } from "../components/constants.js"
+import { canonicalAnchor, compileAliases } from "../components/aliases.js"
+import { config } from "../components/config.js"
 import { log } from "../components/logger.js"
 import { at, memberDirectory, qqOfRow } from "../components/notify-send.js"
 import { versionFooter } from "../components/pluginVersion.js"
@@ -8,11 +10,14 @@ import { isLiveAlertOn } from "../model/live-alerts.js"
 import { followersOf } from "../model/live-follow.js"
 import { liveSource } from "../model/live-source.js"
 import { readTable } from "../model/local.js"
+import { getStore } from "../model/store.js"
 import { anchorMatches } from "./anchor-live.js"
 import { liveQueueView } from "./live-bridge.js"
 import { isPending } from "./progress.js"
 
 const text = v => String(v ?? "").trim()
+
+const aliases = () => compileAliases(config.anchor_aliases)
 
 /** LinkFlow 的追加钩子总共给 3 秒；这里留 600ms 给发送与彩蛋 */
 const PUSH_TIMEOUT = 2400
@@ -45,12 +50,13 @@ export async function mentionsOf({ models, view, groupId } = {}) {
   const model = typeof models?.get === "function" ? models.get(view.sheet) : null
   if (!model) return []
   const dir = await memberDirectory(gid)
+  const store = await getStore()
   const out = []
   const seen = new Set()
   for (const row of model.rows ?? []) {
     if (!isPending(row.status)) continue
     if (!anchorMatches(row.anchor, view.anchor)) continue
-    const qq = qqOfRow(dir, { sheet: model.name, row: row.row, nickname: row.nickname })
+    const qq = qqOfRow(dir, { store, sheet: model.name, row: row.row, nickname: row.nickname })
     if (!qq || seen.has(qq)) continue
     if (!isLiveAlertOn(qq, model.name)) continue
     seen.add(qq)
@@ -58,8 +64,9 @@ export async function mentionsOf({ models, view, groupId } = {}) {
     if (seg) out.push(seg)
   }
   /* 爱播：关注了这位主播的人也要 @ 到——不看榜、不要求在排队；只在有这位成员的群里 @ */
+  const followers = followersOf(view.anchor, aliases())
   const members = new Set(dir.values())
-  for (const qq of followersOf(view.anchor)) {
+  for (const qq of followers) {
     if (!qq || seen.has(qq) || !members.has(qq)) continue
     seen.add(qq)
     const label = [...dir.entries()].find(([, value]) => value === qq)?.[0] ?? ""

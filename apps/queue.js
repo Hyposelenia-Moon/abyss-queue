@@ -17,6 +17,7 @@ import { readState, TICK_NAME, tickTasks } from "../modules/notify.js"
 import { notifyCompletions, notifyOpenSheets, notifyReverts } from "../modules/notify/send.js"
 import { exactSelfView, mineView } from "../components/render.js"
 import { liveLinesForMenu, liveLookup, refreshAnchorLiveDetailed, takeAnchorLiveStarted } from "../modules/anchor-live.js"
+import { liveSource } from "../model/live-source.js"
 import { resolveSheet, sheetChoices } from "../modules/router.js"
 import { log } from "../components/logger.js"
 import { readJson, statePath, writeJson } from "../model/queue-state.js"
@@ -354,6 +355,10 @@ export class AbyssQueueQuery extends AppBase {
    */
   async tick(now = new Date(), kind = "all") {
     const at = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date()
+    /* LinkFlow 可能比本插件晚加载：每次 tick 都补一次绑定，绑上后这条只记一次 */
+    const boundBefore = liveSource.pushBound
+    liveSource.sync()
+    if (!boundBefore && liveSource.pushBound) log("info", "[abyss-queue] 已接上 LinkFlow 的开播推送：排队卡片与 @ 生效")
     const wantAll = kind === "all"
     const wantProgress = wantAll || kind === "progress"
     const wantDaily = wantAll || kind === "daily"

@@ -1,5 +1,7 @@
 /** 开播推送合并卡：onLivePush 处理函数（只认开播、超时与失败都返回 null、注入渲染器可测） */
 import assert from "node:assert/strict"
+import fs from "node:fs"
+import path from "node:path"
 import { ensureEnv } from "./env.mjs"
 import { createChecker } from "./_helper.mjs"
 
@@ -170,6 +172,12 @@ console.log("【3】注册到 LinkFlow 的追加点")
     assert.equal(typeof off, "function")
     assert.equal(off(), undefined)
   })
+
+  await check("queue 的 tick 每次都会补绑一次：LinkFlow 晚加载也能接上", () => {
+    const source = fs.readFileSync(path.resolve(import.meta.dirname, "../apps/queue.js"), "utf8")
+    assert.match(source, /const boundBefore = liveSource\.pushBound/)
+    assert.match(source, /liveSource\.sync\(\)/)
+  })
 }
 
 
@@ -177,6 +185,12 @@ console.log("【4】开播 @ 名单：按群、按榜、只 @ 还在排队且开
 {
   const { installFrameworkStubs } = await import("./_helper.mjs")
   installFrameworkStubs({ members: { 甲: "10001", 乙: "10002" } })
+  /* 绑定文件：第 3 行的「甲」绑的是 10004，群昵称同样是「甲」的是 10001 */
+  const os = await import("node:os")
+  const { config } = await import("../components/config.js")
+  const storeFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "abyss-push-store-")), "bindings.json")
+  fs.writeFileSync(storeFile, JSON.stringify({ version: 1, table: "幽境危战", binds: { 幽境危战: { 10004: { row: 7, nickname: "甲" } } }, queueFront: {} }))
+  config.storePath = storeFile
   const table = new Map([
     [
       "幽境危战",
@@ -188,6 +202,7 @@ console.log("【4】开播 @ 名单：按群、按榜、只 @ 还在排队且开
           { row: 4, nickname: "乙", anchor: "云舟", status: "排队中" },
           { row: 5, nickname: "丙", anchor: "澄川", status: "排队中" },
           { row: 6, nickname: "甲", anchor: "云舟", status: "已完成" },
+          { row: 7, nickname: "甲", anchor: "云舟", status: "排队中" },
         ],
       },
     ],
@@ -218,6 +233,15 @@ console.log("【4】开播 @ 名单：按群、按榜、只 @ 还在排队且开
     assert.equal(out[0].qq ?? out[0].data?.qq, "10002")
   })
 
+  await check("mentionsOf：有行号绑定就优先用绑定，昵称撞车也能 @ 对人", async () => {
+    setLiveAlert("10004", "幽境危战", true)
+    const out = await mentionsOf({ models: table, view, groupId: 100 })
+    const qqs = out.map(seg => seg.qq ?? seg.data?.qq)
+    assert.ok(qqs.includes("10004"), `第 7 行绑的是 10004，应当 @ 到他：${JSON.stringify(qqs)}`)
+    assert.equal(qqs.filter(q => q === "10004").length, 1, "同一个人只 @ 一次")
+    setLiveAlert("10004", "幽境危战", false)
+  })
+
   await check("mentionsOf：处理函数把 @ 段和图一起返回", async () => {
     setLiveAlert("10001", "幽境危战", true)
     const push = createLivePush({
@@ -240,6 +264,8 @@ console.log("【5】爱播：关注了这位主播的人也被 @（不看榜、�
   const path = await import("node:path")
   const { config } = await import("../components/config.js")
   config.liveFollowPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "abyss-push-follow-")), "live-follow.json")
+  /* 关注时写的是别名「小云」，主播表里的名字是「云舟」：按规范名比较才能 @ 到 */
+  config.anchor_aliases = { 云舟: ["小云"] }
   const { followAnchor } = await import("../model/live-follow.js")
 
   const table = new Map([
@@ -257,8 +283,9 @@ console.log("【5】爱播：关注了这位主播的人也被 @（不看榜、�
 
   setLiveAlert("10001", "幽境危战", false)
   setLiveAlert("10002", "幽境危战", false)
-  followAnchor("10003", "云舟")
-  await check("关注者没排队、也没开榜提醒 → 也 @ 他", async () => {
+  setLiveAlert("10004", "幽境危战", false)
+  followAnchor("10003", "小云")
+  await check("关注时写的是别名，开播时也 @ 得到（按规范名比较）", async () => {
     const out = await mentionsOf({ models: table, view, groupId: 100 })
     assert.deepEqual(qqsOf(out), ["10003"], JSON.stringify(out))
   })

@@ -155,6 +155,8 @@ console.log("【1】数据源：只读 api:1 快照，缺的入口交还自己�
     bridge = makeBridge({ rooms: { 1001: room(1001, 2002, 1) } })
     assert.equal(source.sync(), true)
     assert.equal(source.sync(), true, "重复调用不报错")
+    assert.equal(source.pushBound, true, "绑上之后 pushBound 才算数")
+    assert.equal(source.startBound, true, "开播事件也一起绑上")
     assert.equal(bridge.pushCount(), 1, "推送钩子只该绑一次")
     bridge.emitStart({ roomId: "2002", uid: "1001", liveStatus: 1 })
     bridge.emitPush({ phase: "start", roomId: 2002 })
@@ -275,6 +277,13 @@ console.log("【3】只读视图：按房间号 / uid 找主播与排队情况")
   check("匹配不到 / 参数为空：返回 null", () => {
     assert.equal(liveQueueView(models(), { roomId: "9999" }), null)
     assert.equal(liveQueueView(models(), {}), null)
+  })
+
+  check("房间号对不上时按 uid 兜底：主播区只填了个人空间也能出卡", () => {
+    const view = liveQueueView(models(), { roomId: "9999", uid: "2002" })
+    assert.ok(view, "应当按 uid 命中")
+    assert.equal(view.anchor, "雪见")
+    assert.equal(view.uid, "2002")
   })
 
   check("anchors：按主播名 + 房间号/uid 去重，sheets 合并", () => {

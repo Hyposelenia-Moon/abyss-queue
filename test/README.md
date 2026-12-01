@@ -60,8 +60,8 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `cycle.test.mjs` | 周期清榜 / 开榜提醒 / 进度通知的口径与幂等 |
 | `manager-link.test.mjs` | 管理员那份走私聊、只在本人发 `#排队` 时给一次、tick 不主动发链、私聊失败只在群里报一句原因 |
 | `anchor-live.test.mjs` | B 站入口解析（房间 / UID）、状态缓存与首次基线、接口失败保留旧状态、封面预取（批量不带封面时按 uid 补一次并落盘，之后不重复请求）、开播提醒按「人 + 榜」存（v2 旧数据忽略）、`#排队直播状态` 自检、只展示 B 站入口 |
-| `live-bridge.test.mjs` | 跨插件桥接（api:1）：只读快照 / 自连两档、快照缺的 uid 交给自己查、`sync()` 补绑开播事件且只绑一次、`noteExternalStart` 幂等写 `pending`、`AbyssQueue` api:1 冻结与只读视图、视图也接受 Map 形态的 models |
-| `live-push.test.mjs` | 开播推送合并卡：只在开播阶段出图、字段来自快照、表里找不到返回 null、超时与异常都退回 null、同房间并发只渲染一次、按群按榜算 @ 名单并与图一起返回 |
+| `live-bridge.test.mjs` | 跨插件桥接（api:1）：只读快照 / 自连两档、快照缺的 uid 交给自己查、`sync()` 补绑开播事件且只绑一次、晚到能补绑（`pushBound` / `startBound`）、uid 兜底命中、`noteExternalStart` 幂等写 `pending`、`AbyssQueue` api:1 冻结与只读视图、视图也接受 Map 形态的 models |
+| `live-push.test.mjs` | 开播推送合并卡：只在开播阶段出图、字段来自快照、表里找不到返回 null、超时与异常都退回 null、同房间并发只渲染一次、按群按榜算 @ 名单并与图一起返回、绑定优先于群昵称、爱播别名按规范名 @ |
 | `live-follow.test.mjs` | 爱播关注文件：未关注、写入与换人只留一条、`at` 刷新、反查顺序、取关幂等、坏 QQ / 空名 / 坏 JSON 容错 |
 | `anchor-live-card.test.mjs` | 主播详情卡片：开播与没开播都出图、状态行（直播中 / 未开播 / 表里还没填 B 站）、排队分组与计数、封面下载（Referer / 缓存 / 失败回落）、模板契约（强项标签不折行、空队列不重复提示、页脚不重复地址、纯数字分区不显示） |
 | `anchor-names.test.mjs` | 主播名字映射文件：v2 分组（一个 QQ 挂多个别名，值也可单字符串）、键可为群昵称、重复别名先登记、旧平铺与 `names` 段已下线（返回空映射）、坏值与坏 JSON 容错；`#主播` / `#关注` 的名字解析（表内名 → `anchor_aliases` → 别名文件反查） |
