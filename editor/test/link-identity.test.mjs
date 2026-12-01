@@ -9,9 +9,9 @@ import { createSoftChecker } from "../../test/_helper.mjs"
 const TOKEN = "link-identity-token"
 const SIGN_KEY = "link-identity-sign-key"
 /** 主人（也是白名单管理员）：它拿到的链接就是"管理链接" */
-const ADMIN = { qq: "1000000001", nick: "缄月" }
+const ADMIN = { qq: "1000000001", nick: "砚秋" }
 /** 白名单管理员（不是主人）：验证"管理员及以上"都按管理员口径种 24 小时 cookie */
-const ADMIN2 = { qq: "1000000002", nick: "听雨" }
+const ADMIN2 = { qq: "1000000002", nick: "竹风" }
 /** 普通群友（不在白名单里） */
 const MEMBER_QQ = "1000000003"
 /** 与这条链接无关的另一个人 */

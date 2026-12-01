@@ -12,17 +12,17 @@ const { setLiveAlert } = await import("../model/live-alerts.js")
 const models = () => [
   {
     name: "幽境危战",
-    anchors: [{ name: "阿修Axiu", recommend: "强烈推荐", duty: "打桩", entry: ["B站https://live.bilibili.com/1960", "https://space.bilibili.com/1001"] }],
+    anchors: [{ name: "云舟", recommend: "强烈推荐", duty: "打桩", entry: ["B站https://live.bilibili.com/1960", "https://space.bilibili.com/1001"] }],
     rows: [
-      { nickname: "甲", anchor: "阿修Axiu", status: "排队中" },
-      { nickname: "乙", anchor: "阿修Axiu", status: "已完成" },
+      { nickname: "甲", anchor: "云舟", status: "排队中" },
+      { nickname: "乙", anchor: "云舟", status: "已完成" },
     ],
   },
 ]
 
 const snapshot = {
-  rooms: { 1001: { uid: "1001", roomId: "1960", uname: "阿修Axiu", title: "今晚打一晚", area: "虚拟主播 · 原神", cover: "https://i0.hdslb.com/1.jpg", liveStatus: 1 } },
-  byRoom: { 1960: { uid: "1001", roomId: "1960", uname: "阿修Axiu", title: "今晚打一晚", area: "虚拟主播 · 原神", cover: "https://i0.hdslb.com/1.jpg", liveStatus: 1 } },
+  rooms: { 1001: { uid: "1001", roomId: "1960", uname: "云舟", title: "今晚打一晚", area: "虚拟主播 · 原神", cover: "https://i0.hdslb.com/1.jpg", liveStatus: 1 } },
+  byRoom: { 1960: { uid: "1001", roomId: "1960", uname: "云舟", title: "今晚打一晚", area: "虚拟主播 · 原神", cover: "https://i0.hdslb.com/1.jpg", liveStatus: 1 } },
   checkedAt: 1,
 }
 
@@ -68,7 +68,7 @@ console.log("【1】只在开播时出图，数据来自快照，渲染器拿到
     assert.deepEqual(out, [{ type: "image", file: "segment" }])
     assert.equal(calls.length, 1)
     const [list, name, options] = calls[0]
-    assert.equal(name, "阿修Axiu")
+    assert.equal(name, "云舟")
     assert.equal(list[0].name, "幽境危战")
     assert.equal(options.version, "abyss-queue 4.8.0")
     assert.equal(options.live.state, "live")
@@ -182,17 +182,17 @@ console.log("【4】开播 @ 名单：按群、按榜、只 @ 还在排队且开
       "幽境危战",
       {
         name: "幽境危战",
-        anchors: [{ name: "阿修Axiu", entry: ["B站https://live.bilibili.com/1960", "https://space.bilibili.com/1001"] }],
+        anchors: [{ name: "云舟", entry: ["B站https://live.bilibili.com/1960", "https://space.bilibili.com/1001"] }],
         rows: [
-          { row: 3, nickname: "甲", anchor: "阿修Axiu", status: "排队中" },
-          { row: 4, nickname: "乙", anchor: "阿修Axiu", status: "排队中" },
-          { row: 5, nickname: "丙", anchor: "漠天秋", status: "排队中" },
-          { row: 6, nickname: "甲", anchor: "阿修Axiu", status: "已完成" },
+          { row: 3, nickname: "甲", anchor: "云舟", status: "排队中" },
+          { row: 4, nickname: "乙", anchor: "云舟", status: "排队中" },
+          { row: 5, nickname: "丙", anchor: "澄川", status: "排队中" },
+          { row: 6, nickname: "甲", anchor: "云舟", status: "已完成" },
         ],
       },
     ],
   ])
-  const view = { sheet: "幽境危战", anchor: "阿修Axiu" }
+  const view = { sheet: "幽境危战", anchor: "云舟" }
 
   await check("mentionsOf：没给群号 → 不 @ 任何人", async () => {
     assert.deepEqual(await mentionsOf({ models: table, view }), [])
@@ -247,37 +247,37 @@ console.log("【5】爱播：关注了这位主播的人也被 @（不看榜、�
       "幽境危战",
       {
         name: "幽境危战",
-        anchors: [{ name: "阿修Axiu", entry: ["B站https://live.bilibili.com/1960"] }],
-        rows: [{ row: 3, nickname: "甲", anchor: "阿修Axiu", status: "排队中" }],
+        anchors: [{ name: "云舟", entry: ["B站https://live.bilibili.com/1960"] }],
+        rows: [{ row: 3, nickname: "甲", anchor: "云舟", status: "排队中" }],
       },
     ],
   ])
-  const view = { sheet: "幽境危战", anchor: "阿修Axiu" }
+  const view = { sheet: "幽境危战", anchor: "云舟" }
   const qqsOf = list => list.map(seg => seg.qq ?? seg.data?.qq)
 
   setLiveAlert("10001", "幽境危战", false)
   setLiveAlert("10002", "幽境危战", false)
-  followAnchor("10003", "阿修Axiu")
+  followAnchor("10003", "云舟")
   await check("关注者没排队、也没开榜提醒 → 也 @ 他", async () => {
     const out = await mentionsOf({ models: table, view, groupId: 100 })
     assert.deepEqual(qqsOf(out), ["10003"], JSON.stringify(out))
   })
 
   await check("关注者同时在排队且开了提醒 → 只 @ 一次", async () => {
-    followAnchor("10001", "阿修Axiu")
+    followAnchor("10001", "云舟")
     setLiveAlert("10001", "幽境危战", true)
     const out = await mentionsOf({ models: table, view, groupId: 100 })
     assert.deepEqual(qqsOf(out), ["10001", "10003"], JSON.stringify(out))
   })
 
   await check("关注者不在这个群 → 不 @（避免 @ 空气）", async () => {
-    followAnchor("10009", "阿修Axiu")
+    followAnchor("10009", "云舟")
     const out = await mentionsOf({ models: table, view, groupId: 100 })
     assert.deepEqual(qqsOf(out), ["10001", "10003"], JSON.stringify(out))
   })
 
   await check("关注了别的主播 → 这条推送里不 @", async () => {
-    const other = await mentionsOf({ models: table, view: { ...view, anchor: "漠天秋" }, groupId: 100 })
+    const other = await mentionsOf({ models: table, view: { ...view, anchor: "澄川" }, groupId: 100 })
     assert.deepEqual(qqsOf(other), [], JSON.stringify(other))
   })
 }

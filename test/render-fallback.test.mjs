@@ -181,14 +181,14 @@ console.log("\n【6】小尾巴（规范署名行）：单榜与主播列表也�
     seq: "1",
     nickname: "甲",
     gameName: "Sylva",
-    anchor: "阿修Axiu",
+    anchor: "云舟",
     goalPrefix: "月谕模式",
     goalTarget: "满星章",
     goalTone: "red",
     status: "未完成",
     note: "",
     anchorEntries: [
-      { text: "B站", live: { state: "live", label: "直播中", anchorName: "阿修Axiu" } },
+      { text: "B站", live: { state: "live", label: "直播中", anchorName: "云舟" } },
     ],
     anchorMultiple: true,
   }

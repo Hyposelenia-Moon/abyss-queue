@@ -31,9 +31,9 @@ const ROSTER_FILE = config.rosterPath
 
 /** 桩 Bot：一个群、三个人（其中一个只有昵称没有群名片） */
 const members = new Map([
-  ["10001", { user_id: "10001", card: "小伙01", nickname: "小号" }],
-  ["10002", { user_id: "10002", card: "", nickname: "随伦" }],
-  ["10003", { user_id: "10003", card: "拾起那梦与忆", nickname: "拾起" }],
+  ["10001", { user_id: "10001", card: "小友01", nickname: "小号" }],
+  ["10002", { user_id: "10002", card: "", nickname: "小满" }],
+  ["10003", { user_id: "10003", card: "长夜", nickname: "拾起" }],
 ])
 globalThis.Bot = { pickGroup: () => ({ getMemberMap: () => members }) }
 
@@ -51,15 +51,15 @@ check("取成员：群名片优先，没有名片用昵称", async () => {
   const list = await collectMembers("999888", globalThis.Bot)
   const byQq = new Map(list.map(m => [m.qq, m.nick]))
   if (list.length !== 3) throw new Error(`拿到 ${list.length} 人`)
-  if (byQq.get("10001") !== "小伙01") throw new Error(`群名片没优先：${byQq.get("10001")}`)
-  if (byQq.get("10002") !== "随伦") throw new Error(`昵称兜底不对：${byQq.get("10002")}`)
+  if (byQq.get("10001") !== "小友01") throw new Error(`群名片没优先：${byQq.get("10001")}`)
+  if (byQq.get("10002") !== "小满") throw new Error(`昵称兜底不对：${byQq.get("10002")}`)
 })
 
 // 头像：适配器给了 `getAvatarUrl()` 就用它（onebotv11 / Satori 都有），没有就按 QQ 拼腾讯直链
 await check("取成员：头像优先用适配器直链，没有就按 QQ 拼", async () => {
   const withAvatar = new Map([
-    ["10001", { user_id: "10001", card: "小伙01", getAvatarUrl: () => "https://p.qlogo.cn/gh/999888/999888/100" }],
-    ["10002", { user_id: "10002", nickname: "随伦" }],
+    ["10001", { user_id: "10001", card: "小友01", getAvatarUrl: () => "https://p.qlogo.cn/gh/999888/999888/100" }],
+    ["10002", { user_id: "10002", nickname: "小满" }],
   ])
   const list = await collectMembers("999888", { pickGroup: () => ({ getMemberMap: () => withAvatar }) })
   const byQq = new Map(list.map(m => [m.qq, m.avatar]))
@@ -78,7 +78,7 @@ await check("推送：以机器人身份直调编辑器、内容正确", async (
   if (caller?.nick !== "群成员名单") throw new Error(`调用者昵称不对：${JSON.stringify(caller?.nick)}`)
   if (body.group !== "999888") throw new Error(`群号不对：${body.group}`)
   if (body.members.length !== 3) throw new Error(`成员数不对：${body.members.length}`)
-  if (!body.members.some(m => m.qq === "10001" && m.nick === "小伙01")) throw new Error("成员内容不对")
+  if (!body.members.some(m => m.qq === "10001" && m.nick === "小友01")) throw new Error("成员内容不对")
   if (out.count !== 3) throw new Error(`回执人数不对：${out.count}`)
   if (out.renamed !== 2 || out.removed !== 1) throw new Error("编辑器的对账结果没透传：" + JSON.stringify(out))
 })
@@ -112,7 +112,7 @@ await check("扫成功的那份名单落盘：文件里有群号、时间与 qq/
   if (String(saved.group) !== "999888") throw new Error(`群号不对：${saved.group}`)
   if (!(Number(saved.at) > 0)) throw new Error(`没记时间：${saved.at}`)
   if ((saved.members ?? []).length !== 3) throw new Error(`成员数不对：${JSON.stringify(saved.members)}`)
-  if (!saved.members.some(m => m.qq === "10001" && m.nick === "小伙01")) throw new Error("成员内容不对")
+  if (!saved.members.some(m => m.qq === "10001" && m.nick === "小友01")) throw new Error("成员内容不对")
   /** 头像一起落盘：重启后页面左下角那张图不必等下一次扫描 */
   const m10001 = saved.members.find(m => m.qq === "10001")
   if (m10001.avatar !== "https://q.qlogo.cn/g?b=qq&s=100&nk=10001")
@@ -151,7 +151,7 @@ await check("成员形状：以 QQ 为键的普通对象（**真机那种**）",
   const list = await listMembers({ getMemberMap: () => obj })
   if (list.length !== 3) throw new Error(`拿到 ${list.length} 人`)
   const byQq = new Map(list.map(m => [m.qq, m.card || m.nickname]))
-  if (byQq.get("10002") !== "随伦") throw new Error(`键里的 QQ 没兜住：${JSON.stringify(list)}`)
+  if (byQq.get("10002") !== "小满") throw new Error(`键里的 QQ 没兜住：${JSON.stringify(list)}`)
 })
 
 await check("成员形状：值里自带 user_id 的对象", async () => {

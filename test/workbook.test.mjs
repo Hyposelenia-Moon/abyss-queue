@@ -150,7 +150,7 @@ async function main() {
     assert.equal(truncateWidth("任意长度", 0), "任意长度")
   })
   check("名单行保留六列表格字段，本人额外拿完整信息", () => {
-    const item = { row: 11, seq: "1", nickname: "这是一个非常长的群昵称测试", gameName: "游戏名", anchor: "阿修Axiu", goal: "绝境(N6)180s", status: "排队中", note: "很长的备注" }
+    const item = { row: 11, seq: "1", nickname: "这是一个非常长的群昵称测试", gameName: "游戏名", anchor: "云舟", goal: "绝境(N6)180s", status: "排队中", note: "很长的备注" }
     const view = queueItemView(item, { myRow: 11, nameMax: 8, statusMax: 6 })
     assert.deepEqual(Object.keys(view).sort(), [
       "anchor", "gameName", "goal", "goalPrefix", "goalPrefixTone",
@@ -160,7 +160,7 @@ async function main() {
     assert.equal(view.mine, true)
     assert.equal(view.status, "排队…")
     assert.equal(view.gameName, "游戏名")
-    assert.equal(view.anchor, "阿修Axiu")
+    assert.equal(view.anchor, "云舟")
     /** 本人完整信息走 ownRowView，不被截断 */
     const own = ownRowView(item)
     assert.equal(own.gameName, "游戏名")
@@ -261,7 +261,7 @@ async function main() {
       assert.equal(hit(m), "menu", `${m} 应命中 menu`)
     for (const m of ["#主播", "#主播 危战"])
       assert.ok(hit(m), `${m} 未命中任何规则`)
-    assert.equal(hit("#关注 阿修"), "follow", "#关注 应命中 follow")
+    assert.equal(hit("#关注 小云"), "follow", "#关注 应命中 follow")
     assert.equal(hit("#取关"), "unfollow", "#取关 应命中 unfollow")
     assert.equal(hit("#爱播"), "showFollow", "#爱播 应命中 showFollow")
     assert.equal(hit("#清榜"), "clear", "#清榜 应命中 clear")
@@ -378,7 +378,7 @@ async function main() {
   check("直播入口：G/H 两列各算一项，裸链接按平台贴回对应入口", () => {
     const src = originals.get("幽境危战")
     const anchor = src.model.anchors[0]
-    const LINK = "https://live.bilibili.com/1960956034"
+    const LINK = "https://live.bilibili.com/196000001"
     const DOUYIN = "https://live.douyin.com/123"
     /** 只在内存里改 XML，不落盘：模拟管理员后续在 G/H 列补内容 */
     const viewOf = (g, h, name = anchor.name) => {
@@ -587,7 +587,7 @@ async function main() {
     const cells = {
       nickname: NICK,
       gameName: "测试游戏名",
-      anchor: "阿修Axiu",
+      anchor: "云舟",
       goal: "无畏(N5)",
       note: "自动化测试写入",
       status: "排队中",
@@ -602,7 +602,7 @@ async function main() {
   check("B–H 内容正确", () => {
     assert.equal(row27.nickname, NICK)
     assert.equal(row27.gameName, "测试游戏名")
-    assert.equal(row27.anchor, "阿修Axiu")
+    assert.equal(row27.anchor, "云舟")
     assert.equal(row27.goal, "无畏(N5)")
     assert.equal(row27.note, "自动化测试写入")
     assert.equal(row27.status, "排队中")

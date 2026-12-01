@@ -517,11 +517,11 @@ try {
   })
   check("主播列表：完成数按完成人算，本人完成不记给所选主播", () => {
     const s = guest.json.sheets.find(x => x.name === "幻想真境剧诗")
-    const axiu = s?.anchorRows?.find(a => a.name === "阿修Axiu")
-    if (!axiu) throw new Error("样本里没有阿修Axiu")
-    /** 样本中真正写成主播名的两行；本人完成那一行（样本甲）不能再算给阿修 */
-    const expected = (s.rows ?? []).filter(r => String(r.status ?? "").trim() === "阿修Axiu").length
-    if (axiu.done !== expected) throw new Error(`阿修Axiu.done=${axiu.done}，应为 ${expected}`)
+    const axiu = s?.anchorRows?.find(a => a.name === "云舟")
+    if (!axiu) throw new Error("样本里没有云舟")
+    /** 样本中真正写成主播名的两行；本人完成那一行（样本甲）不能再算给小云 */
+    const expected = (s.rows ?? []).filter(r => String(r.status ?? "").trim() === "云舟").length
+    if (axiu.done !== expected) throw new Error(`云舟.done=${axiu.done}，应为 ${expected}`)
   })
   // 完成情况的候选只该有：状态词（等待开启 / 排队中 / 本人已完成）∪ 本榜主播 ∪ 手动「＋ 收录新名字」
   {
@@ -617,6 +617,26 @@ try {
   }
   // 管理员视角的**现表**
   const sheetNow = async (sheetName = sheet) => (await api("/api/data", null, { a: ADMIN_TOKEN })).json.sheets.find(x => x.name === sheetName)
+  await check("主播区呼叫按钮：排队区没人时置灰，所有身份一致", async () => {
+    const drama = await sheetNow("幻想真境剧诗")
+    const busy = (drama.anchorRows ?? []).filter(a => !a.isPublic && (a.queued ?? 0) + (a.waiting ?? 0) > 0)
+    if (!busy.length) throw new Error("桩表里没有人在排队，这条用例的前提没了")
+    const target = busy.slice().sort((x, y) => (x.queued + x.waiting) - (y.queued + y.waiting))[0]
+    const mine = (drama.rows ?? []).filter(r => String(r.anchor ?? "").split(/[,，、]/).map(v => v.trim()).includes(target.name) && /排队中|等待开启/.test(String(r.status ?? "")))
+    if (!mine.length) throw new Error(`找不到 ${target.name} 的排队行`)
+    const before = mine.map(r => ({ row: r.row, status: String(r.status ?? "") }))
+    const saved = await api("/api/save", { sheet: "幻想真境剧诗", rows: before.map(r => ({ row: r.row, values: { status: "本人已完成" } })) }, { a: ADMIN_TOKEN })
+    if (!saved.json.ok) throw new Error(saved.json.error || "保存失败")
+    try {
+      const after = await sheetNow("幻想真境剧诗")
+      const a2 = after.anchorRows.find(x => x.name === target.name)
+      if ((a2.queued ?? 0) + (a2.waiting ?? 0) !== 0) throw new Error(`${target.name} 还有人在排队：${a2.queued}/${a2.waiting}`)
+      if (a2.callable !== false) throw new Error(`没人排队却可呼叫（callable=${a2.callable}）`)
+      if (!/没人排/.test(String(a2.callReason ?? ""))) throw new Error(`置灰说明不对：${a2.callReason}`)
+    } finally {
+      await api("/api/save", { sheet: "幻想真境剧诗", rows: before.map(r => ({ row: r.row, values: { status: r.status } })) }, { a: ADMIN_TOKEN })
+    }
+  })
   // 挑一行适合"改一下再改回来"的：**完成情况 ≠ 自身群昵称**
   const pickSaveableRow = rows =>
     rows.find(r => String(r.nickname).trim() && String(r.status ?? "").trim() !== String(r.nickname).trim()) ??
@@ -854,7 +874,7 @@ try {
     if (afterQueued.statusLocked) throw new Error("本人自己填的格子不该被锁")
   })
   /** 主播写成某位主播名：这才是"打完了"的标记，建锁 */
-  const anchorName = (guest.json.sheets.find(x => x.name === sheet).options.anchor ?? []).find(v => v && !/^公共队列$/.test(v)) ?? "阿修Axiu"
+  const anchorName = (guest.json.sheets.find(x => x.name === sheet).options.anchor ?? []).find(v => v && !/^公共队列$/.test(v)) ?? "云舟"
   const adminLock = await api(
     "/api/save",
     { sheet, rows: [{ row: await myRowNow(), values: { ...mineRow, status: anchorName, note: original } }] },
@@ -998,7 +1018,7 @@ try {
     }
   })
   await check("选择主播：主播列表里有、原下拉验证里没有的名字也能存回去", async () => {
-    // 点名一位"只在主播区、不在「选择主播」下拉验证里"的主播（真实表里是深境螺旋的摸头妹）：
+    // 点名一位"只在主播区、不在「选择主播」下拉验证里"的主播（真实表里是深境螺旋的雪见）：
     if (!anchorMissingFromList) {
       console.log("     ⏭ 这份表里没有「只主播区有、下拉验证没有」的名字，跳过")
       return
@@ -1300,19 +1320,19 @@ try {
     const drama = await sheetNow("幻想真境剧诗")
     const target = (drama.rows ?? []).find(r => {
       const nick = String(r.nickname ?? "").trim()
-      return nick && !["阿修Axiu", "听雨"].includes(nick) && String(r.status ?? "").trim()
+      return nick && !["云舟", "竹风"].includes(nick) && String(r.status ?? "").trim()
     })
     if (!target) throw new Error("样本里没有可改的剧诗行")
     const before = { anchor: String(target.anchor ?? "").trim(), status: String(target.status ?? "").trim() }
     const saved = await api(
       "/api/save",
-      { sheet: "幻想真境剧诗", rows: [{ row: target.row, values: { anchor: "听雨", status: "阿修Axiu" } }] },
+      { sheet: "幻想真境剧诗", rows: [{ row: target.row, values: { anchor: "竹风", status: "云舟" } }] },
       { a: ADMIN_TOKEN },
     )
     if (!saved.json.ok) throw new Error(saved.json.error || "保存失败")
     const after = await sheetNow("幻想真境剧诗")
     const got = after.rows.find(r => String(r.nickname ?? "").trim() === String(target.nickname ?? "").trim())
-    if (!String(got?.anchor ?? "").includes("阿修Axiu"))
+    if (!String(got?.anchor ?? "").includes("云舟"))
       throw new Error(`主播没有改成完成人：${got?.anchor}`)
     await api(
       "/api/save",
@@ -1389,7 +1409,7 @@ try {
     const names = now.model.anchors.map(a => a.name)
     const list = listOf(now.xml, col)
     for (const n of names) if (!list.includes(n)) throw new Error(`下拉里没有主播「${n}」：${JSON.stringify(list)}`)
-    /** 原文里那个"主播区有、下拉没有"的名字（如摸头妹）现在必须在 */
+    /** 原文里那个"主播区有、下拉没有"的名字（如雪见）现在必须在 */
     const before = await readSheet(SRC)
     const wasMissing = before.model.anchors.map(a => a.name).filter(n => !listOf(before.xml, before.model.col.anchor).includes(n))
     for (const n of wasMissing) if (!list.includes(n)) throw new Error(`原本缺的「${n}」还是没补上下拉`)
@@ -1730,8 +1750,9 @@ try {
     if (out.includes(TOKEN)) throw new Error("编辑器输出里出现了访问口令")
   })
 } catch (err) {
-  check.fail()
   console.log(`  ❌ 异常：${err.message}`)
+  console.log(err.stack)
+  check.fail()
 } finally {
   child.kill()
   await wait(300)

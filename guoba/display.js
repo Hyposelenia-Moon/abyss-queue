@@ -50,7 +50,7 @@ export function getSchema() {
       componentProps: {
         multiple: true,
         schemas: [
-          { field: "name", label: "正名", component: "Input", required: true, componentProps: { placeholder: "阿修Axiu" } },
+          { field: "name", label: "正名", component: "Input", required: true, componentProps: { placeholder: "云舟" } },
           { field: "aliases", label: "别名", component: "GTags", componentProps: { allowAdd: true, allowDel: true } },
         ],
       },

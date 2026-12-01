@@ -61,9 +61,9 @@ const cases = [
       rows: [
         {
           seq: "1",
-          nickname: "小伙01",
-          gameName: "小伙01",
-          anchor: "阿修Axiu",
+          nickname: "小友01",
+          gameName: "小友01",
+          anchor: "云舟",
           goal: "月谕模式｜满星章",
           goalPrefix: "月谕模式",
           goalTarget: "满星章",
@@ -77,7 +77,7 @@ const cases = [
           seq: "2",
           nickname: "With Glory I Shall Fall",
           gameName: "With Glory",
-          anchor: "阿修Axiu / 听雨",
+          anchor: "云舟 / 竹风",
           goal: "月谕模式｜满星章",
           goalPrefix: "月谕模式",
           goalTarget: "满星章",
@@ -108,7 +108,7 @@ const cases = [
         row: 13,
         nickname: "测试昵称很长的用户",
         gameName: "玄不救非",
-        anchor: "阿修Axiu",
+        anchor: "云舟",
         goal: "无畏(N5)",
         goalPrefix: "无畏",
         goalTarget: "(N5)",
@@ -116,7 +116,7 @@ const cases = [
         status: "排队中",
         statusTone: "blue",
         note: "打不过就试试 N4",
-        anchorEntries: [{ text: "B站", live: { state: "live", label: "直播中", anchorName: "阿修Axiu" } }],
+        anchorEntries: [{ text: "B站", live: { state: "live", label: "直播中", anchorName: "云舟" } }],
         anchorMultiple: false,
       },
     },
@@ -130,7 +130,7 @@ const cases = [
       names: ["幻想真境剧诗", "幽境危战", "深境螺旋"],
       anchors: [
         {
-          name: "阿修Axiu",
+          name: "云舟",
           /* 推荐度：recTier 由 render.js 的 recTierOf 给（五档 1..5，旧值 0 → 中性灰），夹具直接写死 */
           recommend: "夯",
           recTier: 1,
@@ -139,11 +139,11 @@ const cases = [
           /* 核心强项：只取幽境危战那一行 */
           skills: "丝柯克专精；兹白、木偶、胡桃熟练（不会火神）",
           /* 入口带链接：测试长链接不会被从中间劈开 */
-          entry: ["B站https://live.bilibili.com/1960956034"],
-          entryViews: [{ text: "B站https://live.bilibili.com/1960956034", live: null }],
+          entry: ["B站https://live.bilibili.com/196000001"],
+          entryViews: [{ text: "B站https://live.bilibili.com/196000001", live: null }],
         },
         {
-          name: "纸笑",
+          name: "青简",
           recommend: "人上人",
           recTier: 3,
           duty: ["幽境危战"],
@@ -156,7 +156,7 @@ const cases = [
           ],
         },
         {
-          name: "七笙",
+          name: "九歌",
           /* 旧口径：照原文灰显 */
           recommend: "可选",
           recTier: 0,
@@ -188,8 +188,8 @@ const cases = [
           row: 27,
           nickname: "测试昵称很长的用户",
           gameName: "玄不救非",
-          anchor: "阿修Axiu",
-          anchorEntry: "B站 1960956034",
+          anchor: "云舟",
+          anchorEntry: "B站 100000001",
           goal: "无畏(N5)",
           goalPrefix: "无畏",
           goalTarget: "(N5)",
@@ -197,7 +197,7 @@ const cases = [
           status: "排队中",
           statusTone: "blue",
           note: "打不过就试试 N4",
-          anchorEntries: [{ text: "未开播", live: { state: "none", label: "未开播", anchorName: "阿修Axiu" } }],
+          anchorEntries: [{ text: "未开播", live: { state: "none", label: "未开播", anchorName: "云舟" } }],
           anchorMultiple: false,
         },
         {
@@ -206,7 +206,7 @@ const cases = [
           row: 18,
           nickname: "测试昵称很长的用户",
           gameName: "玄不救非",
-          anchor: "七笙",
+          anchor: "九歌",
           anchorEntry: "",
           goal: "第12层满星",
           goalPrefix: "第12层",
@@ -224,7 +224,7 @@ const cases = [
     data: {
       ...theme,
       version: "Created By Yunzai-Bot 3.1.3 & 三路深渊排队 1.0.0",
-      name: "阿修Axiu",
+      name: "云舟",
       recommend: "夯",
       dutyText: "剧诗 / 危战",
       skills: [{ sheet: "幻想真境剧诗", skills: "痛苦号专职；不接受魔女任务都没做的号" }],
@@ -235,7 +235,7 @@ const cases = [
       area: "虚拟主播 · 游戏",
       link: "https://live.bilibili.com/1960",
       cover: "",
-      initial: "阿",
+      initial: "云",
       queued: 3,
       waiting: 1,
       total: 4,
@@ -248,10 +248,10 @@ const cases = [
           waiting: 1,
           summary: "排队中 3 人 · 等待开启 1 人",
           rows: [
-            { nickname: "样本丁", status: "排队中", tone: "blue" },
+            { nickname: "玩家丁", status: "排队中", tone: "blue" },
             { nickname: "群友甲", status: "排队中", tone: "blue" },
-            { nickname: "缄月", status: "排队中", tone: "blue" },
-            { nickname: "摸鱼摆烂", status: "等待开启", tone: "amber" },
+            { nickname: "砚秋", status: "排队中", tone: "blue" },
+            { nickname: "闲云", status: "等待开启", tone: "amber" },
           ],
           more: 0,
         },

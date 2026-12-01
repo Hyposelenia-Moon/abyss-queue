@@ -209,9 +209,12 @@ export const buildPayload = async (caller, req = null, seen = null) => {
             if (String(a.name ?? "").trim() === PUBLIC_ANCHOR) continue
             const callQq = anchorQqOf(a.name)
             const c = counts.get(String(a.name ?? "").trim()) ?? { queued: 0, waiting: 0, done: 0 }
+            const busy = (c.queued ?? 0) + (c.waiting ?? 0) > 0
             out.push(rowOf(a, c, {
-              callable: Boolean(callQq),
-              callReason: callQq ? "" : "群名单里找不到唯一对应的主播 QQ（含别名归一）",
+              callable: Boolean(callQq) && busy,
+              callReason: !busy
+                ? "当前没人排这位主播，不能呼叫"
+                : callQq ? "" : "群名单里找不到唯一对应的主播 QQ（含别名归一）",
             }))
           }
           return out

@@ -68,7 +68,7 @@ await (async () => {
       const values = {
         nickname: m.nick,
         gameName: `${m.nick}的游戏`,
-        anchor: "阿修Axiu",
+        anchor: "云舟",
         goal: "险恶(N4)",
         note: `备注${i}`,
         status: "排队中",
@@ -369,7 +369,7 @@ await (async () => {
     const VALUES = {
       nickname: PROBE.nick,
       gameName: PROBE.game,
-      anchor: firstOption(sheetNow.options?.anchor, "阿修Axiu"),
+      anchor: firstOption(sheetNow.options?.anchor, "云舟"),
       goal: firstOption(sheetNow.options?.goal, "无畏(N5)"),
       note: "保存样式探针",
       status: "排队中",

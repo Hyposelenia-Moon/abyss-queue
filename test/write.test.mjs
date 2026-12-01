@@ -339,14 +339,14 @@ await (async () => {
   {
     mount()
     const before = saves.length
-    const out = await leaveRow({ caller: { qq: "10001", nick: "小明" }, sheet: "深渊1", row: 7 })
+    const out = await leaveRow({ caller: { qq: "10001", nick: "阿吉" }, sheet: "深渊1", row: 7 })
     check("save 恰好调 1 次", () => assert.equal(saves.length, before + 1, `实际调了 ${saves.length - before} 次`))
     check("调用者是管理员身份：role=admin，QQ 与昵称原样带上", () => {
       const c = saves.at(-1)
       assert.ok(c, "save 没被调用")
       assert.equal(c.caller.role, "admin", JSON.stringify(c.caller))
       assert.equal(c.caller.identity?.qq, "10001", JSON.stringify(c.caller))
-      assert.equal(c.caller.identity?.nick, "小明", JSON.stringify(c.caller))
+      assert.equal(c.caller.identity?.nick, "阿吉", JSON.stringify(c.caller))
     })
     check("只清这一行：sheet 透传、rows 一条、row=7、clear=true", () => {
       const c = saves.at(-1)
@@ -370,7 +370,7 @@ await (async () => {
     const before = saves.length
     await check("抛「退队需要它」", async () => {
       await assert.rejects(
-        () => leaveRow({ caller: { qq: "10001", nick: "小明" }, sheet: "深渊1", row: 7 }),
+        () => leaveRow({ caller: { qq: "10001", nick: "阿吉" }, sheet: "深渊1", row: 7 }),
         /退队需要它/,
       )
     })
@@ -422,7 +422,7 @@ await (async () => {
   const { check, finish } = createChecker("清榜核查落表")
   const VERSION = "a".repeat(64)
   const SHEET = "深渊1"
-  const ROWS = [{ row: 7, nickname: "小明", goal: "第12层满星" }]
+  const ROWS = [{ row: 7, nickname: "阿吉", goal: "第12层满星" }]
   const calls = []
   const mount = () =>
     registerEditorService({
@@ -477,7 +477,7 @@ await (async () => {
     const out = await markChecked({
       sheet: SHEET,
       version: VERSION,
-      rows: [{ row: "7", nickname: "小明", goal: "第12层满星" }],
+      rows: [{ row: "7", nickname: "阿吉", goal: "第12层满星" }],
     })
     check("checkDone 恰好调 1 次", () => assert.equal(calls.length, before + 1, `实际调了 ${calls.length - before} 次`))
     check("body：榜名与版本原样透传", () => {
@@ -490,7 +490,7 @@ await (async () => {
       const rows = calls.at(-1)?.body?.rows ?? []
       assert.equal(rows.length, 1, JSON.stringify(rows))
       assert.strictEqual(rows[0].row, 7, `行号不是数字：${JSON.stringify(rows[0].row)}`)
-      assert.equal(rows[0].nickname, "小明")
+      assert.equal(rows[0].nickname, "阿吉")
       assert.equal(rows[0].goal, "第12层满星")
     })
     check("调用者是机器人身份：ROSTER_QQ +「清榜核查」", () => {

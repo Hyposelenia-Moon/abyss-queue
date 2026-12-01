@@ -15,7 +15,7 @@ const { config } = await shared("components/config.js")
 const wsDir = fs.mkdtempSync(path.join(os.tmpdir(), "abyss-link-code-"))
 const TOKEN = "link-code-token"
 const SIGN_KEY = "link-code-sign-key"
-const OWNER = { qq: "1000000001", nick: "缄月" }
+const OWNER = { qq: "1000000001", nick: "砚秋" }
 const MEMBER = { qq: "5001", nick: "群里的人" }
 
 const admins = path.join(wsDir, "admins.json")

@@ -138,10 +138,10 @@ console.log("\n【3】往返：刁钻的值渲染后解析回来，值与类型�
     render_image: true,
     render_scale: 6,
     /** 子表：面板上是"一行一个主播"，写下去是映射 */
-    anchor_aliases: { 阿修Axiu: ["阿修"], 摸头妹: ["璃月第一深情"] },
+    anchor_aliases: { 云舟: ["小云"], 雪见: ["长风"] },
     /** 多行 HTML：必须仍是单行 YAML 标量，解析回来还是多行 */
     "footer.html":
-      '<div>© 2026 <a href="https://github.com/Hyposelenia-Moon">缄月</a> &amp; <a href="https://github.com/AxiuCN">阿修Axiu</a></div>\n<div>京ICP备2026xxxxxx号-1</div>',
+      '<div>© 2026 <a href="https://github.com/Hyposelenia-Moon">砚秋</a> &amp; <a href="https://github.com/AxiuCN">云舟</a></div>\n<div>京ICP备2026xxxxxx号-1</div>',
     "snapshot_backup.enable": true,
   }
   const text = renderDefSet(tricky)

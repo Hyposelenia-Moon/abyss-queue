@@ -13,7 +13,7 @@ const { clientIpOf, createLinkGuard, LINK_FAIL_LIMIT, LINK_FAIL_WINDOW_MS, LINK_
 const wsDir = fs.mkdtempSync(path.join(os.tmpdir(), "abyss-link-guard-"))
 const TOKEN = "link-guard-token"
 const SIGN_KEY = "link-guard-sign-key"
-const OWNER = { qq: "1000000001", nick: "缄月" }
+const OWNER = { qq: "1000000001", nick: "砚秋" }
 const MEMBER = { qq: "5001", nick: "群里的人" }
 
 const admins = path.join(wsDir, "admins.json")

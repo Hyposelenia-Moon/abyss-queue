@@ -118,7 +118,7 @@ await (async () => {
   const yw = sheet("幽境危战", [
     ["甲", "本人已完成"],
     ["乙", "排队中"],
-    ["丙", "阿修Axiu"],
+    ["丙", "云舟"],
     ["丁", "排队中"],
     ["戊", ""],
   ])
@@ -132,15 +132,15 @@ await (async () => {
     assert.equal(isDone(""), false)
     assert.equal(isDone("   "), false)
     assert.equal(isDone("本人已完成"), true)
-    assert.equal(isDone("阿修Axiu"), true)
-    assert.equal(isDone("阿修Axiu,听雨"), true)
+    assert.equal(isDone("云舟"), true)
+    assert.equal(isDone("云舟,竹风"), true)
   })
   check("排队判定：等待开启的人不算在排队", () => {
     assert.equal(isPending("排队中"), true)
     assert.equal(isPending(""), true)
     assert.equal(isPending("等待开启"), false)
     assert.equal(isPending("本人已完成"), false)
-    assert.equal(isPending("阿修Axiu"), false)
+    assert.equal(isPending("云舟"), false)
   })
   check("下一位：从他后面开始找，跳过已完成的人", () => {
     /** 甲（行 20）完成 → 下一位是乙 */
@@ -174,7 +174,7 @@ await (async () => {
     const next = snapshot([sheet("幽境危战", [
       ["甲", "本人已完成"],
       ["乙", "本人已完成"],
-      ["丙", "阿修Axiu"],
+      ["丙", "云舟"],
       ["丁", "排队中"],
       ["戊", ""],
     ])])
@@ -193,7 +193,7 @@ await (async () => {
       sheet("幽境危战", [
         ["甲", "本人已完成"],
         ["乙", "排队中"],
-        ["丙", "阿修Axiu"],
+        ["丙", "云舟"],
         ["丁", "排队中"],
         ["戊", ""],
         ["己", "本人已完成"],
@@ -213,7 +213,7 @@ await (async () => {
     const back = snapshot([sheet("幽境危战", [["乙", "排队中"]])])
     const waiting = snapshot([sheet("幽境危战", [["乙", "等待开启"]])])
     /** 还是完成（换了个完成人）不算"被改回排队" */
-    const stillDone = snapshot([sheet("幽境危战", [["乙", "阿修Axiu"]])])
+    const stillDone = snapshot([sheet("幽境危战", [["乙", "云舟"]])])
     const hits = detectReverts(done, back)
     assert.equal(hits.length, 1)
     assert.equal(hits[0].nickname, "乙")
@@ -241,7 +241,7 @@ await (async () => {
   })
   check("显示：「本人已完成」按该行的群昵称显示", () => {
     assert.equal(statusLabel("本人已完成", "甲"), "甲")
-    assert.equal(statusLabel("阿修Axiu,本人已完成", "甲"), "阿修Axiu,甲")
+    assert.equal(statusLabel("云舟,本人已完成", "甲"), "云舟,甲")
     assert.equal(statusLabel("本人已完成", ""), "本人已完成", "没有昵称时保持原样")
     assert.equal(statusLabel("排队中", "甲"), "排队中", "其它状态不动")
     assert.equal(statusLabel("", "甲"), "")
@@ -281,19 +281,19 @@ await (async () => {
     /** 基线：甲已完成、乙排队中、丙已完成 —— 位移后 21 号键会从乙换成甲、22 号键会从丙换成乙 */
     const base = tickTasks({
       prev: null,
-      models: [sheet("幽境危战", [["甲", "本人已完成"], ["乙", "排队中"], ["丙", "阿修Axiu"]])],
+      models: [sheet("幽境危战", [["甲", "本人已完成"], ["乙", "排队中"], ["丙", "云舟"]])],
       now: TICK_NOW,
       cfg: TICK_CFG,
     }).state
     /** 主播区插一行：成员整体下移一格，昵称 / 状态一个都没改 */
-    const shifted = sheet("幽境危战", [["甲", "本人已完成"], ["乙", "排队中"], ["丙", "阿修Axiu"]], 21)
+    const shifted = sheet("幽境危战", [["甲", "本人已完成"], ["乙", "排队中"], ["丙", "云舟"]], 21)
     const r = tickTasks({ prev: base, models: [shifted], now: TICK_NOW, cfg: TICK_CFG })
     assert.deepEqual(r.completions, [], "行号位移不该报完成（旧 21 号键上换成了甲）")
     assert.deepEqual(r.reverts, [], "行号位移也不该报「已完成 → 排队中」（旧 22 号键上换成了乙）")
     /** 基线已跟上：乙在新行号上真正完成，报的必须是乙、行号也是新的 */
     const next = tickTasks({
       prev: r.state,
-      models: [sheet("幽境危战", [["甲", "本人已完成"], ["乙", "本人已完成"], ["丙", "阿修Axiu"]], 21)],
+      models: [sheet("幽境危战", [["甲", "本人已完成"], ["乙", "本人已完成"], ["丙", "云舟"]], 21)],
       now: TICK_NOW,
       cfg: TICK_CFG,
     })

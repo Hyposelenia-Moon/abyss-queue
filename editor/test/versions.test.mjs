@@ -15,7 +15,7 @@ const { signIdentity, signWindow } = await shared("model/identity.js")
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "abyss-versions-"))
 const TOKEN = "versions-token"
 const SIGN_KEY = "versions-sign-key"
-const OWNER = { qq: "1000000001", nick: "缄月" }
+const OWNER = { qq: "1000000001", nick: "砚秋" }
 const OTHER = { qq: "10086", nick: "路人甲" }
 /** 白名单管理员：历史版本 / 归档 / 回退他能用；上传覆盖云端与归属状态仍限主人（维护者口径） */
 const ADMIN = { qq: "1000000002", nick: "白名单管理员" }

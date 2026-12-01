@@ -17,7 +17,7 @@ const { createChanges } = await shared("editor/changes.js")
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "abyss-changes-"))
 const TOKEN = "changes-token"
 const SIGN_KEY = "changes-sign-key"
-const OWNER = { qq: "1000000001", nick: "缄月" }
+const OWNER = { qq: "1000000001", nick: "砚秋" }
 // 群友甲 / 乙：**昵称在启动后从被测表里现取**（表里那一行的群昵称）
 const SELF = { qq: "900000001", nick: "" }
 const OTHER = { qq: "900000002", nick: "" }

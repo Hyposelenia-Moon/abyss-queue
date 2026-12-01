@@ -42,7 +42,7 @@ export const FIELDS = [
   { key: "status", label: "帮帮完成情况", option: "status", multi: true },
 ]
 export const OPTIONS = {
-  anchor: ["阿修Axiu", "听雨"],
+  anchor: ["云舟", "竹风"],
   goal: ["困难模式满星章", "险恶(N4)"],
   status: ["等待开启", "排队中", "本人已完成"],
 }
@@ -86,9 +86,9 @@ export const makeData = (perm = { role: "admin", readonly: false, changes: true,
       defaults: { status: "排队中" },
       options: OPTIONS,
       anchors: OPTIONS.anchor,
-      anchorRows: [{ row: 10, name: "阿修Axiu", recommend: "强烈推荐", duty: "剧诗", skills: "", platform: "B站", link: "", queued: 1, done: 0 }],
+      anchorRows: [{ row: 10, name: "云舟", recommend: "强烈推荐", duty: "剧诗", skills: "", platform: "B站", link: "", queued: 1, waiting: 0, done: 0, callable: true, callReason: "" }],
       rows: [
-        { row: 10, seq: 1, nickname: "甲", gameName: "甲的游戏", anchor: "阿修Axiu", goal: "困难模式满星章", note: "", status: "排队中", fp: "fp10" },
+        { row: 10, seq: 1, nickname: "甲", gameName: "甲的游戏", anchor: "云舟", goal: "困难模式满星章", note: "", status: "排队中", fp: "fp10" },
       ],
     },
     {
@@ -100,9 +100,9 @@ export const makeData = (perm = { role: "admin", readonly: false, changes: true,
       defaults: {},
       options: OPTIONS,
       anchors: OPTIONS.anchor,
-      anchorRows: [{ row: 10, name: "听雨", recommend: "推荐", duty: "危战", skills: "", platform: "抖音", link: "", queued: 1, done: 0 }],
+      anchorRows: [{ row: 10, name: "竹风", recommend: "推荐", duty: "危战", skills: "", platform: "抖音", link: "", queued: 1, waiting: 0, done: 0, callable: true, callReason: "" }],
       rows: [
-        { row: 10, seq: 1, nickname: "乙", gameName: "乙的游戏", anchor: "听雨", goal: "险恶(N4)", note: "", status: "", fp: "fp10" },
+        { row: 10, seq: 1, nickname: "乙", gameName: "乙的游戏", anchor: "竹风", goal: "险恶(N4)", note: "", status: "", fp: "fp10" },
       ],
     },
   ],

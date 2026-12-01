@@ -16,7 +16,7 @@ const { signIdentity, signWindow } = await shared("model/identity.js")
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "abyss-live-"))
 const TOKEN = "live-token"
 const SIGN_KEY = "live-sign-key"
-const OWNER = { qq: "1000000001", nick: "缄月" }
+const OWNER = { qq: "1000000001", nick: "砚秋" }
 
 const admins = path.join(tmp, "admins.json")
 fs.writeFileSync(admins, JSON.stringify({ owner: [OWNER.qq], admins: [OWNER.qq] }), "utf8")

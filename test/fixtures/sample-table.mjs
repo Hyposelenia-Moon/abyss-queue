@@ -42,10 +42,10 @@ export const samplePath = path.join(PLUGIN_ROOT, "test", ".test-tmp", "sample-ta
  * 「主播别名」这条路的样本值：成员行里按**旧名（别名）**写，正名是主播区里的那一位。
  *
  * 为什么样本自己带这对值：别名认不认得出来取决于配置（`anchor_aliases`），
- * 而把真实表里的「璃月第一深情 → 摸头妹」写死在断言里，只有拿到那份表才成立。
+ * 而把真实表里的「长风 → 雪见」写死在断言里，只有拿到那份表才成立。
  * 换成合成样本后，套件用这份契约同时写配置与断言 —— 谁都不用再记真实表里的名字。
  */
-export const SAMPLE_ALIAS = { value: "样本旧名甲", canonical: "摸头妹" }
+export const SAMPLE_ALIAS = { value: "样本旧名甲", canonical: "雪见" }
 
 /**
  * 「别的榜有行、这一张榜没有」的样本值
@@ -60,66 +60,66 @@ export const SAMPLE_ONLY_IN = { nickname: "样本子", sheet: "幻想真境剧�
  *
  * 覆盖的状态（这是套件真正要跑到的路径）：
  *   - `排队中`：还等着主播（月催办、上一位完成 @ 下一位都靠它）
- *   - 主播名（`阿修Axiu` / `阿修Axiu,听雨`）：主播打完了
+ *   - 主播名（`云舟` / `云舟,竹风`）：主播打完了
  *   - 旧名（别名，`SAMPLE_ALIAS.value`）：编辑器要归到正名、下拉里不该冒出旧名
  *   - `本人已完成`：自己点过完成（渲染时按该行群昵称显示）
  *   - 空行：没有人，用来测"新报名写首个空行"
  *   - 深境螺旋整榜「等待开启」：菜单要显示整榜状态而不是人数
  *
- * 注：锚点里的主播名（`阿修Axiu`/`摸头妹`…）来自**模板的主播区**，
+ * 注：锚点里的主播名（`云舟`/`雪见`…）来自**模板的主播区**，
  * 那是表结构的一部分（不是成员数据）；有几条断言就拿它钉"下拉以主播列表为准"，
  * 所以样本沿用同一批名字，匿名的是成员行（昵称/游戏名/备注）与固定假号 QQ。
  */
 const SPEC = {
   幻想真境剧诗: [
-    { nickname: "样本甲", gameName: "样本游戏甲", anchor: "阿修Axiu", goal: "困难模式满星章", status: "本人已完成", note: "样本备注" },
-    { nickname: "样本乙", gameName: "样本游戏乙", anchor: "阿修Axiu", goal: "卓越模式满星章", status: "阿修Axiu" },
-    { nickname: "样本丙", gameName: "样本游戏丙", anchor: "听雨", goal: "月谕模式满星章", status: "排队中" },
-    { nickname: "样本丁", gameName: "样本游戏丁", anchor: "阿修Axiu", goal: "困难模式满原石", status: "排队中" },
-    { nickname: "样本戊", gameName: "样本游戏戊", anchor: "赐次", goal: "卓越模式满原石", status: "排队中" },
+    { nickname: "样本甲", gameName: "样本游戏甲", anchor: "云舟", goal: "困难模式满星章", status: "本人已完成", note: "样本备注" },
+    { nickname: "样本乙", gameName: "样本游戏乙", anchor: "云舟", goal: "卓越模式满星章", status: "云舟" },
+    { nickname: "样本丙", gameName: "样本游戏丙", anchor: "竹风", goal: "月谕模式满星章", status: "排队中" },
+    { nickname: "玩家丁", gameName: "样本游戏丁", anchor: "云舟", goal: "困难模式满原石", status: "排队中" },
+    { nickname: "样本戊", gameName: "样本游戏戊", anchor: "花菱", goal: "卓越模式满原石", status: "排队中" },
     { nickname: "样本己", gameName: "样本游戏己", anchor: "公共队列", goal: "月谕模式满原石", status: "排队中" },
-    { nickname: "样本庚", gameName: "样本游戏庚", anchor: "阿修Axiu", goal: "困难模式满星章", status: "阿修Axiu" },
-    { nickname: "样本辛", gameName: "样本游戏辛", anchor: "听雨", goal: "卓越模式满星章", status: "排队中" },
+    { nickname: "样本庚", gameName: "样本游戏庚", anchor: "云舟", goal: "困难模式满星章", status: "云舟" },
+    { nickname: "样本辛", gameName: "样本游戏辛", anchor: "竹风", goal: "卓越模式满星章", status: "排队中" },
     { nickname: "样本壬", gameName: "样本游戏壬", anchor: "公共队列", goal: "月谕模式满星章", status: "排队中" },
-    { nickname: "样本癸", gameName: "样本游戏癸", anchor: "赐次", goal: "困难模式满原石", status: "排队中" },
+    { nickname: "样本癸", gameName: "样本游戏癸", anchor: "花菱", goal: "困难模式满原石", status: "排队中" },
     /** 只在这一张榜报名的人（见 SAMPLE_ONLY_IN）：编辑器靠他试"本榜还没有我的行 → 新报名" */
-    { nickname: SAMPLE_ONLY_IN.nickname, gameName: "样本游戏子", anchor: "阿修Axiu", goal: "困难模式满星章", status: "排队中" },
+    { nickname: SAMPLE_ONLY_IN.nickname, gameName: "样本游戏子", anchor: "云舟", goal: "困难模式满星章", status: "排队中" },
   ],
   幽境危战: [
     /** 多选主播：别名/多值那条路的输入（值都取自模板主播区，改模板时会当场报错） */
-    { nickname: "样本甲", gameName: "样本游戏甲", anchor: "阿修Axiu,听雨", goal: "无畏(N5)", status: "排队中", note: "样本备注" },
-    { nickname: "样本乙", gameName: "样本游戏乙", anchor: "阿修Axiu", goal: "险恶(N4)", status: "本人已完成" },
+    { nickname: "样本甲", gameName: "样本游戏甲", anchor: "云舟,竹风", goal: "无畏(N5)", status: "排队中", note: "样本备注" },
+    { nickname: "样本乙", gameName: "样本游戏乙", anchor: "云舟", goal: "险恶(N4)", status: "本人已完成" },
     /** 「公共队列」是独占值：与别人并选必须被拒 */
     { nickname: "样本丙", gameName: "样本游戏丙", anchor: "公共队列", goal: "无畏(N5)", status: "排队中" },
-    { nickname: "样本丁", gameName: "样本游戏丁", anchor: "纸笑", goal: "无畏(N5)", status: "排队中" },
-    { nickname: "样本戊", gameName: "样本游戏戊", anchor: "纸笑", goal: "绝境(N6)", status: "排队中" },
-    { nickname: "样本己", gameName: "样本游戏己", anchor: "漠天秋", goal: "无畏(N5)", status: "排队中" },
-    { nickname: "样本庚", gameName: "样本游戏庚", anchor: "摸头妹", goal: "无畏(N5)", status: "排队中" },
-    { nickname: "样本辛", gameName: "样本游戏辛", anchor: "阿修Axiu", goal: "绝境(N6)180s", status: "阿修Axiu,摸头妹" },
-    { nickname: "样本壬", gameName: "样本游戏壬", anchor: "听雨", goal: "险恶(N4)", status: "排队中" },
-    { nickname: "样本癸", gameName: "样本游戏癸", anchor: "七笙", goal: "无畏(N5)", status: "排队中" },
-    { nickname: "样本亥", gameName: "样本游戏亥", anchor: "阿修Axiu", goal: "绝境(N6)", status: "排队中" },
-    { nickname: "样本丑", gameName: "样本游戏丑", anchor: "听雨", goal: "无畏(N5)", status: "排队中" },
-    { nickname: "样本寅", gameName: "样本游戏寅", anchor: "纸笑", goal: "无畏(N5)", status: "排队中" },
-    { nickname: "样本卯", gameName: "样本游戏卯", anchor: "漠天秋", goal: "险恶(N4)", status: "排队中" },
-    { nickname: "样本辰", gameName: "样本游戏辰", anchor: "阿修Axiu", goal: "无畏(N5)", status: "排队中" },
-    { nickname: "样本酉", gameName: "样本游戏酉", anchor: "七笙", goal: "绝境(N6)", status: "排队中" },
+    { nickname: "玩家丁", gameName: "样本游戏丁", anchor: "青简", goal: "无畏(N5)", status: "排队中" },
+    { nickname: "样本戊", gameName: "样本游戏戊", anchor: "青简", goal: "绝境(N6)", status: "排队中" },
+    { nickname: "样本己", gameName: "样本游戏己", anchor: "澄川", goal: "无畏(N5)", status: "排队中" },
+    { nickname: "样本庚", gameName: "样本游戏庚", anchor: "雪见", goal: "无畏(N5)", status: "排队中" },
+    { nickname: "样本辛", gameName: "样本游戏辛", anchor: "云舟", goal: "绝境(N6)180s", status: "云舟,雪见" },
+    { nickname: "样本壬", gameName: "样本游戏壬", anchor: "竹风", goal: "险恶(N4)", status: "排队中" },
+    { nickname: "样本癸", gameName: "样本游戏癸", anchor: "九歌", goal: "无畏(N5)", status: "排队中" },
+    { nickname: "样本亥", gameName: "样本游戏亥", anchor: "云舟", goal: "绝境(N6)", status: "排队中" },
+    { nickname: "样本丑", gameName: "样本游戏丑", anchor: "竹风", goal: "无畏(N5)", status: "排队中" },
+    { nickname: "样本寅", gameName: "样本游戏寅", anchor: "青简", goal: "无畏(N5)", status: "排队中" },
+    { nickname: "样本卯", gameName: "样本游戏卯", anchor: "澄川", goal: "险恶(N4)", status: "排队中" },
+    { nickname: "样本辰", gameName: "样本游戏辰", anchor: "云舟", goal: "无畏(N5)", status: "排队中" },
+    { nickname: "样本酉", gameName: "样本游戏酉", anchor: "九歌", goal: "绝境(N6)", status: "排队中" },
     /** 旧名（别名）那一行：编辑器要能把它归到正名，且下拉里不该冒出别名本身 */
     { nickname: "样本未", gameName: "样本游戏未", anchor: SAMPLE_ALIAS.value, goal: "无畏(N5)", status: "排队中", note: "样本备注" },
   ],
   /** 整榜「等待开启」：菜单显示整榜状态而非排队人数（workbook.test.mjs 用真实表时同样成立） */
   深境螺旋: [
-    { nickname: "样本甲", gameName: "样本游戏甲", anchor: "阿修Axiu", goal: "第12层满星", status: "等待开启", note: "样本备注" },
-    { nickname: "样本乙", gameName: "样本游戏乙", anchor: "阿修Axiu", goal: "第12层满星", status: "等待开启" },
-    { nickname: "样本丙", gameName: "样本游戏丙", anchor: "摸头妹", goal: "第11层满星", status: "等待开启" },
-    { nickname: "样本丁", gameName: "样本游戏丁", anchor: "听雨", goal: "第12层满星", status: "等待开启" },
-    { nickname: "样本戊", gameName: "样本游戏戊", anchor: "阿修Axiu", goal: "第11层满星", status: "等待开启" },
-    { nickname: "样本己", gameName: "样本游戏己", anchor: "听雨", goal: "第12层满星", status: "等待开启" },
+    { nickname: "样本甲", gameName: "样本游戏甲", anchor: "云舟", goal: "第12层满星", status: "等待开启", note: "样本备注" },
+    { nickname: "样本乙", gameName: "样本游戏乙", anchor: "云舟", goal: "第12层满星", status: "等待开启" },
+    { nickname: "样本丙", gameName: "样本游戏丙", anchor: "雪见", goal: "第11层满星", status: "等待开启" },
+    { nickname: "玩家丁", gameName: "样本游戏丁", anchor: "竹风", goal: "第12层满星", status: "等待开启" },
+    { nickname: "样本戊", gameName: "样本游戏戊", anchor: "云舟", goal: "第11层满星", status: "等待开启" },
+    { nickname: "样本己", gameName: "样本游戏己", anchor: "竹风", goal: "第12层满星", status: "等待开启" },
     /**
      * 只在这一张榜报名的人：编辑器端到端要拿他试"本榜还没有我的行 → 新报名"，
      * 所以样本里必须存在「别的榜有行、这一张榜没有」的昵称（真实表里同样有这样的人）。
      */
-    { nickname: "样本午", gameName: "样本游戏午", anchor: "阿修Axiu", goal: "第12层满星", status: "等待开启" },
+    { nickname: "样本午", gameName: "样本游戏午", anchor: "云舟", goal: "第12层满星", status: "等待开启" },
   ],
 }
 
@@ -196,7 +196,7 @@ function fillSheet(xml, sheet, model, rows, anchorNames, sheetIndex) {
   })
 
   /**
-   * 主播区补一条示例直播入口：真实表里 G/H 是「平台 / 链接」，空模板里只有纸笑那条会议号。
+   * 主播区补一条示例直播入口：真实表里 G/H 是「平台 / 链接」，空模板里只有青简那条会议号。
    * 合成样本若全空，「详情页把入口跨榜汇总」在干净克隆上就没有可测的数据（CI 会红）。
    * 已经有入口的主播不覆盖（保留模板里那条会议号，两种入口形态都测得到）。
    */

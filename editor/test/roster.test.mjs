@@ -23,7 +23,7 @@ fs.writeFileSync(cfg, "default_sheet: 幽境危战\n", "utf8")
 const PORT = await freePort()
 const TOKEN = "roster-token"
 const SIGN_KEY = "roster-sign-key"
-const OWNER = { qq: "1000000001", nick: "缄月" }
+const OWNER = { qq: "1000000001", nick: "砚秋" }
 const BOT = { qq: "0", nick: "群成员名单" }
 const admins = path.join(tmp, "admins.json")
 fs.writeFileSync(admins, JSON.stringify({ owner: [OWNER.qq], admins: [OWNER.qq] }), "utf8")
@@ -285,7 +285,7 @@ try {
         { qq: "20001", nick: "候选甲" },
         { qq: "20002", nick: "重名乙" },
         { qq: "20003", nick: "重名乙" },
-        { qq: "20004", nick: "随\n伦" },
+        { qq: "20004", nick: "小\n满" },
       ],
     }),
     "utf8",
@@ -343,7 +343,7 @@ try {
     bindC.res.json?.ok === true && !bindsOf()?.[SHEET]?.["20004"],
     JSON.stringify(bindsOf()?.[SHEET] ?? {}),
   )
-  const bindD = await saveNick("随\u0005伦")
+  const bindD = await saveNick("小\u0005满")
   check(
     "不可见字符两边写法不同（表里 \\u0005、名单里换行）也能对上 ⇒ 绑上",
     String(bindsOf()?.[SHEET]?.["20004"]?.row) === String(bindD.row),
@@ -351,7 +351,7 @@ try {
   )
   const storedD = (await rowsOf()).find(r => Number(r.row) === Number(bindD.row))
   // 表里落的是**干净值**：`applySave` 入口清一次提交值，`loadRoster()` 出口再清一次名单昵称
-  check("表里落成干净值（不带不可见字符）", String(storedD?.nickname) === "随伦", JSON.stringify(storedD?.nickname))
+  check("表里落成干净值（不带不可见字符）", String(storedD?.nickname) === "小满", JSON.stringify(storedD?.nickname))
   const missingD = (await req("/api/ownership", { who: OWNER })).json?.missing?.rows ?? []
   check(
     "清干净的人不再被列进「退群候选行」",

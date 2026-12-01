@@ -21,14 +21,14 @@ await (async () => {
   const read = () => readAnchorNames()
 
   /* ① v2：一个 QQ 下挂多个别名；值也可以只写一个字符串 */
-  write({ version: 2, anchors: { 10001: ["阿修Axiu", "阿修", "阿修修"], 10002: "漠天秋" } })
+  write({ version: 2, anchors: { 10001: ["云舟", "小云", "小云修"], 10002: "澄川" } })
   await check("一个 QQ 对应一个主播的多个别名（值也可以是单个字符串）", () => {
     const map = read()
-    assert.equal(map["阿修Axiu"], "10001")
-    assert.equal(map["阿修"], "10001")
-    assert.equal(map["阿修修"], "10001")
-    assert.equal(map["漠天秋"], "10002")
-    assert.equal(groupNameOfAnchor("阿修", map), "10001")
+    assert.equal(map["云舟"], "10001")
+    assert.equal(map["小云"], "10001")
+    assert.equal(map["小云修"], "10001")
+    assert.equal(map["澄川"], "10002")
+    assert.equal(groupNameOfAnchor("小云", map), "10001")
     assert.equal(groupNameOfAnchor("没登记的名字", map), "没登记的名字")
   })
 
@@ -82,20 +82,20 @@ await (async () => {
     assert.deepEqual(read(), {})
   })
 
-/* ⑩ 命令解析：`#主播 阿修` / `#关注 阿修` 也能认出来 */
-  write({ version: 2, anchors: { "1194310418": ["阿修Axiu", "阿修"], "1961848018": ["漠天秋", "漠佬"] } })
-  const models = [{ anchors: [{ name: "阿修Axiu" }, { name: "漠天秋" }] }]
+/* ⑩ 命令解析：`#主播 小云` / `#关注 小云` 也能认出来 */
+  write({ version: 2, anchors: { "100000001": ["云舟", "小云"], "100000002": ["澄川", "漠佬"] } })
+  const models = [{ anchors: [{ name: "云舟" }, { name: "澄川" }] }]
   await check("命令解析：表内名精确命中，不再走别名查表", () => {
-    assert.equal(resolveAnchorName(models, "阿修Axiu"), "阿修Axiu")
-    assert.equal(resolveAnchorName(models, " 漠天秋 "), "漠天秋")
+    assert.equal(resolveAnchorName(models, "云舟"), "云舟")
+    assert.equal(resolveAnchorName(models, " 澄川 "), "澄川")
   })
   await check("命令解析：别名文件里的别名能反查成表内名", () => {
-    assert.equal(resolveAnchorName(models, "阿修"), "阿修Axiu")
-    assert.equal(resolveAnchorName(models, "漠佬"), "漠天秋")
+    assert.equal(resolveAnchorName(models, "小云"), "云舟")
+    assert.equal(resolveAnchorName(models, "漠佬"), "澄川")
   })
   await check("命令解析：配置里的 anchor_aliases 优先于别名文件", () => {
-    const aliases = compileAliases({ 漠天秋: ["阿修"] })
-    assert.equal(resolveAnchorName(models, "阿修", aliases), "漠天秋")
+    const aliases = compileAliases({ 澄川: ["小云"] })
+    assert.equal(resolveAnchorName(models, "小云", aliases), "澄川")
   })
   await check("命令解析：都对不上时原样返回，让调用方报「没找到」", () => {
     assert.equal(resolveAnchorName(models, "路人甲"), "路人甲")
@@ -103,12 +103,12 @@ await (async () => {
 
   /* ⑪ 反查：从 QQ / 群昵称拿回表内名（排队区呼叫时用来认「谁在呼叫」） */
   const { anchorNamesOf } = await import("../model/anchor-names.js")
-  write({ version: 2, anchors: { "1194310418": ["阿修Axiu", "阿修"], "群友甲": ["漠天秋"] } })
+  write({ version: 2, anchors: { "100000001": ["云舟", "小云"], "群友甲": ["澄川"] } })
   await check("反查：QQ 能拿回他挂的全部表内名", () => {
-    assert.deepEqual(anchorNamesOf("1194310418", read()), ["阿修Axiu", "阿修"])
+    assert.deepEqual(anchorNamesOf("100000001", read()), ["云舟", "小云"])
   })
   await check("反查：也能按群昵称查；查不到给空数组", () => {
-    assert.deepEqual(anchorNamesOf("群友甲", read()), ["漠天秋"])
+    assert.deepEqual(anchorNamesOf("群友甲", read()), ["澄川"])
     assert.deepEqual(anchorNamesOf("没登记的人", read()), [])
     assert.deepEqual(anchorNamesOf("", read()), [])
   })

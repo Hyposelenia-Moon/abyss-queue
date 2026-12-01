@@ -17,11 +17,11 @@ await (async () => {
       row(10, "排队中", "险恶(N4)"),
       row(11, "本人已完成", "绝境(N6)"),
       row(12, "等待开启", "无畏(N5)"),
-      row(13, "阿修Axiu", "险恶(N4)"),
+      row(13, "云舟", "险恶(N4)"),
     ]
-    if (groupRankOf("排队中") !== 2 || groupRankOf("等待开启") !== 1 || groupRankOf("阿修Axiu") !== 0)
+    if (groupRankOf("排队中") !== 2 || groupRankOf("等待开启") !== 1 || groupRankOf("云舟") !== 0)
       throw new Error("分组秩不对")
-    const got = orderOf("幽境危战", rows, { anchors: ["阿修Axiu"] })
+    const got = orderOf("幽境危战", rows, { anchors: ["云舟"] })
     if (JSON.stringify(got) !== JSON.stringify([13, 11, 12, 10]))
       throw new Error(`分组顺序不对：${JSON.stringify(got)}`)
   })
@@ -75,16 +75,16 @@ await (async () => {
     if (attackGroupRank("7.2排队中 7.3等待开启") !== 3) throw new Error("部分排队中应归排队中")
     if (attackGroupRank("7.2排队中") !== 3 || attackGroupRank("7.3等待开启") !== 2)
       throw new Error("排队中/等待开启分组不对")
-    if (attackGroupRank("7.2阿修Axiu 7.3等待开启") !== 2)
+    if (attackGroupRank("7.2云舟 7.3等待开启") !== 2)
       throw new Error("部分完成 + 等待开启应归等待开启")
-    if (attackGroupRank("7.2阿修Axiu 7.3排队中") !== 3)
+    if (attackGroupRank("7.2云舟 7.3排队中") !== 3)
       throw new Error("部分完成 + 排队中应归排队中")
     const rows = [
       row(10, "7.2排队中 7.3等待开启", "焰羽追绞｜满原石"),
       row(11, "7.3等待开启", "焰羽追绞｜满原石"),
       row(12, "7.2排队中", "焰羽追绞｜满原石"),
-      row(13, "7.0阿修Axiu", "焰羽追绞｜满原石"),
-      row(14, "7.2阿修Axiu 7.3等待开启", "焰羽追绞｜满原石"),
+      row(13, "7.0云舟", "焰羽追绞｜满原石"),
+      row(14, "7.2云舟 7.3等待开启", "焰羽追绞｜满原石"),
     ]
     const got = orderOf("绝境攻炼", rows)
     if (JSON.stringify(got) !== JSON.stringify([13, 11, 14, 10, 12]))
@@ -198,6 +198,26 @@ await (async () => {
     assert.ok(post, `没有发出 api/anchor-call（实际发了 ${JSON.stringify(h.posts().map(p => p.url))}）`)
     assert.equal(post.body.sheet, data.sheets[0].name)
     assert.equal(post.body.row, row)
+  })
+  await check("排队区没人时，主播卡的呼叫按钮置灰不可点", async () => {
+    const data = makeData()
+    data.sheets[0].anchorRows[0].queued = 0
+    data.sheets[0].anchorRows[0].waiting = 0
+    data.sheets[0].anchorRows[0].callable = false
+    data.sheets[0].anchorRows[0].callReason = "当前没人排这位主播，不能呼叫"
+    const h = bootPage({ timers: makeFakeTimers(), dataFor: () => data })
+    await h.ready()
+    const btn = h.el("acards").querySelector("[data-acall]")
+    assert.equal(btn.disabled, true, "没人排队时呼叫按钮不该可点")
+    const reason = btn.getAttribute?.("title") ?? btn.title ?? ""
+    assert.ok(/没人排/.test(reason), `按钮说明没写清原因：${reason}`)
+
+    data.sheets[0].anchorRows[0].queued = 2
+    data.sheets[0].anchorRows[0].callable = true
+    data.sheets[0].anchorRows[0].callReason = ""
+    const h2 = bootPage({ timers: makeFakeTimers(), dataFor: () => data })
+    await h2.ready()
+    assert.equal(h2.el("acards").querySelector("[data-acall]").disabled, false, "有人在排队时呼叫按钮不该置灰")
   })
   await check("呼叫失败只提示，不把页面搞崩", async () => {
     const data = makeData()

@@ -140,7 +140,7 @@ await check("新增行：请求里不带 base 指纹；保存成功后整份重�
   h.type(fresh, "nickname", "新来的")
   h.type(fresh, "gameName", "新来的游戏")
   /** 主播与目标也是必填：不补这两样的话页面按设计一个请求都不发 */
-  h.pick(fresh, "anchor", "阿修Axiu")
+  h.pick(fresh, "anchor", "云舟")
   h.pick(fresh, "goal", "困难模式满星章")
   h.type(fresh, "note", "新增行的备注")
   h.advance(DELAY + 200)
@@ -157,7 +157,7 @@ await check("新增行：请求里不带 base 指纹；保存成功后整份重�
     seq: 2,
     nickname: "新来的",
     gameName: "新来的游戏",
-    anchor: "阿修Axiu",
+    anchor: "云舟",
     goal: "困难模式满星章",
     note: "新增行的备注",
     status: "排队中",

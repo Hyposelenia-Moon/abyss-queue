@@ -215,7 +215,7 @@ await (async () => {
   const { decodeIdentity, editorUrl, IDENTITY_TTL, signIdentity, verifyIdentity } = await shared("model/identity.js")
   const { createChecker } = await shared("test/_helper.mjs")
   const TOKEN = "tok-abc-123"
-  const WHO = { qq: "1000000001", nick: "阿修Axiu" }
+  const WHO = { qq: "1000000001", nick: "云舟" }
   const sign = (who = WHO, token = TOKEN) => signIdentity(who, token)
   check("签发后能验回来", () => {
     const { u, s } = sign()
@@ -233,11 +233,11 @@ await (async () => {
   check("篡改身份（改成别人的昵称）验不过", () => {
     const { u, s } = sign()
     const raw = JSON.parse(Buffer.from(u, "base64url").toString("utf8"))
-    raw.n = "摸头妹"
+    raw.n = "雪见"
     const forged = Buffer.from(JSON.stringify(raw)).toString("base64url")
     assert.equal(verifyIdentity(forged, s, TOKEN), null)
     /** 解码本身不校验签名，所以仍能读出内容——正因如此，权限判断必须用 verifyIdentity */
-    assert.equal(decodeIdentity(forged).nick, "摸头妹")
+    assert.equal(decodeIdentity(forged).nick, "雪见")
   })
   check("篡改身份（换成别人的 QQ）验不过", () => {
     const { u, s } = sign()
@@ -281,7 +281,7 @@ await (async () => {
     assert.ok(verifyIdentity(real.u, real.s, SIGN_KEY), "用签名密钥签的应当验得过")
     assert.equal(verifyIdentity(real.u, real.s, TOKEN), null, "拿口令验不该过")
     /** 拿到链接（含口令）的人自己用口令签一个"主人"身份：编辑器用 SIGN_KEY 验，必须不认 */
-    const forged = signIdentity({ qq: "1000000001", nick: "缄月" }, TOKEN)
+    const forged = signIdentity({ qq: "1000000001", nick: "砚秋" }, TOKEN)
     assert.equal(verifyIdentity(forged.u, forged.s, SIGN_KEY), null, "用口令伪造的身份必须被拒")
   })
   check("拼链接时用签名密钥签、口令仍进链接", () => {

@@ -17,7 +17,7 @@ const { fillEntry } = await import("../components/fill-entry.js")
 const { decodeIdentity, verifyIdentity, verifyWindow } = await import("../model/identity.js")
 
 const KEY = config.editor.sign_key
-const MEMBER = { qq: "10001", nick: "小伙01" }
+const MEMBER = { qq: "10001", nick: "小友01" }
 /** 桩 Bot：一个群、一个成员（名单推送要有内容才发得出去） */
 globalThis.Bot = {
   pickGroup: () => ({ getMemberMap: () => new Map([[MEMBER.qq, { user_id: MEMBER.qq, card: MEMBER.nick, nickname: "" }]]) }),

@@ -16,7 +16,7 @@ await (async () => {
   config.liveAlertsPath = path.join(ENV.dir, "live-alerts.json")
   config.anchorLivePath = path.join(ENV.dir, "anchor-live.json")
   /** 表里写旧名、用户订阅/查询写正名时也要认成同一位（复审 P2-1） */
-  config.anchor_aliases = { 阿修Axiu: ["阿修", "旧阿修"] }
+  config.anchor_aliases = { 云舟: ["小云", "旧小云"] }
   const { parseEntry, collectBiliRefs } = await import("../components/live-entry.js")
   const { splitItems } = await import("../components/text.js")
   const { LiveStatus } = await import("../model/live-status.js")
@@ -41,17 +41,17 @@ await (async () => {
   /** 一条榜模型：一位主播 + 若干排队行 */
   const sheet = (rows = []) => ({
     name: "幻想真境剧诗",
-    anchors: [{ name: "阿修Axiu", recommend: "强烈推荐", skills: "测试", duty: "", entry: ["B站https://live.bilibili.com/1960"] }],
+    anchors: [{ name: "云舟", recommend: "强烈推荐", skills: "测试", duty: "", entry: ["B站https://live.bilibili.com/1960"] }],
     rows,
   })
   console.log("【1】入口解析")
   {
     check("B站直播间：取房间号，原文不动", () => {
-      const e = parseEntry("B站https://live.bilibili.com/1960956034")
+      const e = parseEntry("B站https://live.bilibili.com/196000001")
       assert.equal(e.platform, "B站")
       assert.equal(e.kind, "bili-live")
-      assert.equal(e.roomId, "1960956034")
-      assert.equal(e.text, "B站https://live.bilibili.com/1960956034")
+      assert.equal(e.roomId, "196000001")
+      assert.equal(e.text, "B站https://live.bilibili.com/196000001")
     })
     check("B站个人空间：取 UID", () => {
       const e = parseEntry("https://space.bilibili.com/12345/dynamic")
@@ -156,19 +156,19 @@ await (async () => {
       assert.ok(!raw.uids["123"])
     })
     check("旧版按主播的订阅不会被当成任何榜", () => {
-      fs.writeFileSync(config.liveAlertsPath, JSON.stringify({ version: 2, uids: { "456": { at: 1, anchors: ["阿修Axiu"] } } }))
+      fs.writeFileSync(config.liveAlertsPath, JSON.stringify({ version: 2, uids: { "456": { at: 1, anchors: ["云舟"] } } }))
       assert.deepEqual(liveAlertOf("456").sheets, [])
       assert.equal(isLiveAlertOn("456", "幻想真境剧诗"), false)
     })
   }
   console.log("\n【4】展示：只显示直播中/未开播")
   {
-    const model = sheet([{ row: 10, nickname: "甲", anchor: "阿修Axiu", status: "排队中" }])
+    const model = sheet([{ row: 10, nickname: "甲", anchor: "云舟", status: "排队中" }])
     const lookup = () => ({ state: "live", label: "直播中", roomId: "1960", link: "https://live.bilibili.com/1960" })
     check("合并列表：入口带状态", () => {
       const view = anchorsAllView([model], { liveLookup: lookup })
       assert.equal(view.anchors[0].entryViews[0].live.label, "直播中")
-      assert.equal(view.anchors[0].entryViews[0].live.anchorName, "阿修Axiu")
+      assert.equal(view.anchors[0].entryViews[0].live.anchorName, "云舟")
       assert.equal(view.anchors[0].entry[0], "B站https://live.bilibili.com/1960")
     })
     check("文本列表：有状态时不显示长链接，只显示开播状态", () => {
@@ -177,15 +177,15 @@ await (async () => {
       assert.ok(!hasUrl(text, "https://live.bilibili.com/1960"), text)
     })
     check("单主播详情：开播状态只出现一次，详情保留链接", () => {
-      const view = anchorDetailView([model], "阿修Axiu", { liveLookup: lookup })
+      const view = anchorDetailView([model], "云舟", { liveLookup: lookup })
       const text = renderAnchorDetail(view)
       assert.ok(!text.includes("直播状态："), text)
       assert.ok(text.includes("开播状态：\n直播中 · https://live.bilibili.com/1960"), text)
       assert.ok(hasUrl(text, "https://live.bilibili.com/1960"), text)
     })
     check("菜单里的直播链接行带主播名", () => {
-      const lines = liveLinesForMenu([model], [{ sheet: model.name, anchor: "阿修Axiu" }], { lookup })
-      assert.equal(lines, "你的主播「阿修Axiu」正在直播：https://live.bilibili.com/1960")
+      const lines = liveLinesForMenu([model], [{ sheet: model.name, anchor: "云舟" }], { lookup })
+      assert.equal(lines, "你的主播「云舟」正在直播：https://live.bilibili.com/1960")
     })
     check("菜单里多选主播：每位开播各给一条链接", () => {
       const multi = {
@@ -233,24 +233,24 @@ await (async () => {
       const a = {
         name: "幻想真境剧诗",
         anchors: [
-          { name: "阿修Axiu", entry: ["B站https://live.bilibili.com/1"] },
-          { name: "赐次", entry: ["B站https://live.bilibili.com/2"] },
+          { name: "云舟", entry: ["B站https://live.bilibili.com/1"] },
+          { name: "花菱", entry: ["B站https://live.bilibili.com/2"] },
         ],
       }
       const b = {
         name: "幽境危战",
         anchors: [
-          { name: "阿修Axiu", entry: ["B站https://live.bilibili.com/1"] },
-          { name: "漠天秋", entry: ["B站https://live.bilibili.com/3"] },
+          { name: "云舟", entry: ["B站https://live.bilibili.com/1"] },
+          { name: "澄川", entry: ["B站https://live.bilibili.com/3"] },
         ],
       }
       const lines = liveStatusLines([a, b], entry => ({ label: entry.roomId === "3" ? "直播中" : "未开播" }))
-      assert.deepEqual(lines, ["阿修Axiu：未开播", "赐次：未开播", "漠天秋：直播中"])
+      assert.deepEqual(lines, ["云舟：未开播", "花菱：未开播", "澄川：直播中"])
     })
     check("只显示 B 站：同一入口写着 B站/抖音 也不会把抖音带出来", () => {
       const m = {
         name: "幽境危战",
-        anchors: [{ name: "漠天秋", entry: ["B站/抖音（付费）https://live.bilibili.com/1960"] }],
+        anchors: [{ name: "澄川", entry: ["B站/抖音（付费）https://live.bilibili.com/1960"] }],
         rows: [],
       }
       const view = anchorsAllView([m], { liveLookup: () => null })
@@ -263,24 +263,24 @@ await (async () => {
     check("只显示 B 站：文本兜底与详情也不会漏出抖音", () => {
       const onlyOther = {
         name: "幽境危战",
-        anchors: [{ name: "漠天秋", entry: ["抖音（付费）https://live.douyin.com/123"] }],
+        anchors: [{ name: "澄川", entry: ["抖音（付费）https://live.douyin.com/123"] }],
         rows: [],
       }
       const all = renderAnchorsAll(anchorsAllView([onlyOther]))
       assert.ok(!all.includes("抖音"), all)
-      const detail = renderAnchorDetail(anchorDetailView([onlyOther], "漠天秋"))
+      const detail = renderAnchorDetail(anchorDetailView([onlyOther], "澄川"))
       assert.ok(!detail.includes("抖音"), detail)
       assert.ok(detail.includes("表里还没填 B 站"), detail)
     })
-    check("多选主播（阿修Axiu,赐次,听雨）的排队行只带 B 站入口", () => {
+    check("多选主播（云舟,花菱,竹风）的排队行只带 B 站入口", () => {
       const multi = {
         name: "幻想真境剧诗",
         anchors: [
-          { name: "阿修Axiu", entry: ["B站https://live.bilibili.com/1"] },
-          { name: "赐次", entry: ["B站https://live.bilibili.com/2"] },
-          { name: "听雨", entry: ["抖音"] },
+          { name: "云舟", entry: ["B站https://live.bilibili.com/1"] },
+          { name: "花菱", entry: ["B站https://live.bilibili.com/2"] },
+          { name: "竹风", entry: ["抖音"] },
         ],
-        rows: [{ row: 10, nickname: "甲", anchor: "阿修Axiu,赐次,听雨", status: "排队中" }],
+        rows: [{ row: 10, nickname: "甲", anchor: "云舟,花菱,竹风", status: "排队中" }],
       }
       const store = {
         get: (sheet, qq) => (qq === "20001" ? { row: 10, nickname: "甲" } : null),
@@ -309,14 +309,14 @@ await (async () => {
       name: "幻想真境剧诗",
       anchors: [
         {
-          name: "阿修Axiu",
+          name: "云舟",
           recommend: "强烈推荐",
           skills: "承接全类型账号，痛苦号专职",
           totalSkills: "爱越权的权狗",
           entry: [],
         },
         {
-          name: "御坂5432号",
+          name: "测试主播",
           recommend: "可选",
           skills: "正常练度、足数量的主c，月谕24r，卓越20r，不满花打折",
           totalSkills: "付费帮帮，按需排队",
@@ -325,21 +325,21 @@ await (async () => {
       ],
       rows: [],
     }
-    check("单榜：阿修显示剧诗的 C 列强项，而不是 I 列总说明", () => {
+    check("单榜：小云显示剧诗的 C 列强项，而不是 I 列总说明", () => {
       const view = anchorsAllView([drama])
-      assert.equal(view.anchors.find(a => a.name === "阿修Axiu").skills, "承接全类型账号，痛苦号专职")
+      assert.equal(view.anchors.find(a => a.name === "云舟").skills, "承接全类型账号，痛苦号专职")
     })
-    check("单榜：御坂也显示剧诗的 C 列强项", () => {
+    check("单榜：测试主播也显示剧诗的 C 列强项", () => {
       const view = anchorsAllView([drama])
       assert.equal(
-        view.anchors.find(a => a.name === "御坂5432号").skills,
+        view.anchors.find(a => a.name === "测试主播").skills,
         "正常练度、足数量的主c，月谕24r，卓越20r，不满花打折",
       )
     })
     check("单榜：C 列为空时才回退到 I 列总说明", () => {
       const onlyTotal = {
         name: "幻想真境剧诗",
-        anchors: [{ name: "阿修Axiu", recommend: "强烈推荐", skills: "", totalSkills: "爱越权的权狗", entry: [] }],
+        anchors: [{ name: "云舟", recommend: "强烈推荐", skills: "", totalSkills: "爱越权的权狗", entry: [] }],
         rows: [],
       }
       assert.equal(anchorsAllView([onlyTotal]).anchors[0].skills, "爱越权的权狗")
@@ -347,20 +347,20 @@ await (async () => {
     check("合并多榜：仍优先 I 列总说明", () => {
       const other = {
         name: "幽境危战",
-        anchors: [{ name: "阿修Axiu", recommend: "强烈推荐", skills: "路边丝与路边白", entry: [] }],
+        anchors: [{ name: "云舟", recommend: "强烈推荐", skills: "路边丝与路边白", entry: [] }],
         rows: [],
       }
       const view = anchorsAllView([drama, other])
-      assert.equal(view.anchors.find(a => a.name === "阿修Axiu").skills, "爱越权的权狗")
+      assert.equal(view.anchors.find(a => a.name === "云舟").skills, "爱越权的权狗")
     })
     check("合并多榜显式关闭总说明：回落到主榜 C 列", () => {
       const other = {
         name: "幽境危战",
-        anchors: [{ name: "阿修Axiu", recommend: "强烈推荐", skills: "路边丝与路边白", entry: [] }],
+        anchors: [{ name: "云舟", recommend: "强烈推荐", skills: "路边丝与路边白", entry: [] }],
         rows: [],
       }
       const view = anchorsAllView([drama, other], { useTotalSkills: false })
-      assert.equal(view.anchors.find(a => a.name === "阿修Axiu").skills, "路边丝与路边白")
+      assert.equal(view.anchors.find(a => a.name === "云舟").skills, "路边丝与路边白")
     })
   }
   console.log("\n【5】缓存身份与自检刷新")
@@ -459,8 +459,8 @@ await (async () => {
   const UID = "100"
   const modelOf = name => ({
     name,
-    anchors: [{ name: "阿修Axiu", recommend: "", skills: "", duty: "", entry: [`B站https://live.bilibili.com/${ROOM}`] }],
-    rows: [{ row: 10, nickname: "甲", anchor: "阿修Axiu", status: "排队中" }],
+    anchors: [{ name: "云舟", recommend: "", skills: "", duty: "", entry: [`B站https://live.bilibili.com/${ROOM}`] }],
+    rows: [{ row: 10, nickname: "甲", anchor: "云舟", status: "排队中" }],
   })
   const fakeLive = file => {
     const box = { live: 0, calls: 0 }

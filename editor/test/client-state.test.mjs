@@ -22,7 +22,7 @@ const edit = async (h, key, value, row = 10) => {
 }
 
 /** 把新增行的四个必填补齐 */
-const fillFresh = async (h, { nickname = "新人", gameName = "新人的游戏", anchor = "阿修Axiu", goal = "困难模式" } = {}) => {
+const fillFresh = async (h, { nickname = "新人", gameName = "新人的游戏", anchor = "云舟", goal = "困难模式" } = {}) => {
   const tr = h.newRow()
   h.type(tr, "nickname", nickname)
   h.type(tr, "gameName", gameName)
@@ -54,7 +54,7 @@ await check("新增行（本榜有默认完成情况）：填好的字段进得�
   const sent = saves[0].body.rows[0]
   must(sent.values.nickname === "新人", `昵称没进请求：${JSON.stringify(sent.values)}`)
   must(sent.values.gameName === "新人的游戏", `游戏名没进请求：${JSON.stringify(sent.values)}`)
-  must(sent.values.anchor === "阿修Axiu", `主播没进请求：${JSON.stringify(sent.values)}`)
+  must(sent.values.anchor === "云舟", `主播没进请求：${JSON.stringify(sent.values)}`)
   must(String(sent.values.goal).includes("困难模式"), `难度没进请求：${JSON.stringify(sent.values)}`)
   must(sent.values.status === "排队中", `本榜默认完成情况没带上：${JSON.stringify(sent.values)}`)
 })
@@ -219,14 +219,14 @@ await check("多选的选择器（主播）：连着选两位，落表逗号分�
   const tr = h.rowNo(10)
   h.openPicker(tr, "anchor")
   must(h.pickerOpen(), "浮层没打开")
-  h.pickOption(tr, "anchor", "听雨")
+  h.pickOption(tr, "anchor", "竹风")
   must(h.pickerOpen(), "多选选完就收起了（应当留着能继续选）")
   h.advance(1300)
   await settle(h)
   const saves = h.posts("api/save")
   must(saves.length === 1, `没保存：${saves.length}`)
   const v = saves[0].body.rows[0].values.anchor
-  must(v.includes("阿修Axiu") && v.includes("听雨"), `两位主播没都记上：${JSON.stringify(v)}`)
+  must(v.includes("云舟") && v.includes("竹风"), `两位主播没都记上：${JSON.stringify(v)}`)
   must(v.includes(","), `多选没落成逗号分隔：${JSON.stringify(v)}`)
 })
 
@@ -237,7 +237,7 @@ await check("「公共队列」是独占项：勾上就清掉其他主播，再�
   await h.ready()
   const tr = h.rowNo(10)
   h.openPicker(tr, "anchor")
-  h.pickOption(tr, "anchor", "听雨")
+  h.pickOption(tr, "anchor", "竹风")
   h.pickOption(tr, "anchor", "公共队列")
   const on = [...h.pickerOf().querySelectorAll("[data-opt]")]
     .filter(b => b.classList.contains("on")).map(b => b.dataset.opt)
@@ -248,11 +248,11 @@ await check("「公共队列」是独占项：勾上就清掉其他主播，再�
   must(last.body.rows[0].values.anchor === "公共队列",
     `勾公共队列没清掉其他主播：${JSON.stringify(last.body.rows[0].values.anchor)}`)
   /** 反过来：这时再勾别的主播，公共队列要自动取消，只剩那一位 */
-  h.pickOption(tr, "anchor", "听雨")
+  h.pickOption(tr, "anchor", "竹风")
   h.advance(1300)
   await settle(h)
   last = h.posts("api/save").at(-1)
-  must(last.body.rows[0].values.anchor === "听雨",
+  must(last.body.rows[0].values.anchor === "竹风",
     `勾别的主播后没取消公共队列：${JSON.stringify(last.body.rows[0].values.anchor)}`)
 })
 
@@ -262,16 +262,16 @@ await check("多选的选择器（完成情况）：点开连选两位主播，�
   const tr = h.rowNo(10)
   // 2026-11-24 起选完就收起：手机上一格点一下就够了，浮层不再挡着表格；
   h.openPicker(tr, "status")
-  h.pickOption(tr, "status", "阿修Axiu")
+  h.pickOption(tr, "status", "云舟")
   must(!h.pickerOpen(), "选完应当收起（手机上一格点一下）")
   h.openPicker(tr, "status")
-  h.pickOption(tr, "status", "听雨")
+  h.pickOption(tr, "status", "竹风")
   h.advance(1300)
   await settle(h)
   const saves = h.posts("api/save")
   must(saves.length === 1, `没保存：${saves.length}`)
   const v = String(saves[0].body.rows[0].values.status)
-  must(v.includes("阿修Axiu") && v.includes("听雨"), `两位主播没都记上：${JSON.stringify(v)}`)
+  must(v.includes("云舟") && v.includes("竹风"), `两位主播没都记上：${JSON.stringify(v)}`)
   must(v.includes(","), `多选没落成逗号分隔：${JSON.stringify(v)}`)
 })
 
@@ -283,7 +283,7 @@ await check("完成情况浮层：本人已完成 + 本榜主播，不再给「�
   must(!labels.includes("等待开启"), `不该出现「等待开启」：${JSON.stringify(labels)}`)
   must(!labels.includes("排队中"), `不该出现「排队中」：${JSON.stringify(labels)}`)
   must(labels[0] === "本人已完成", `第一项应是「本人已完成」：${JSON.stringify(labels)}`)
-  must(labels.includes("阿修Axiu") && labels.includes("听雨"), `本榜主播没进菜单：${JSON.stringify(labels)}`)
+  must(labels.includes("云舟") && labels.includes("竹风"), `本榜主播没进菜单：${JSON.stringify(labels)}`)
 })
 
 await check("排队中的行点完成人：把「排队中」换掉，落表只有人名", async () => {
@@ -294,13 +294,13 @@ await check("排队中的行点完成人：把「排队中」换掉，落表只�
   h.openPicker(tr, "status")
   must(h.textOf(h.pickerOf().querySelector(".pkcount")).trim() === "已选 0",
     `「排队中」被当成了已选的人：${h.textOf(h.pickerOf().querySelector(".pkcount"))}`)
-  h.pickOption(tr, "status", "阿修Axiu")
+  h.pickOption(tr, "status", "云舟")
   must(!h.pickerOpen(), "选完没收起浮层")
   h.advance(1300)
   await settle(h)
   const sent = h.posts("api/save").at(-1)
   must(sent, "没有发出保存请求")
-  must(sent.body.rows[0].values.status === "阿修Axiu",
+  must(sent.body.rows[0].values.status === "云舟",
     `落表值还带着状态词：${JSON.stringify(sent.body.rows[0].values)}`)
 })
 
@@ -315,10 +315,10 @@ const attackData = () => {
     dataStart: 8,
     dataEnd: 20,
     defaults: { status: "等待开启" },
-    anchors: ["阿修Axiu"],
-    anchorRows: [{ row: 10, name: "阿修Axiu", recommend: "强烈推荐", duty: "攻炼", skills: "", platform: "B站", link: "", queued: 1, done: 0 }],
+    anchors: ["云舟"],
+    anchorRows: [{ row: 10, name: "云舟", recommend: "强烈推荐", duty: "攻炼", skills: "", platform: "B站", link: "", queued: 1, done: 0 }],
     options: {
-      anchor: ["阿修Axiu"],
+      anchor: ["云舟"],
       target: ["满原石", "满星章", "顶分"],
       attackVersions: [
         { version: "7.0", preset: "7.0模式", open_at: "2026-08-26 10:00", modes: ["线列破袭", "至寒风暴", "狭域死战"] },
@@ -329,7 +329,7 @@ const attackData = () => {
       status: ["等待开启", "排队中", "本人已完成"],
     },
     rows: [
-      { row: 10, seq: 1, nickname: "攻甲", gameName: "攻甲的游戏", anchor: "阿修Axiu", goal: "7.2模式｜顶分", note: "", status: "7.2排队中 7.3等待开启", fp: "fp10" },
+      { row: 10, seq: 1, nickname: "攻甲", gameName: "攻甲的游戏", anchor: "云舟", goal: "7.2模式｜顶分", note: "", status: "7.2排队中 7.3等待开启", fp: "fp10" },
     ],
   })
   return data
@@ -441,7 +441,7 @@ await check("页脚 HTML 原样注入到 #siteFooter（维护者自由排版）"
 await check("群昵称候选：聚焦摆名单、打字实时筛、点一下填入", async () => {
   const data = makeData()
   /** 纯符号名片不该进候选（填进去也没法用） */
-  data.roster.candidates = ["随伦", "听雨", "拾起那梦与忆", "小伙01", "（，）"]
+  data.roster.candidates = ["小满", "竹风", "长夜", "小友01", "（，）"]
   const h = boot({ dataFor: () => data })
   await settle(h)
   const inp = h.rowNo(10).querySelector('[data-edit="nickname"]')
@@ -454,14 +454,14 @@ await check("群昵称候选：聚焦摆名单、打字实时筛、点一下填�
   inp.value = ""
   inp.onfocus()
   const names = [...box.querySelectorAll("[data-nick]")].map(b => b.dataset.nick)
-  must(names.join("|") === "随伦|听雨|拾起那梦与忆|小伙01", `候选不对（纯符号要被跳过）：${names.join("|")}`)
+  must(names.join("|") === "小满|竹风|长夜|小友01", `候选不对（纯符号要被跳过）：${names.join("|")}`)
   must(h.textOf(box).includes("共 4 人"), `没写总人数：${h.textOf(box)}`)
-  inp.value = "听"
+  inp.value = "竹"
   inp.oninput()
   const hits = [...box.querySelectorAll("[data-nick]")].map(b => b.dataset.nick)
-  must(hits.length === 1 && hits[0] === "听雨", `前缀筛出来不对：${hits.join("|")}`)
+  must(hits.length === 1 && hits[0] === "竹风", `前缀筛出来不对：${hits.join("|")}`)
   box.querySelector("[data-nick]").onclick({ stopPropagation() {} })
-  must(inp.value === "听雨", `点了没填进去：${inp.value}`)
+  must(inp.value === "竹风", `点了没填进去：${inp.value}`)
   must(!box.classList.contains("open"), "点完候选没收起")
   must(h.probe.dirty.length === 1, `填入后没进草稿：${JSON.stringify(h.probe.dirty)}`)
 })
@@ -469,7 +469,7 @@ await check("群昵称候选：聚焦摆名单、打字实时筛、点一下填�
 await check("群昵称候选：单字名片照着名单打进去要能看见（一字不差置顶，不再被跳过）", async () => {
   const data = makeData()
   /** 「影」是真实的单字名片：排在空输入那 8 个之外，单字查询也够不上近似匹配（2026-11-26 线上就这么搜不到） */
-  data.roster = { candidates: ["随伦", "听雨", "拾起那梦与忆", "小伙01", "白", "枫", "红", "淮", "眠", "影", "影子的传说"], count: 11 }
+  data.roster = { candidates: ["小满", "竹风", "长夜", "小友01", "白", "枫", "红", "淮", "眠", "影", "影子的传说"], count: 11 }
   const h = boot({ dataFor: () => data })
   await settle(h)
   const inp = h.rowNo(10).querySelector('[data-edit="nickname"]')
@@ -490,7 +490,7 @@ await check("群昵称候选：单字名片照着名单打进去要能看见（�
 await check("群昵称候选：底部两个数（昵称数 / 群成员数）不一样时都说出来", async () => {
   const data = makeData()
   /** 纯符号名片被过滤 ⇒ 候选少一个，但群成员数是名单里的人数 */
-  data.roster = { candidates: ["随伦", "听雨", "⚡"], count: 3 }
+  data.roster = { candidates: ["小满", "竹风", "⚡"], count: 3 }
   const h = boot({ dataFor: () => data })
   await settle(h)
   const inp = h.rowNo(10).querySelector('[data-edit="nickname"]')
@@ -499,7 +499,7 @@ await check("群昵称候选：底部两个数（昵称数 / 群成员数）不�
   const text = h.textOf(h.el("nickpick"))
   must(text.includes("共 2 个昵称 · 群成员 3 人"), `没把两个数都说出来：${text}`)
   /** 两个数一样时退回旧文案（别多余） */
-  data.roster = { candidates: ["随伦", "听雨"], count: 2 }
+  data.roster = { candidates: ["小满", "竹风"], count: 2 }
   const h2 = boot({ dataFor: () => data })
   await settle(h2)
   const inp2 = h2.rowNo(10).querySelector('[data-edit="nickname"]')
@@ -510,7 +510,7 @@ await check("群昵称候选：底部两个数（昵称数 / 群成员数）不�
 
 await check("群昵称候选：↑↓ 移动高亮、Enter 填入、Esc 收起，清空输入自动收", async () => {
   const data = makeData()
-  data.roster.candidates = ["随伦", "听雨"]
+  data.roster.candidates = ["小满", "竹风"]
   const h = boot({ dataFor: () => data })
   await settle(h)
   const inp = h.rowNo(10).querySelector('[data-edit="nickname"]')
@@ -519,11 +519,11 @@ await check("群昵称候选：↑↓ 移动高亮、Enter 填入、Esc 收起�
   inp.onfocus()
   inp.onkeydown({ key: "ArrowDown", preventDefault() {} })
   const kbd = box.querySelector(".opt.kbd")
-  must(kbd && kbd.dataset.nick === "随伦", `↓ 没落到第一个候选：${kbd && kbd.dataset.nick}`)
+  must(kbd && kbd.dataset.nick === "小满", `↓ 没落到第一个候选：${kbd && kbd.dataset.nick}`)
   inp.onkeydown({ key: "ArrowDown", preventDefault() {} })
-  must(box.querySelector(".opt.kbd")?.dataset.nick === "听雨", "再按 ↓ 没往下走")
+  must(box.querySelector(".opt.kbd")?.dataset.nick === "竹风", "再按 ↓ 没往下走")
   inp.onkeydown({ key: "Enter", preventDefault() {} })
-  must(inp.value === "听雨", `Enter 没填入：${inp.value}`)
+  must(inp.value === "竹风", `Enter 没填入：${inp.value}`)
   must(!box.classList.contains("open"), "Enter 填完没收起")
   inp.value = ""
   inp.oninput()
@@ -535,12 +535,12 @@ await check("群昵称候选：↑↓ 移动高亮、Enter 填入、Esc 收起�
 
 await check("群昵称候选：名单是按需重取的（群里改了名片，开着页面也能选到）", async () => {
   const data = makeData()
-  data.roster.candidates = ["随伦"]
+  data.roster.candidates = ["小满"]
   const h = boot({ dataFor: () => data })
   await settle(h)
   const before = h.reads("api/data").length
   /** 群里刚改了名片：服务端每次都重读名单文件，这里模拟下一次 /api/data 带回新名单 */
-  data.roster.candidates = ["随伦", "改了名字的人"]
+  data.roster.candidates = ["小满", "改了名字的人"]
   const inp = h.rowNo(10).querySelector('[data-edit="nickname"]')
   inp.value = ""
   inp.onfocus()
@@ -558,7 +558,7 @@ await check("群昵称候选：名单是按需重取的（群里改了名片，�
 
 await check("群昵称候选：只读身份不给候选（那是整群名片，改不了就别摆出来）", async () => {
   const data = makeData({ role: "guest", readonly: true, changes: false, versions: false, manage: false })
-  data.roster.candidates = ["随伦"]
+  data.roster.candidates = ["小满"]
   const h = boot({ dataFor: () => data })
   await settle(h)
   const inp = h.rowNo(10).querySelector('[data-edit="nickname"]')
@@ -617,7 +617,7 @@ await check("手机抽屉：改一格的输入会进草稿并落到保存请求�
 
 await check("手机抽屉里的群昵称也能弹候选：聚焦弹、点一下填入、收起抽屉时关掉", async () => {
   const data = makeData()
-  data.roster.candidates = ["随伦", "听雨"]
+  data.roster.candidates = ["小满", "竹风"]
   const phone = boot({ dataFor: () => data, narrow: true })
   await settle(phone)
   const inp = phone.openMobile(10)
@@ -640,7 +640,7 @@ await check("手机抽屉里的群昵称也能弹候选：聚焦弹、点一下�
 
 await check("手机档昵称格只读：不弹候选、改昵称走「编辑」抽屉；桌面照旧能直接改", async () => {
   const data = makeData()
-  data.roster.candidates = ["随伦", "听雨"]
+  data.roster.candidates = ["小满", "竹风"]
   const phone = boot({ dataFor: () => data, narrow: true })
   await settle(phone)
   const cell = phone.rowNo(10).querySelector('[data-edit="nickname"]')
@@ -659,7 +659,7 @@ await check("手机档昵称格只读：不弹候选、改昵称走「编辑」�
 
 await check("浮层 15 秒没动静自己收起（选择主播 / 群昵称候选），重开会重新计时", async () => {
   const data = makeData()
-  data.roster.candidates = ["随伦", "听雨"]
+  data.roster.candidates = ["小满", "竹风"]
   const h = boot({ dataFor: () => data })
   await settle(h)
   h.openPicker(h.rowNo(10), "anchor")
@@ -743,7 +743,7 @@ await check("只读访客在填写页点「我要报名」不建行", async () =
 await check("填写页「我的报名」认服务端下发的本人行，不按昵称猜", async () => {
   // 服务端按 QQ 绑定认出来的是第 11 行（昵称「乙」），页面按昵称找会落到第 10 行（「甲」）。
   const data = makeData({ role: "self", nick: "甲", readonly: false, roam: true, changes: true, versions: false, manage: false })
-  data.sheets[0].rows.push({ row: 11, seq: 2, nickname: "乙", gameName: "乙的游戏", anchor: "阿修Axiu", goal: "困难模式", note: "", status: "排队中", fp: "fp11" })
+  data.sheets[0].rows.push({ row: 11, seq: 2, nickname: "乙", gameName: "乙的游戏", anchor: "云舟", goal: "困难模式", note: "", status: "排队中", fp: "fp11" })
   data.mineRows = { 幻想真境剧诗: [11] }
   // 手机导航不再单列「填写」页，但它还留作深链 `#fill`（桌面/分享链接仍可用）
   const h = boot({ dataFor: () => data, hash: "#fill" })
@@ -757,7 +757,7 @@ await check("填写页「我的报名」认服务端下发的本人行，不按�
 
 await check("同名多行且服务端认不出：填写页写「待核对」，不猜哪一行是本人", async () => {
   const data = makeData({ role: "self", nick: "甲", readonly: false, roam: true, changes: true, versions: false, manage: false })
-  data.sheets[0].rows.push({ row: 11, seq: 2, nickname: "甲", gameName: "另一个甲", anchor: "阿修Axiu", goal: "困难模式", note: "", status: "排队中", fp: "fp11" })
+  data.sheets[0].rows.push({ row: 11, seq: 2, nickname: "甲", gameName: "另一个甲", anchor: "云舟", goal: "困难模式", note: "", status: "排队中", fp: "fp11" })
   data.mineRows = { 幻想真境剧诗: [] }
   const h = boot({ dataFor: () => data })
   await settle(h)

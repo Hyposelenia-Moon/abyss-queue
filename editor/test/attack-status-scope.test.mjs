@@ -26,12 +26,12 @@ await check("菜单里不再有「等待开启 / 排队中」，只有本人已�
   const { options } = await openStatusPicker({ goal: "7.1/7.2/7.3模式｜满星章", status: "排队中" })
   assert.ok(!options.includes("等待开启"), `不该出现「等待开启」：${options.join(" / ")}`)
   assert.ok(!options.includes("排队中"), `不该出现「排队中」：${options.join(" / ")}`)
-  assert.deepEqual(options, ["本人已完成", "阿修Axiu", "听雨"], `选项是 ${options.join(" / ")}`)
+  assert.deepEqual(options, ["本人已完成", "云舟", "竹风"], `选项是 ${options.join(" / ")}`)
 })
 
 await check("普通榜与攻炼同一套（不因榜单变形）", async () => {
   const { options } = await openStatusPicker({ goal: "困难模式｜满星章", sheet: "幻想真境剧诗", status: "" })
-  assert.deepEqual(options, ["本人已完成", "阿修Axiu", "听雨"], `选项是 ${options.join(" / ")}`)
+  assert.deepEqual(options, ["本人已完成", "云舟", "竹风"], `选项是 ${options.join(" / ")}`)
 })
 
 await check("本人视图下也是同一套", async () => {
@@ -39,7 +39,7 @@ await check("本人视图下也是同一套", async () => {
     goal: "7.1/7.2模式｜满星章",
     perm: { role: "self", nick: "甲", readonly: false },
   })
-  assert.deepEqual(options, ["本人已完成", "阿修Axiu", "听雨"], `选项是 ${options.join(" / ")}`)
+  assert.deepEqual(options, ["本人已完成", "云舟", "竹风"], `选项是 ${options.join(" / ")}`)
 })
 
 await check("本周期临时成员单独一组，带紫色玻璃类名", async () => {
@@ -59,7 +59,7 @@ await check("已完成的行多一个「改回排队中」入口，未完成的�
   const data = makeData()
   data.sheets[0].name = "绝境攻炼"
   data.sheets[0].rows[0].goal = "7.1模式｜满星章"
-  data.sheets[0].rows[0].status = "7.1阿修Axiu"
+  data.sheets[0].rows[0].status = "7.1云舟"
   const timers = makeFakeTimers()
   const h = bootPage({ timers, dataFor: () => data })
   await h.ready()
@@ -73,12 +73,12 @@ await check("已完成的行多一个「改回排队中」入口，未完成的�
 
 await check("点主播名落表的是裸名字（攻炼的版本由服务端包）", async () => {
   const { h, timers } = await openStatusPicker({ goal: "7.1模式｜满星章", status: "" })
-  h.pickOption(h.rowNo(10), "status", "阿修Axiu")
+  h.pickOption(h.rowNo(10), "status", "云舟")
   timers.advance(1300)
   await h.ready()
   const sent = h.posts("api/save").at(-1)
   assert.ok(sent, "没有发出保存请求")
-  assert.equal(sent.body.rows[0].values.status, "阿修Axiu", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
+  assert.equal(sent.body.rows[0].values.status, "云舟", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
 })
 
 await check("攻炼的复合状态按段拆开：排队行不把整串当已选，也不给「改回排队中」", async () => {
@@ -91,12 +91,12 @@ await check("攻炼的复合状态按段拆开：排队行不把整串当已选�
 
 await check("攻炼复合状态点人：落表是裸名字，不把版本串拼进名字", async () => {
   const { h, timers } = await openStatusPicker({ goal: "7.2模式｜满星章", status: "7.2排队中 7.3等待开启" })
-  h.pickOption(h.rowNo(10), "status", "阿修Axiu")
+  h.pickOption(h.rowNo(10), "status", "云舟")
   timers.advance(1300)
   await h.ready()
   const sent = h.posts("api/save").at(-1)
   assert.ok(sent, "没有发出保存请求")
-  assert.equal(sent.body.rows[0].values.status, "阿修Axiu", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
+  assert.equal(sent.body.rows[0].values.status, "云舟", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
 })
 
 await check("攻炼里带版本的人名按人认：已完成段能点亮对应主播", async () => {
@@ -104,7 +104,7 @@ await check("攻炼里带版本的人名按人认：已完成段能点亮对应�
   const data = makeData()
   data.sheets[0].name = "绝境攻炼"
   data.sheets[0].rows[0].goal = "7.2模式｜满星章"
-  data.sheets[0].rows[0].status = "7.0阿修Axiu 7.1听雨"
+  data.sheets[0].rows[0].status = "7.0云舟 7.1竹风"
   const timers = makeFakeTimers()
   const h = bootPage({ timers, dataFor: () => data })
   await h.ready()
@@ -113,7 +113,7 @@ await check("攻炼里带版本的人名按人认：已完成段能点亮对应�
   const options = [...h.el("picker").querySelectorAll(".opt")].map(n => h.textOf(n).trim())
   assert.ok(options.includes("改回排队中"), `已完成的行没有改回入口：${options.join(" / ")}`)
   const on = [...h.el("picker").querySelectorAll(".opt.on")].map(n => h.textOf(n).trim())
-  assert.deepEqual(on.sort(), ["听雨", "阿修Axiu"].sort(), `已选中的是 ${on.join(" / ")}`)
+  assert.deepEqual(on.sort(), ["竹风", "云舟"].sort(), `已选中的是 ${on.join(" / ")}`)
 })
 
 await check("已完成落表成群昵称后，「本人已完成」仍算选中，再点一下能去掉", async () => {

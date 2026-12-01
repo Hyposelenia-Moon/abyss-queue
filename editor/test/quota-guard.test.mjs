@@ -19,7 +19,7 @@ const { sendOwnerAlert } = await shared("modules/editor-host.js")
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "abyss-quota-"))
 const TOKEN = "quota-token"
 const SIGN_KEY = "quota-sign-key"
-const OWNER = { qq: "1000000001", nick: "缄月" }
+const OWNER = { qq: "1000000001", nick: "砚秋" }
 /** 机器人身份（`--roster-qq` 默认 0）：推群名单 */
 const BOT = { qq: "0", nick: "群成员名单" }
 /** 在群里的两个人（名单里要有他们） */

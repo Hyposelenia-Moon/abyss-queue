@@ -62,7 +62,7 @@ const room = (uid, roomId, liveStatus, extra = {}) => ({
 const entryModels = () => [
   {
     name: "幽境危战",
-    anchors: [{ name: "阿修Axiu", recommend: "强烈推荐", duty: "打桩", entry: ["B站https://live.bilibili.com/1960"] }],
+    anchors: [{ name: "云舟", recommend: "强烈推荐", duty: "打桩", entry: ["B站https://live.bilibili.com/1960"] }],
     rows: [],
   },
 ]
@@ -71,12 +71,12 @@ const entryModels = () => [
 const uidModels = () => [
   {
     name: "深境螺旋",
-    anchors: [{ name: "阿修Axiu", entry: ["https://space.bilibili.com/1001"] }],
+    anchors: [{ name: "云舟", entry: ["https://space.bilibili.com/1001"] }],
     rows: [],
   },
   {
     name: "幽境危战",
-    anchors: [{ name: "摸头妹", entry: ["https://space.bilibili.com/2002"] }],
+    anchors: [{ name: "雪见", entry: ["https://space.bilibili.com/2002"] }],
     rows: [],
   },
 ]
@@ -239,14 +239,14 @@ console.log("【3】只读视图：按房间号 / uid 找主播与排队情况")
     {
       name: "幽境危战",
       anchors: [
-        { name: "阿修Axiu", recommend: "强烈推荐", duty: "打桩", entry: ["B站https://live.bilibili.com/1960"] },
-        { name: "摸头妹", recommend: "人上人", duty: "辅助", entry: ["https://space.bilibili.com/2002"] },
+        { name: "云舟", recommend: "强烈推荐", duty: "打桩", entry: ["B站https://live.bilibili.com/1960"] },
+        { name: "雪见", recommend: "人上人", duty: "辅助", entry: ["https://space.bilibili.com/2002"] },
       ],
       rows: [
-        { nickname: "甲", anchor: "阿修Axiu", status: "排队中" },
-        { nickname: "乙", anchor: "阿修Axiu", status: "等待开启" },
-        { nickname: "丙", anchor: "阿修Axiu", status: "已完成" },
-        { nickname: "丁", anchor: "摸头妹", status: "排队中" },
+        { nickname: "甲", anchor: "云舟", status: "排队中" },
+        { nickname: "乙", anchor: "云舟", status: "等待开启" },
+        { nickname: "丙", anchor: "云舟", status: "已完成" },
+        { nickname: "丁", anchor: "雪见", status: "排队中" },
       ],
     },
   ]
@@ -254,7 +254,7 @@ console.log("【3】只读视图：按房间号 / uid 找主播与排队情况")
   check("房间号命中：只数这位主播、排队中与等待开启分开计数", () => {
     const view = liveQueueView(models(), { roomId: "1960" })
     assert.equal(view.sheet, "幽境危战")
-    assert.equal(view.anchor, "阿修Axiu")
+    assert.equal(view.anchor, "云舟")
     assert.equal(view.recommend, "强烈推荐")
     assert.equal(view.queued, 1)
     assert.equal(view.waiting, 1)
@@ -265,7 +265,7 @@ console.log("【3】只读视图：按房间号 / uid 找主播与排队情况")
 
   check("uid 命中：没有房间号时的兜底", () => {
     const view = liveQueueView(models(), { uid: "2002" })
-    assert.equal(view.anchor, "摸头妹")
+    assert.equal(view.anchor, "雪见")
     assert.equal(view.total, 1)
     assert.equal(view.queued, 1)
     assert.equal(view.waiting, 0)
@@ -280,12 +280,12 @@ console.log("【3】只读视图：按房间号 / uid 找主播与排队情况")
   check("anchors：按主播名 + 房间号/uid 去重，sheets 合并", () => {
     const dup = [
       ...models(),
-      { name: "幽境危战", anchors: [{ name: "阿修Axiu", entry: ["B站https://live.bilibili.com/1960"] }], rows: [] },
-      { name: "深境螺旋", anchors: [{ name: "阿修Axiu", entry: ["B站https://live.bilibili.com/1960"] }], rows: [] },
+      { name: "幽境危战", anchors: [{ name: "云舟", entry: ["B站https://live.bilibili.com/1960"] }], rows: [] },
+      { name: "深境螺旋", anchors: [{ name: "云舟", entry: ["B站https://live.bilibili.com/1960"] }], rows: [] },
     ]
     const list = liveAnchors(dup)
     assert.equal(list.length, 2)
-    const axiu = list.find(item => item.name === "阿修Axiu")
+    const axiu = list.find(item => item.name === "云舟")
     assert.deepEqual(axiu.sheets, ["幽境危战", "深境螺旋"])
     assert.equal(axiu.roomId, "1960")
   })
@@ -301,7 +301,7 @@ console.log("【4】installLiveBridge：挂 api:1，事件记进缓存")
     assert.equal(api.api, 1)
     assert.ok(Object.isFrozen(api))
     const view = await api.liveQueueOf({ roomId: "1960" })
-    assert.equal(view.anchor, "阿修Axiu")
+    assert.equal(view.anchor, "云舟")
     const anchors = await api.anchors()
     assert.equal(anchors[0].roomId, "1960")
   })
@@ -325,9 +325,9 @@ fs.rmSync(root, { recursive: true, force: true })
 
 
   await check("liveQueueView 也接受 Map 形态的 models（生产读表就是 Map）", async () => {
-    const table = new Map([["幽境危战", { name: "幽境危战", anchors: [{ name: "阿修Axiu", duty: "打桩", entry: ["B站https://live.bilibili.com/1960", "https://space.bilibili.com/1001"] }], rows: [{ row: 3, nickname: "甲", anchor: "阿修Axiu", status: "排队中" }] }]])
+    const table = new Map([["幽境危战", { name: "幽境危战", anchors: [{ name: "云舟", duty: "打桩", entry: ["B站https://live.bilibili.com/1960", "https://space.bilibili.com/1001"] }], rows: [{ row: 3, nickname: "甲", anchor: "云舟", status: "排队中" }] }]])
     const view = liveQueueView(table, { roomId: "1960" })
-    assert.equal(view?.anchor, "阿修Axiu")
+    assert.equal(view?.anchor, "云舟")
     assert.equal(view?.queued, 1)
   })
 

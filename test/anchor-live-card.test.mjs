@@ -19,28 +19,28 @@ const models = [
     name: "幽境危战",
     anchors: [
       {
-        name: "阿修Axiu",
+        name: "云舟",
         duty: "剧诗、危战",
         recommend: "夯",
         skills: "12-3 满星 · 深境螺旋 12 层",
         entry: [entryUrl("1960")],
       },
-      { name: "听雨", duty: "危战", recommend: "可选", skills: "12-3 两星", entry: [entryUrl("2002")] },
+      { name: "竹风", duty: "危战", recommend: "可选", skills: "12-3 两星", entry: [entryUrl("2002")] },
     ],
     rows: [
-      { nickname: "样本丁", anchor: "阿修Axiu", status: "排队中" },
-      { nickname: "群友甲", anchor: "听雨、阿修Axiu", status: "排队中" },
-      { nickname: "缄月", anchor: "阿修Axiu", status: "等待开启" },
-      { nickname: "摸鱼摆烂", anchor: "阿修Axiu", status: "本人已完成" },
-      { nickname: "围观群众", anchor: "听雨", status: "排队中" },
+      { nickname: "玩家丁", anchor: "云舟", status: "排队中" },
+      { nickname: "群友甲", anchor: "竹风、云舟", status: "排队中" },
+      { nickname: "砚秋", anchor: "云舟", status: "等待开启" },
+      { nickname: "闲云", anchor: "云舟", status: "本人已完成" },
+      { nickname: "围观群众", anchor: "竹风", status: "排队中" },
     ],
   },
   {
     name: "深境螺旋",
-    anchors: [{ name: "阿修Axiu", duty: "深渊", recommend: "夯", skills: "12 层满星", entry: [entryUrl("1960")] }],
+    anchors: [{ name: "云舟", duty: "深渊", recommend: "夯", skills: "12 层满星", entry: [entryUrl("1960")] }],
     rows: [
-      { nickname: "路人乙", anchor: "阿修Axiu", status: "排队中" },
-      { nickname: "路人丙", anchor: "听雨", status: "排队中" },
+      { nickname: "路人乙", anchor: "云舟", status: "排队中" },
+      { nickname: "路人丙", anchor: "竹风", status: "排队中" },
     ],
   },
 ]
@@ -76,11 +76,11 @@ const liveLookup = ref => {
 
 // ① 没开播也出卡片，只是页头写「未开播」；封面（B 站头像）照常带出
 check("没开播时也返回视图：isLive=false、标题写未开播、封面照常带出", () => {
-  const off = anchorLiveView(models, "听雨", { liveLookup })
+  const off = anchorLiveView(models, "竹风", { liveLookup })
   assert.equal(off.isLive, false)
   assert.equal(off.liveTitle, "未开播")
   assert.equal(off.cover, "https://i0.hdslb.com/face-2002.png")
-  assert.equal(off.initial, "听")
+  assert.equal(off.initial, "竹")
   assert.equal(off.link, entryUrl("2002"))
 })
 check("没开播且没有封面时回落首字", () => {
@@ -88,14 +88,14 @@ check("没开播且没有封面时回落首字", () => {
     const got = liveLookup(ref)
     return got ? { ...got, cover: "" } : null
   }
-  const off = anchorLiveView(models, "听雨", { liveLookup: noCover })
+  const off = anchorLiveView(models, "竹风", { liveLookup: noCover })
   assert.equal(off.cover, "")
-  assert.equal(off.initial, "听")
+  assert.equal(off.initial, "竹")
 })
 check("开播状态文字：未开播 / 直播中 / 表里没填 B 站", () => {
-  const off = anchorLiveView(models, "听雨", { liveLookup })
+  const off = anchorLiveView(models, "竹风", { liveLookup })
   assert.equal(anchorLiveStatusText(off), `开播状态：未开播 · ${entryUrl("2002")}`)
-  const live = anchorLiveView(models, "阿修Axiu", { liveLookup })
+  const live = anchorLiveView(models, "云舟", { liveLookup })
   assert.equal(anchorLiveStatusText(live), `开播状态：直播中 · ${entryUrl("1960")}`)
   const noEntry = anchorLiveView(
     [{ name: "幽境危战", anchors: [{ name: "没有B站的主播", duty: "危战", recommend: "NPC", entry: [] }], rows: [] }],
@@ -106,9 +106,9 @@ check("开播状态文字：未开播 / 直播中 / 表里没填 B 站", () => {
 })
 
 // ② 开播视图的基本信息
-const view = anchorLiveView(models, "阿修Axiu", { liveLookup })
+const view = anchorLiveView(models, "云舟", { liveLookup })
 check("开播视图带出直播标题 / 分区 / 链接 / 封面字段", () => {
-  assert.equal(view.name, "阿修Axiu")
+  assert.equal(view.name, "云舟")
   assert.equal(view.live.state, "live")
   assert.equal(view.liveTitle, "深渊排队 · 帮帮幽境危战 7.1")
   assert.equal(view.area, "虚拟主播 · 游戏")
@@ -119,7 +119,7 @@ check("开播视图带出直播标题 / 分区 / 链接 / 封面字段", () => {
 check("推荐度与专职照主播详情给，专职用「 / 」连起来", () => {
   assert.equal(view.recommend, "夯")
   assert.equal(view.dutyText, "剧诗 / 危战 / 深渊")
-  assert.equal(view.initial, "阿")
+  assert.equal(view.initial, "云")
   assert.equal(view.skills.length, 2)
 })
 
@@ -135,7 +135,7 @@ check("一张榜一组，每行带昵称 / 状态原文 / 色档", () => {
   const war = view.queues.find(q => q.sheet === "幽境危战")
   assert.deepEqual(
     war.rows.map(r => r.nickname),
-    ["样本丁", "群友甲", "缄月"],
+    ["玩家丁", "群友甲", "砚秋"],
   )
   assert.deepEqual(
     war.rows.map(r => r.status),
@@ -151,10 +151,10 @@ check("一张榜一组，每行带昵称 / 状态原文 / 色档", () => {
 check("排队胶囊的颜色与单榜图同一口径：攻炼复合状态按归一后的文字取色", () => {
   const attack = {
     name: "绝境攻炼",
-    anchors: [{ name: "阿修Axiu", duty: "攻炼", recommend: "夯", entry: [entryUrl("1960")] }],
-    rows: [{ row: 1, nickname: "复合丁", anchor: "阿修Axiu", status: "7.2排队中 7.3等待开启" }],
+    anchors: [{ name: "云舟", duty: "攻炼", recommend: "夯", entry: [entryUrl("1960")] }],
+    rows: [{ row: 1, nickname: "复合丁", anchor: "云舟", status: "7.2排队中 7.3等待开启" }],
   }
-  const v = anchorLiveView([attack], "阿修Axiu", { liveLookup })
+  const v = anchorLiveView([attack], "云舟", { liveLookup })
   assert.equal(v.queues[0].rows[0].status, "排队中", "复合状态要先归一成一个词")
   assert.equal(v.queues[0].rows[0].tone, "blue", "取色按归一后的文字，与单榜图一致")
 })
@@ -173,7 +173,7 @@ check("别的榜也单独成组，顺序按传进来的榜序", () => {
 })
 
 check("每榜最多列 limit 行，多出来的给 more 计数", () => {
-  const slim = anchorLiveView(models, "阿修Axiu", { liveLookup, limit: 1 })
+  const slim = anchorLiveView(models, "云舟", { liveLookup, limit: 1 })
   const war = slim.queues.find(q => q.sheet === "幽境危战")
   assert.equal(war.rows.length, 1)
   assert.equal(war.more, 2)
@@ -184,11 +184,11 @@ check("没人排队时 hasQueue=false，卡片照出（只是空区块）", () =
     [
       {
         name: "幽境危战",
-        anchors: [{ name: "阿修Axiu", duty: "危战", recommend: "夯", entry: [entryUrl("1960")] }],
-        rows: [{ nickname: "摸鱼摆烂", anchor: "阿修Axiu", status: "本人已完成" }],
+        anchors: [{ name: "云舟", duty: "危战", recommend: "夯", entry: [entryUrl("1960")] }],
+        rows: [{ nickname: "闲云", anchor: "云舟", status: "本人已完成" }],
       },
     ],
-    "阿修Axiu",
+    "云舟",
     { liveLookup },
   )
   assert.equal(empty.hasQueue, false)
@@ -247,14 +247,14 @@ check("renderAnchorLiveImg 走 queue/anchor-live 模板，并把 statusTone 之�
       return Buffer.from("img")
     },
   }
-  const sent = await renderAnchorLiveImg(ctx, { user_id: 1 }, models, "阿修Axiu", {
+  const sent = await renderAnchorLiveImg(ctx, { user_id: 1 }, models, "云舟", {
     version: "v9",
     liveLookup,
     text: "文本兜底",
   })
   assert.equal(sent, true)
   assert.equal(captured[0].tpl, "queue/anchor-live")
-  assert.equal(captured[0].data.name, "阿修Axiu")
+  assert.equal(captured[0].data.name, "云舟")
   assert.equal(captured[0].data.total, 4)
   assert.equal(captured[0].data.version, "v9")
 })
@@ -327,9 +327,9 @@ check("卡片页头不再写开播状态：那一行已经跟图下文字重复"
 
 check("分区是纯数字 id 时不显示，带文字的分区照常显示", () => {
   const base = liveLookup({ roomId: "1960" })
-  const numeric = anchorLiveView(models, "阿修Axiu", { liveLookup: () => ({ ...base, area: "12" }) })
+  const numeric = anchorLiveView(models, "云舟", { liveLookup: () => ({ ...base, area: "12" }) })
   assert.equal(numeric.area, "")
-  const mixed = anchorLiveView(models, "阿修Axiu", { liveLookup: () => ({ ...base, area: "12 · 虚拟主播" }) })
+  const mixed = anchorLiveView(models, "云舟", { liveLookup: () => ({ ...base, area: "12 · 虚拟主播" }) })
   assert.equal(mixed.area, "12 · 虚拟主播")
 })
 

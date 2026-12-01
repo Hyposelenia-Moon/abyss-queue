@@ -22,8 +22,8 @@ const ENV = await ensureEnv({
   extra: {
     /** 通知群：唯一那条定时任务（进度 @ / 开启提醒 / 月末催办）都发到这里 */
     notify: { enable: true, groups: [20000] },
-    /** 别名：让 #主播 阿修 也能查到 阿修Axiu */
-    anchor_aliases: { 阿修Axiu: ["阿修"] },
+    /** 别名：让 #主播 小云 也能查到 云舟 */
+    anchor_aliases: { 云舟: ["小云"] },
   },
 })
 const fixture = ENV.fixture
@@ -277,8 +277,8 @@ console.log("【1】规则分发（只剩查询类指令）")
     assert.equal(rNobody.fnc, "anchors")
     assert.ok(last(rNobody).includes("没找到"), last(rNobody))
   })
-  const rAlias = await say("#主播 阿修")
-  check("#主播 <别名>：阿修 也能查到正名", () => {
+  const rAlias = await say("#主播 小云")
+  check("#主播 <别名>：小云 也能查到正名", () => {
     assert.equal(rAlias.fnc, "anchors")
     assert.ok(hasImage(rAlias), "别名也要出卡片图")
     assert.ok(!msgText(last(rAlias)).includes("没找到"), msgText(last(rAlias)))
@@ -328,7 +328,7 @@ console.log("【1】规则分发（只剩查询类指令）")
   check("这几个指令不被本插件的任何规则拦截", () => {
     for (const cmd of [
       "#报名",
-      "#报名 幽境危战 甲 阿修Axiu 无畏(N5) 低配",
+      "#报名 幽境危战 甲 云舟 无畏(N5) 低配",
       "#改备注 备注内容",
       /** #我的 的内容归 #排队 */
       "#我的",
@@ -351,7 +351,7 @@ console.log("\n【2】摆数据（测试侧直接写副本）→ 查询生效")
     for (const [k, v] of Object.entries({
       nickname: NICK,
       gameName: "样本游戏名",
-      anchor: "阿修Axiu",
+      anchor: "云舟",
       goal: "无畏(N5)",
       note: "编辑器写入",
     }))
@@ -364,7 +364,7 @@ console.log("\n【2】摆数据（测试侧直接写副本）→ 查询生效")
     assert.ok(row, `第 ${EMPTY} 行没有数据`)
     assert.equal(row.nickname, NICK)
     assert.equal(row.gameName, "样本游戏名")
-    assert.equal(row.anchor, "阿修Axiu")
+    assert.equal(row.anchor, "云舟")
     assert.equal(row.goal, "无畏(N5)")
     assert.equal(row.note, "编辑器写入")
   })
@@ -528,7 +528,7 @@ console.log("\n【2】摆数据（测试侧直接写副本）→ 查询生效")
       return
     }
     try {
-      for (const status of ["本人已完成", "阿修Axiu"]) {
+      for (const status of ["本人已完成", "云舟"]) {
         await table.mutate(ctx => {
           ctx.setCell(SHEET, row, "nickname", NICK)
           ctx.setCell(SHEET, row, "status", status)
@@ -754,7 +754,7 @@ console.log("\n【4.5】开榜播报：末尾 @ 这一榜的主播（表里名�
       await table.mutate(ctx => ctx.setCell(target.name, row.row, "status", "等待开启"))
       await inst.tick()
     }
-    /** 表里名字 == 群里名字：直接按名字查到 QQ（「阿修Axiu」就是这种） */
+    /** 表里名字 == 群里名字：直接按名字查到 QQ（「云舟」就是这种） */
     const FIRST = anchors[0]
     MEMBERS[FIRST] = "41001"
     /** 特殊名字：表里写 SECOND、群里叫「群里的另一个名字」——登记在 data/anchor-names.json 里 */

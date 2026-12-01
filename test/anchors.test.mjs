@@ -9,30 +9,30 @@ import { createChecker } from "./_helper.mjs"
 const { check, finish } = createChecker("主播区")
 
 await (async () => {
-  const A = compileAliases({ 阿修Axiu: ["阿修"], 摸头妹: ["璃月第一深情"] })
+  const A = compileAliases({ 云舟: ["小云"], 雪见: ["长风"] })
   check("别名归一到正名", () => {
-    assert.equal(canonicalAnchor("阿修", A), "阿修Axiu")
-    assert.equal(canonicalAnchor("璃月第一深情", A), "摸头妹")
+    assert.equal(canonicalAnchor("小云", A), "云舟")
+    assert.equal(canonicalAnchor("长风", A), "雪见")
   })
   check("正名本身不受影响", () => {
-    assert.equal(canonicalAnchor("阿修Axiu", A), "阿修Axiu")
-    assert.equal(canonicalAnchor("摸头妹", A), "摸头妹")
-    assert.equal(canonicalAnchor("听雨", A), "听雨")
+    assert.equal(canonicalAnchor("云舟", A), "云舟")
+    assert.equal(canonicalAnchor("雪见", A), "雪见")
+    assert.equal(canonicalAnchor("竹风", A), "竹风")
   })
   check("不在别名表里的名字原样返回（空值给空串）", () => {
     assert.equal(canonicalAnchor("查无此人", A), "查无此人")
     assert.equal(canonicalAnchor("", A), "")
     assert.equal(canonicalAnchor(null, A), "")
   })
-  check("按正则整串匹配：不会把「阿修Axiu」当成「阿修」的别名再套一层", () => {
-    assert.equal(canonicalAnchor("阿修", A), "阿修Axiu")
-    assert.equal(aliasOf("阿修Axiu", A), null)
-    assert.equal(aliasOf("阿修", A), "阿修Axiu")
+  check("按正则整串匹配：不会把「云舟」当成「小云」的别名再套一层", () => {
+    assert.equal(canonicalAnchor("小云", A), "云舟")
+    assert.equal(aliasOf("云舟", A), null)
+    assert.equal(aliasOf("小云", A), "云舟")
   })
   check("别名可以写正则", () => {
-    const R = compileAliases({ 纸笑: ["纸笑.*", "纸笑"] })
-    assert.equal(canonicalAnchor("纸笑笑", R), "纸笑")
-    assert.equal(canonicalAnchor("纸笑", R), "纸笑")
+    const R = compileAliases({ 青简: ["青简.*", "青简"] })
+    assert.equal(canonicalAnchor("青简笑", R), "青简")
+    assert.equal(canonicalAnchor("青简", R), "青简")
     assert.equal(canonicalAnchor("纸", R), "纸")
   })
   check("配置写错（非法正则 / 空值）不会炸，只是这条别名不生效", () => {
@@ -57,7 +57,7 @@ await (async () => {
     entry: [],
     cells: {},
   })
-  const model = (name, rows, names = ["阿修Axiu"]) => ({
+  const model = (name, rows, names = ["云舟"]) => ({
     name,
     title: name,
     rows,
@@ -65,11 +65,11 @@ await (async () => {
   })
   check("单榜：排队中/等待开启分开计，同一行同一主播只算一次", () => {
     const m = model("幻想真境剧诗", [
-      { row: 1, anchor: "阿修Axiu,听雨", status: "排队中" },
-      { row: 2, anchor: "阿修Axiu", status: "等待开启" },
-      { row: 3, anchor: "阿修Axiu", status: "已完成" },
-      { row: 4, anchor: "阿修Axiu，阿修Axiu", status: "排队中" },
-      { row: 5, anchor: "阿修Axiu", status: "" },
+      { row: 1, anchor: "云舟,竹风", status: "排队中" },
+      { row: 2, anchor: "云舟", status: "等待开启" },
+      { row: 3, anchor: "云舟", status: "已完成" },
+      { row: 4, anchor: "云舟，云舟", status: "排队中" },
+      { row: 5, anchor: "云舟", status: "" },
     ])
     const one = anchorsAllView([m]).anchors[0]
     if (one.queued !== 2 || one.waiting !== 1)
@@ -79,7 +79,7 @@ await (async () => {
       throw new Error(`queueChips ${JSON.stringify(one.queueChips)}`)
   })
   check("单榜视图和文本渲染都带排队人数", () => {
-    const m = model("幻想真境剧诗", [{ row: 1, anchor: "阿修Axiu", status: "排队中" }])
+    const m = model("幻想真境剧诗", [{ row: 1, anchor: "云舟", status: "排队中" }])
     const view = anchorsView(m)
     if (view.anchors[0].queueText !== "排队中 1 人") throw new Error(view.anchors[0].queueText)
     const text = renderAnchors(m)
@@ -91,8 +91,8 @@ await (async () => {
     if (!text.includes("排队：排队中 0 人")) throw new Error(text)
   })
   check("多榜合并：按榜分开，不混成一个数字", () => {
-    const a = model("幻想真境剧诗", [{ row: 1, anchor: "阿修Axiu", status: "排队中" }])
-    const b = model("幽境危战", [{ row: 1, anchor: "阿修Axiu", status: "等待开启" }])
+    const a = model("幻想真境剧诗", [{ row: 1, anchor: "云舟", status: "排队中" }])
+    const b = model("幽境危战", [{ row: 1, anchor: "云舟", status: "等待开启" }])
     const one = anchorsAllView([a, b]).anchors[0]
     if (one.queued !== 1 || one.waiting !== 1) throw new Error(`${one.queued}/${one.waiting}`)
     if (!one.queueText.includes("幻想真境剧诗：排队中 1 人")) throw new Error(one.queueText)
@@ -104,10 +104,10 @@ await (async () => {
   })
   check("枪战复合状态有排队中时归 queued，只有等待时归 waiting", () => {
     const m = model("绝境攻炼", [
-      { row: 1, anchor: "默秦", status: "7.2排队中 7.3等待开启" },
-      { row: 2, anchor: "默秦", status: "7.3等待开启" },
-      { row: 3, anchor: "默秦", status: "7.2默秦" },
-    ], ["默秦"])
+      { row: 1, anchor: "丹青", status: "7.2排队中 7.3等待开启" },
+      { row: 2, anchor: "丹青", status: "7.3等待开启" },
+      { row: 3, anchor: "丹青", status: "7.2丹青" },
+    ], ["丹青"])
     const one = anchorsAllView([m]).anchors[0]
     if (one.queued !== 1 || one.waiting !== 1)
       throw new Error(`attack counts ${one.queued}/${one.waiting}，期望 1/1`)
@@ -178,30 +178,30 @@ await (async () => {
     if (hit.row !== 10 || hit.source !== "bind") throw new Error(`应当认自己的绑定：${JSON.stringify(hit)}`)
   })
   /* ---------------- 名字不可靠时：绑定（QQ）兜底，名字只当"要改表"的提示 ---------------- */
-  // 线上现场（2026-10-18）：本人群昵称「希珀塞莱妮娅」，机器人拿到的是 QQ 名牌「绒月.」，
+  // 线上现场（2026-10-18）：本人群昵称「晚晴」，机器人拿到的是 QQ 名牌「绒月.」，
   const movedModel = {
     name: SHEET,
     rows: [
-      { row: 10, nickname: "铭诸心腑吖" },
-      { row: 11, nickname: "希珀塞莱妮娅" },
+      { row: 10, nickname: "星野" },
+      { row: 11, nickname: "晚晴" },
     ],
   }
   await check("绑定（QQ）兜底：表里那一格的名字对不上也认这一行，并给出 renamedFrom（提示改表）", async () => {
     const binds = { [A]: { row: 10, nickname: "绒月." } }
-    const hit = locateSelf(movedModel, store(binds), SHEET, A, "希珀塞莱妮娅")
+    const hit = locateSelf(movedModel, store(binds), SHEET, A, "晚晴")
     if (hit.row !== 10 || hit.source !== "bind") throw new Error(`应当认绑定：${JSON.stringify(hit)}`)
-    if (hit.renamedFrom !== "铭诸心腑吖") throw new Error(`应当把"表里写的是别人名字"提示出来：${JSON.stringify(hit)}`)
+    if (hit.renamedFrom !== "星野") throw new Error(`应当把"表里写的是别人名字"提示出来：${JSON.stringify(hit)}`)
   })
   await check("绑定昵称就是当前名片，但行里已经换人：不再把这一行当本人", async () => {
-    const staleModel = { name: SHEET, rows: [{ row: 10, nickname: "铭诸心腑吖" }] }
-    const binds = { [A]: { row: 10, nickname: "希珀塞莱妮娅" } }
-    const hit = locateSelf(staleModel, store(binds), SHEET, A, "希珀塞莱妮娅")
+    const staleModel = { name: SHEET, rows: [{ row: 10, nickname: "星野" }] }
+    const binds = { [A]: { row: 10, nickname: "晚晴" } }
+    const hit = locateSelf(staleModel, store(binds), SHEET, A, "晚晴")
     if (hit.row !== 0) throw new Error(`旧绑定行已经换人，不应再认：${JSON.stringify(hit)}`)
     if (hit.stale !== true) throw new Error(`应当标 stale：${JSON.stringify(hit)}`)
   })
   await check("绑定指向的行没了：判过期，按候选名字兜底（第一个名字不行就试下一个）", async () => {
     const binds = { [A]: { row: 99, nickname: "绒月." } }
-    const hit = locateSelf(movedModel, store(binds), SHEET, A, "希珀塞莱妮娅")
+    const hit = locateSelf(movedModel, store(binds), SHEET, A, "晚晴")
     if (hit.stale !== true) throw new Error(`应当判为过期：${JSON.stringify(hit)}`)
     if (hit.row !== 11) throw new Error(`应当按名字认第 11 行，实际 ${JSON.stringify(hit)}`)
   })
@@ -209,41 +209,41 @@ await (async () => {
   /** `mineView` 会读 `model.anchors`，假模型补齐它 */
   const withAnchors = model => ({ anchors: [], ...model })
   await check("认不回来时记一条 missed：绑定原来指到哪一行、试过哪些名字、为什么没认出来", async () => {
-    const only = withAnchors({ name: SHEET, rows: [{ row: 10, nickname: "铭诸心腑吖" }] })
+    const only = withAnchors({ name: SHEET, rows: [{ row: 10, nickname: "星野" }] })
     /** 绑定那一行已经没了（退队/被删），按名字也一个都对不上 */
     const binds = { [A]: { row: 99, nickname: "绒月." } }
-    const view = mineView(new Map([[SHEET, only]]), store(binds), A, "绒月.", { moreNames: ["希珀塞莱妮娅"] })
+    const view = mineView(new Map([[SHEET, only]]), store(binds), A, "绒月.", { moreNames: ["晚晴"] })
     if (view.active.length) throw new Error(`不该认出任何行：${JSON.stringify(view.active)}`)
     if (!view.missed?.length) throw new Error("没记 missed（用户只看到「未填：三榜」，分不清是没报名还是没认出）")
     const m = view.missed[0]
     if (m.sheet !== SHEET || m.bindRow !== 99) throw new Error(`missed 指错了：${JSON.stringify(m)}`)
-    if (!(m.names ?? []).includes("希珀塞莱妮娅")) throw new Error(`没带上试过的名字：${JSON.stringify(m)}`)
+    if (!(m.names ?? []).includes("晚晴")) throw new Error(`没带上试过的名字：${JSON.stringify(m)}`)
     if (m.why !== "none") throw new Error(`why=${m.why}（表里没有这些名字）`)
   })
   await check("同名行已经绑给别的 QQ：missed 的 why 是 claimed（不是「没这个人」）", async () => {
     const model = withAnchors({
       name: SHEET,
       rows: [
-        { row: 10, nickname: "铭诸心腑吖" },
-        { row: 11, nickname: "希珀塞莱妮娅" },
+        { row: 10, nickname: "星野" },
+        { row: 11, nickname: "晚晴" },
       ],
     })
-    /** A 的绑定那一行没了；表里那一行「希珀塞莱妮娅」已经被 B 有效绑着 */
-    const binds = { [A]: { row: 99, nickname: "绒月." }, [B]: { row: 11, nickname: "希珀塞莱妮娅" } }
-    const view = mineView(new Map([[SHEET, model]]), store(binds), A, "希珀塞莱妮娅")
+    /** A 的绑定那一行没了；表里那一行「晚晴」已经被 B 有效绑着 */
+    const binds = { [A]: { row: 99, nickname: "绒月." }, [B]: { row: 11, nickname: "晚晴" } }
+    const view = mineView(new Map([[SHEET, model]]), store(binds), A, "晚晴")
     if (view.active.length) throw new Error(`不该认领别人已绑定的行：${JSON.stringify(view.active)}`)
     if (view.missed?.[0]?.why !== "claimed") throw new Error(`why=${JSON.stringify(view.missed)}`)
   })
   await check("机器人拿到的名字不对：换用别的来源的名字再试，能认回自己那一行", async () => {
-    /** 没有绑定（新人）：名字#1「绒月.」对不上，名字#2「希珀塞莱妮娅」才是自己那一行 */
+    /** 没有绑定（新人）：名字#1「绒月.」对不上，名字#2「晚晴」才是自己那一行 */
     const model = withAnchors({
       name: SHEET,
       rows: [
-        { row: 10, nickname: "铭诸心腑吖" },
-        { row: 12, nickname: "希珀塞莱妮娅" },
+        { row: 10, nickname: "星野" },
+        { row: 12, nickname: "晚晴" },
       ],
     })
-    const view = mineView(new Map([[SHEET, model]]), store({}), A, "绒月.", { moreNames: ["希珀塞莱妮娅"] })
+    const view = mineView(new Map([[SHEET, model]]), store({}), A, "绒月.", { moreNames: ["晚晴"] })
     if (view.active.length !== 1 || view.active[0].row !== 12)
       throw new Error(`没认回自己那一行：${JSON.stringify(view.active)}`)
     if (view.missed?.length) throw new Error(`认回来了就不该再记 missed：${JSON.stringify(view.missed)}`)
@@ -277,8 +277,8 @@ await (async () => {
       throw new Error(`没把旧绑定记进 drops：${JSON.stringify(got.drops)}`)
   })
   await check("私聊档：一个名字都对不上时保留绑定兜底，不把本人清空", () => {
-    const view = { active: [{ sheet: SHEET, row: 10, nickname: "铭诸心腑吖" }], total: 1, drops: [] }
-    const got = exactSelfView(view, ["希珀塞莱妮娅"])
+    const view = { active: [{ sheet: SHEET, row: 10, nickname: "星野" }], total: 1, drops: [] }
+    const got = exactSelfView(view, ["晚晴"])
     if (got !== view) throw new Error("没有精确命中时不该改原结果")
   })
   await check("「第 N 位」按当前排队顺序算，不照抄表内 A 列序号", () => {
@@ -329,15 +329,15 @@ await (async () => {
   })
   check("多榜取最高档：一榜「夯」一榜「强烈推荐」→ 显示夯；一榜「顶级」一榜「强烈推荐」→ 显示强烈推荐", () => {
     const v = anchorsAllView([
-      sheet("幻想真境剧诗", [A("阿修Axiu", "强烈推荐"), A("纸笑", "顶级")]),
-      sheet("幽境危战", [A("阿修Axiu", "夯"), A("纸笑", "强烈推荐")]),
+      sheet("幻想真境剧诗", [A("云舟", "强烈推荐"), A("青简", "顶级")]),
+      sheet("幽境危战", [A("云舟", "夯"), A("青简", "强烈推荐")]),
     ])
-    assert.equal(v.anchors.find(a => a.name === "阿修Axiu").recommend, "夯")
-    assert.equal(v.anchors.find(a => a.name === "纸笑").recommend, "强烈推荐")
+    assert.equal(v.anchors.find(a => a.name === "云舟").recommend, "夯")
+    assert.equal(v.anchors.find(a => a.name === "青简").recommend, "强烈推荐")
   })
   check("#主播 <名字> 详情与出图取同一个最高档", () => {
-    const models = [sheet("幻想真境剧诗", [A("阿修Axiu", "强烈推荐")]), sheet("幽境危战", [A("阿修Axiu", "夯")])]
-    assert.equal(anchorDetailView(models, "阿修Axiu").recommend, "夯")
+    const models = [sheet("幻想真境剧诗", [A("云舟", "强烈推荐")]), sheet("幽境危战", [A("云舟", "夯")])]
+    assert.equal(anchorDetailView(models, "云舟").recommend, "夯")
   })
   check("出图档位 recTier：五档原值 1..5，旧值与未填 0（模板据此走中性灰）", () => {
     const v = anchorsAllView([sheet("幽境危战", [

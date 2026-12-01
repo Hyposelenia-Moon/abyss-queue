@@ -24,7 +24,7 @@ await check("发到指定群：@ 目标 + 固定文案", async () => {
   const sent = []
   const out = await sendGroupCall({
     qq: "123456",
-    nickname: "小明",
+    nickname: "阿吉",
     groupId: 777,
     pickGroup: id => {
       assert.equal(id, 777)
@@ -36,7 +36,7 @@ await check("发到指定群：@ 目标 + 固定文案", async () => {
   assert.equal(sent.length, 1)
   const text = JSON.stringify(sent[0])
   assert.ok(text.includes("123456"), text)
-  assert.ok(text.includes("小明"), text)
+  assert.ok(text.includes("阿吉"), text)
   assert.ok(text.includes("主播喊你回家吃饭了"), text)
 })
 
@@ -44,7 +44,7 @@ await check("自定义文案：主播区 / 排队区各自带榜名", async () =
   const sent = []
   await sendGroupCall({
     qq: "123456",
-    nickname: "小明",
+    nickname: "阿吉",
     groupId: 777,
     text: " 快开播打剧诗了",
     pickGroup: () => groupOf({ sent }),
@@ -105,8 +105,8 @@ await check("排队区呼叫：身份取自链接（QQ / 群昵称 → 表内名
 })
 
 await check("排队区呼叫文案：点名具体呼叫的主播（身份来自链接）", () => {
-  assert.equal(memberCallText({ actor: "阿修Axiu", short: "剧诗" }), " 阿修Axiu喊你打剧诗了")
-  assert.equal(memberCallText({ actor: " 阿修Axiu ", short: "剧诗" }), " 阿修Axiu喊你打剧诗了")
+  assert.equal(memberCallText({ actor: "云舟", short: "剧诗" }), " 云舟喊你打剧诗了")
+  assert.equal(memberCallText({ actor: " 云舟 ", short: "剧诗" }), " 云舟喊你打剧诗了")
 })
 
 await check("认不出呼叫者时退回中性的「主播」", () => {

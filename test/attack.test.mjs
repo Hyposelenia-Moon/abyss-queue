@@ -62,15 +62,15 @@ await (async () => {
       assert.equal(attackAutoStatus("7.0模式｜满星章", now), "7.0排队中")
       assert.equal(attackAutoStatus("7.3模式｜满星章", now), "7.3等待开启")
       assert.equal(attackAutoStatus("7.0模式、7.3模式｜顶分", now), "7.0排队中")
-      assert.equal(attackCompletedStatus("7.0模式、7.3模式｜顶分", "阿修Axiu", now), "7.0阿修Axiu 7.3等待开启")
+      assert.equal(attackCompletedStatus("7.0模式、7.3模式｜顶分", "云舟", now), "7.0云舟 7.3等待开启")
       assert.equal(
-        attackCompletedStatus("线列破袭、焰羽追绞｜满星章", "7.0阿修 7.1听雨", now),
-        "7.0阿修 7.1听雨",
+        attackCompletedStatus("线列破袭、焰羽追绞｜满星章", "7.0小云 7.1竹风", now),
+        "7.0小云 7.1竹风",
       )
-      /** 同一人的多个版本合并成一个版本段，避免 7.1默秦 7.2默秦 重复 */
+      /** 同一人的多个版本合并成一个版本段，避免 7.1丹青 7.2丹青 重复 */
       assert.equal(
-        attackCompletedStatus("7.1/7.2/7.3模式｜满星章", "7.1默秦 7.2默秦", now),
-        "7.1/7.2默秦 7.3等待开启",
+        attackCompletedStatus("7.1/7.2/7.3模式｜满星章", "7.1丹青 7.2丹青", now),
+        "7.1/7.2丹青 7.3等待开启",
       )
       /** 清空完成情况后的待处理状态：已开放排队，未来版本仍要留等待 */
       assert.equal(
@@ -143,7 +143,7 @@ await (async () => {
 })()
 
 await (async () => {
-  const status = "7.1排队中 7.2阿修Axiu 7.3等待开启"
+  const status = "7.1排队中 7.2云舟 7.3等待开启"
   const model = {
     name: "绝境攻炼",
     rows: [
@@ -162,8 +162,8 @@ await (async () => {
     assert.deepEqual(pendingBySheet([model])[0].rows.map(row => row.nickname), ["部分完成者", "后面的排队者"])
   })
   check("只有未来等待仍不算排队", () => assert.equal(isPending("7.3等待开启"), false))
-  check("已完成加未来等待仍不算排队", () => assert.equal(isPending("7.2阿修Axiu 7.3等待开启"), false))
-  check("所有段完成仍为完成", () => assert.equal(isDone("7.1阿修Axiu 7.2听雨"), true))
+  check("已完成加未来等待仍不算排队", () => assert.equal(isPending("7.2云舟 7.3等待开启"), false))
+  check("所有段完成仍为完成", () => assert.equal(isDone("7.1云舟 7.2竹风"), true))
 })()
 
 finish()
