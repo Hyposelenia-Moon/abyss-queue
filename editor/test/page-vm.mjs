@@ -568,6 +568,13 @@ export function bootPage({
       if (!el2) throw new Error(`已完成列表里没有第 ${row} 行`)
       return el2
     },
+    /** 打开手机抽屉（点行上的「编辑」按钮），返回抽屉里的群昵称输入框 */
+    openMobile(row) {
+      const btn = h.rowNo(row).querySelector("[data-medit]")
+      if (!btn) throw new Error(`第 ${row} 行没有「编辑」按钮`)
+      btn.onclick({ stopPropagation() {} })
+      return el("msBody").querySelector('[data-ms="nickname"]')
+    },
     /** 手机抽屉里那一格的输入框 */
     typeMobile(key, value) {
       const inp = el("msBody").querySelector(`[data-ms="${key}"]`)

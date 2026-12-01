@@ -613,6 +613,29 @@ await check("手机抽屉：改一格的输入会进草稿并落到保存请求�
   must(saves[0].body.rows[0].values.note === "抽屉里写的", `抽屉里的改动没进请求：${JSON.stringify(saves[0].body.rows[0].values)}`)
 })
 
+/* ------------------- ⑦c 手机抽屉里的群昵称候选 ------------------- */
+
+await check("手机抽屉里的群昵称也能弹候选：聚焦弹、点一下填入、收起抽屉时关掉", async () => {
+  const data = makeData()
+  data.roster.candidates = ["随伦", "听雨"]
+  const phone = boot({ dataFor: () => data, narrow: true })
+  await settle(phone)
+  const inp = phone.openMobile(10)
+  inp.value = ""
+  inp.onfocus()
+  must(phone.el("nickpick").classList.contains("open"), "手机抽屉里聚焦群昵称没弹候选")
+  const opts = [...phone.el("nickpick").querySelectorAll("[data-nick]")]
+  must(opts.length > 0, "候选浮层里一个昵称都没有")
+  opts[0].onclick({ stopPropagation() {} })
+  must(inp.value === opts[0].dataset.nick, "点了候选没填进抽屉里的群昵称")
+  must(!phone.el("nickpick").classList.contains("open"), "选完候选没收起")
+  /** 再开一次：收起抽屉时浮层必须一起关，别留在下面的表格上 */
+  inp.onfocus()
+  must(phone.el("nickpick").classList.contains("open"), "第二次聚焦没弹候选")
+  await phone.click("msClose")
+  must(!phone.el("nickpick").classList.contains("open"), "收起抽屉后候选还挂着")
+})
+
 /* ------------------- ⑦b 手机档昵称格只读 + 浮层到时自动收 ------------------- */
 
 await check("手机档昵称格只读：不弹候选、改昵称走「编辑」抽屉；桌面照旧能直接改", async () => {

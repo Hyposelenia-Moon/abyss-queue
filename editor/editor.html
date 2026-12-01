@@ -3054,7 +3054,11 @@ window.addEventListener('error', ev => {
       if (cell) place($('picker'), cell)
     }
   }
-  function closeMobile() { msRow = null; $('msheet').classList.remove('on') }
+  function closeMobile() {
+    msRow = null
+    $('msheet').classList.remove('on')
+    closeNickPicker()
+  }
   function refreshMobile() {
     if (!msRow) return
     const s = sheet(); const r = s && s.rows.find(x => x.row === msRow)
@@ -3069,10 +3073,16 @@ window.addEventListener('error', ev => {
       `<div class="msrow"><label>难度及目标 *</label><span class="pick goal" data-pick="goal">${goalCellHTML(v('goal'))}</span></div>` +
       `<div class="msrow"><label>备注</label><input data-ms="note" value="${esc(v('note'))}" ${ro}></div>` +
       `<div class="msrow"><label>完成情况</label><span class="pick statcell" data-pick="status">${statusChipsHTML(v('status'))}</span></div>`
-    $('msBody').querySelectorAll('[data-ms]').forEach(inp => inp.oninput = () => {
-      mark(msRow, inp.dataset.ms, inp.value)
-      const cur = sheet().rows.find(x => x.row === msRow)
-      $('msTitle').textContent = '编辑 · ' + (cur ? value(cur, 'nickname') : '')
+    /* 手机档表格里的昵称格是只读的，抽屉是唯一能改昵称的地方，所以候选浮层也要挂到这里
+       （否则手机上永远弹不出群昵称候选） */
+    $('msBody').querySelectorAll('[data-ms]').forEach(inp => {
+      inp.oninput = () => {
+        mark(msRow, inp.dataset.ms, inp.value)
+        const cur = sheet().rows.find(x => x.row === msRow)
+        $('msTitle').textContent = '编辑 · ' + (cur ? value(cur, 'nickname') : '')
+        if (inp.dataset.ms === 'nickname') syncNickPicker(inp)
+      }
+      if (inp.dataset.ms === 'nickname') inp.onfocus = () => showNickPicker(inp)
     })
     $('msBody').querySelectorAll('[data-pick]').forEach(sp => sp.onclick = e => {
       e.stopPropagation()
