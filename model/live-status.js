@@ -21,6 +21,8 @@ const emptyState = () => ({
   version: VERSION,
   initialized: false,
   rooms: {},
+  /** 只看过一眼的主播封面（按 uid 存，和房间记录分开）：房间记录过期后卡片仍能显示封面 */
+  covers: {},
   uidRoom: {},
   roomAlias: {},
   pending: {},
@@ -99,6 +101,7 @@ export class LiveStatus {
     if (raw && typeof raw === "object") {
       state.initialized = Boolean(raw.initialized)
       if (raw.rooms && typeof raw.rooms === "object") state.rooms = raw.rooms
+      if (raw.covers && typeof raw.covers === "object") state.covers = raw.covers
       if (raw.uidRoom && typeof raw.uidRoom === "object") state.uidRoom = raw.uidRoom
       if (raw.roomAlias && typeof raw.roomAlias === "object") state.roomAlias = raw.roomAlias
       if (raw.pending && typeof raw.pending === "object") state.pending = raw.pending
@@ -142,9 +145,23 @@ export class LiveStatus {
       link: `https://live.bilibili.com/${roomId}`,
       checkedAt: num(room.checkedAt),
       title: trimText(room.title),
-      cover: trimText(room.cover),
+      cover: trimText(room.cover) || this.coverFor({ uid: room.uid, roomId }),
       area: trimText(room.area),
     }
+  }
+  /**
+   * 只取封面：房间记录过期（超过 10 分钟没刷新）或还没刷新过时，`lookup()` 会给 null，
+   * 但封面是「见过就一直留着」的资料，卡片上不必因为它没开播就退回首字占位。
+   */
+  coverFor(entry) {
+    const e = typeof entry === "string" ? { text: entry } : entry
+    const state = this.load()
+    const uid = String(e?.uid ?? "").trim()
+    const roomId = this.#canonical(e?.roomId || state.uidRoom?.[uid] || "")
+    const direct = uid ? trimText(state.covers?.[uid]) : ""
+    if (direct) return direct
+    const roomUid = roomId ? String(state.rooms?.[roomId]?.uid ?? "") : ""
+    return trimText(state.covers?.[roomUid]) || ""
   }
   roomOf(entry) {
     const e = typeof entry === "string" ? { text: entry } : entry
@@ -172,15 +189,17 @@ export class LiveStatus {
     const prev = state.rooms?.[roomId]
     if (!state.uidRoom || typeof state.uidRoom !== "object") state.uidRoom = {}
     if (!state.pending || typeof state.pending !== "object") state.pending = {}
+    const cover = coverOf(info) || trimText(prev?.cover)
     state.rooms[roomId] = {
       uid,
       live: 1,
       checkedAt: at,
       failedAt: 0,
       title: trimText(info?.title) || trimText(prev?.title),
-      cover: coverOf(info) || trimText(prev?.cover),
+      cover,
       area: areaOf(info) || trimText(prev?.area),
     }
+    if (cover) state.covers[uid] = cover
     state.uidRoom[uid] = roomId
     const started = !(num(prev?.live) === 1)
     if (started) state.pending[roomId] = { roomId, uid, live: 1 }
@@ -269,15 +288,17 @@ export class LiveStatus {
       if (state.rooms[rawRoom]) delete state.rooms[rawRoom]
     }
     // 标题 / 封面 / 分区留着给开播卡片用；本次没取到就沿用上一次的值，不把已有的资料冲掉
+    const cover = coverOf(info) || trimText(prev?.cover)
     state.rooms[roomId] = {
       uid,
       live,
       checkedAt: at,
       failedAt: 0,
       title: trimText(info?.title) || trimText(prev?.title),
-      cover: coverOf(info) || trimText(prev?.cover),
+      cover,
       area: areaOf(info) || trimText(prev?.area),
     }
+    if (cover) state.covers[uid] = cover
     state.uidRoom[uid] = roomId
     if (!baseline && state.initialized && prev?.uid && num(prev.live) !== 1 && live === 1) {
       const event = { roomId, uid, live }

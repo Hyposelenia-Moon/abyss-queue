@@ -4,6 +4,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { anchorLiveStatusText, anchorLiveView } from "../components/render.js"
+import { liveLookup as lookupLive } from "../modules/anchor-live.js"
 import { fetchCoverUri, renderAnchorLiveImg } from "../components/render-html.js"
 import { createChecker } from "./_helper.mjs"
 
@@ -283,7 +284,32 @@ check("开播卡片排版：封面独占上方、不裁切不拉伸；封面上�
   assert.ok(hero > 0 && rec > hero, "推荐程度要排在封面块之后")
   assert.match(tpl, /<span class="reclab">推荐程度<\/span>/)
   assert.equal((tpl.match(/\{\{link\}\}/g) ?? []).length, 0)
-  assert.match(tpl, /\.qrow\s*\{[^}]*font-size:\s*18px/)
+  assert.match(tpl, /\.qrow\s*\{[^}]*font-size:\s*23px/)
+  assert.match(tpl, /\.title\s*\{[^}]*font-size:\s*46px/)
+  assert.match(tpl, /\.reclab\s*\{[^}]*font-size:\s*21px[^}]*font-weight:\s*600/)
+  assert.match(tpl, /\.qsheet\s*\{[^}]*font-size:\s*22px[^}]*font-weight:\s*700/)
+  assert.match(tpl, /\.skrow \.sheet\s*\{[^}]*flex:\s*0 0 150px[^}]*font-size:\s*21px[^}]*font-weight:\s*600/)
+  assert.match(tpl, /\.qtag\s*\{[^}]*font-size:\s*20px[^}]*font-weight:\s*600/)
+})
+
+check("房间记录过期时 liveLookup 仍把封面带出来（卡片不退回首字占位）", () => {
+  const hit = lookupLive({ uid: "1001" }, { lookup: () => null, coverFor: () => "https://i0.hdslb.com/a.jpg" })
+  assert.equal(hit.state, "off")
+  assert.equal(hit.cover, "https://i0.hdslb.com/a.jpg")
+  const merged = lookupLive({ uid: "1001" }, {
+    lookup: () => ({ state: "off", label: "未开播", cover: "" }),
+    coverFor: () => "https://i0.hdslb.com/b.jpg",
+  })
+  assert.equal(merged.cover, "https://i0.hdslb.com/b.jpg")
+  assert.equal(lookupLive({ uid: "1001" }, { lookup: () => null, coverFor: () => "" }), null)
+})
+
+check("reclab 与榜名加粗，字号整体放大", () => {
+  const sheetRule = (tpl.match(/\.qsheet\s*\{([^}]*)\}/) ?? [])[1] ?? ""
+  assert.match(sheetRule, /font-weight:\s*700/)
+  const skrow = (tpl.match(/\.skrow \.sheet\s*\{([^}]*)\}/) ?? [])[1] ?? ""
+  assert.match(skrow, /font-weight:\s*600/)
+  assert.match(tpl, /\.qrow\s*\{[^}]*font-size:\s*23px/)
 })
 
 check("`#主播 X` 开播与没开播都走同一张卡片，开播状态跟一行文字", () => {
@@ -293,9 +319,10 @@ check("`#主播 X` 开播与没开播都走同一张卡片，开播状态跟一�
   assert.match(detail, /entry:\s*\{\s*head:/)
   assert.doesNotMatch(detail, /reply\(text, true\)/)
 })
-check("卡片页头按 isLive 写「直播中 / 未开播」，未开播用灰字", () => {
-  assert.match(tpl, /\{\{if isLive\}\}<span class="count status">直播中<\/span>/)
-  assert.match(tpl, /\{\{else\}\}<span class="count status off">未开播<\/span>\{\{\/if\}\}/)
+check("卡片页头不再写开播状态：那一行已经跟图下文字重复", () => {
+  assert.doesNotMatch(tpl, /count status/)
+  assert.doesNotMatch(tpl, /\{\{if isLive\}\}/)
+  assert.match(tpl, /<div class="title">\s*<span>\{\{name\}\}<\/span>\s*<\/div>/)
 })
 
 check("分区是纯数字 id 时不显示，带文字的分区照常显示", () => {
@@ -309,7 +336,7 @@ check("分区是纯数字 id 时不显示，带文字的分区照常显示", () 
 check("开播卡片：强项只写榜名不写「强项」二字（免得长短不一错位）、空队列不重复提示、页脚不重复直播间地址", () => {
   assert.match(tpl, /<span class="sheet">\{\{s\.sheet\}\}<\/span>/, "强项行的榜名写法变了")
   assert.equal((tpl.match(/强项/g) ?? []).length, 0, "卡片里还写着「强项」二字")
-  assert.match(tpl, /\.skrow \.sheet\s*\{[^}]*flex:\s*0 0 120px[^}]*white-space:\s*nowrap/)
+  assert.match(tpl, /\.skrow \.sheet\s*\{[^}]*flex:\s*0 0 150px[^}]*font-size:\s*21px[^}]*font-weight:\s*600[^}]*white-space:\s*nowrap/)
   assert.match(tpl, /\{\{if total\}\}<span class="qsum">/)
   assert.equal((tpl.match(/\{\{link\}\}/g) ?? []).length, 0)
 })

@@ -10,6 +10,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { execFileSync } from "node:child_process"
+import { helpCfg, helpList } from "../resources/queue/help-cfg.js"
 import { createRequire } from "node:module"
 import { pathToFileURL } from "node:url"
 import { fileURLToPath } from "node:url"
@@ -261,37 +262,9 @@ const cases = [
     tpl: "queue/help",
       data: {
         ...theme,
-        title: "三路深渊排队 · 帮助",
-        subTitle: "查询 / 填报 / 主播 / 维护",
-        note: "报名与改表在 #排队 回复里的在线编辑器里做；本页只列指令。",
+        ...helpCfg,
         version: "Created By Yunzai-Bot 3.1.3 & 三路深渊排队 1.0.0",
-        helpGroups: [
-          {
-            group: "查询与填报",
-            list: [
-              { title: "#排队", desc: "总览 + 我的排队信息" },
-              { title: "#排队 <榜>", desc: "单榜队列；榜名可写 危战 / 剧诗 / 深渊 / 枪战" },
-              { title: "#退队 <榜>", desc: "退出该榜排队（一次一个榜）" },
-              { title: "#退队 全部", desc: "退出所有榜的排队" },
-            ],
-          },
-          {
-            group: "主播与直播",
-            list: [
-              { title: "#主播", desc: "三个榜的主播合并成一张表" },
-              { title: "#主播 <榜>", desc: "只看该榜主播" },
-              { title: "#主播 <名字>", desc: "详情与开播状态（含链接）" },
-              { title: "#开播提醒", desc: "查看 / 开关开播提醒，可只选某位主播" },
-            ],
-          },
-          {
-            group: "管理与维护",
-            list: [
-              { title: "#插队", desc: "把指定成员挪到所有排队中的最前面（白名单管理员）" },
-              { title: "#排队同步名单", desc: "手动推一次群成员名单（主人）" },
-            ],
-          },
-        ],
+        helpGroups: helpList,
       },
     },
 ]

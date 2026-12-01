@@ -15,7 +15,15 @@ export const anchorMatches = (value, name, aliasMap = aliases()) => {
     .some(part => canonicalAnchor(part, aliasMap) === want)
 }
 
-export const liveLookup = entry => (config.anchor_live?.enable ? liveStatus.lookup(entry) : null)
+export const liveLookup = (entry, status = liveStatus) => {
+  if (!config.anchor_live?.enable) return null
+  const hit = status.lookup(entry)
+  const cover = typeof status.coverFor === "function" ? status.coverFor(entry) : ""
+  if (hit) return hit.cover || !cover ? hit : { ...hit, cover }
+  // 房间记录还没刷新过或已过期：至少把见过的封面带出去，卡片上不必退回首字占位
+  if (!cover) return null
+  return { state: "off", label: "未开播", roomId: "", uid: "", link: "", checkedAt: 0, title: "", cover, area: "" }
+}
 
 export const refreshAnchorLiveDetailed = (models, at = Date.now(), opts = {}) => liveStatus.refreshDetailed(models, at, opts)
 

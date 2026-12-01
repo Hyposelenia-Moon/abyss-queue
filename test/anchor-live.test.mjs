@@ -825,6 +825,20 @@ await (async () => {
     const newRoom = modelsOf(2)
     assert.deepEqual(await live.refresh(newRoom, NOW + 4000, { force: true }), [])
   })
+  await check("封面见过就一直留着：房间记录过期后 coverFor 仍给封面，lookup 照旧 null", async () => {
+    const file = path.join(ENV.dir, "cover-cache.json")
+    let now = NOW
+    const live = new LiveStatus({ file, now: () => now, ttl: 1000, stale: 600_000 })
+    live.noteExternalStart({ roomId: "1960", uid: "1001", title: "旧标题", cover: "https://i0.hdslb.com/a.jpg" })
+    assert.equal(live.lookup({ roomId: "1960" }).cover, "https://i0.hdslb.com/a.jpg")
+    now = NOW + 60 * 60 * 1000
+    assert.equal(live.lookup({ roomId: "1960" }), null, "超过 stale 不再报状态")
+    assert.equal(live.coverFor({ roomId: "1960" }), "https://i0.hdslb.com/a.jpg")
+    assert.equal(live.coverFor({ uid: "1001" }), "https://i0.hdslb.com/a.jpg")
+    const restarted = new LiveStatus({ file, now: () => now })
+    assert.equal(restarted.coverFor({ uid: "1001" }), "https://i0.hdslb.com/a.jpg", "重启后仍能从文件读回")
+    assert.equal(restarted.coverFor({ uid: "2002" }), "")
+  })
   await finish()
 })()
 
