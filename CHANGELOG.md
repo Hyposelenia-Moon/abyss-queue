@@ -2,6 +2,18 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.17.4
+
+修掉「游戏名联动在线上一个都带不出来」：数据目录不再写死两层上级。
+
+- `editor/game-names.js`：新增 `resolveDataDirs()`，从插件目录往上逐级找 `data/PlayerData/gs` 与
+  `plugins/Axiu-Plugin/data/stoken`（也认 `app/plugins/...`），取第一个真实存在的；两个都找不到时启动后只记一次 info，
+  不再静默全空。环境变量 `ABYSS_STOKEN_DIR` / `ABYSS_PLAYER_DATA_DIR` 覆盖照旧。
+  根因：插件装在 `<机器人根>/app/plugins/abyss-queue` 时，原来的 `path.resolve(PLUGIN_ROOT, "..", "..")` 会算到
+  `<根>/app`，于是去 `<根>/app/data/PlayerData/gs` 找缓存，而 `genshin` 写的是 `<根>/data/PlayerData/gs` ⇒ 所有昵称都返回空。
+- 断言：`editor/test/game-names.test.mjs` 8 → **10**（两种安装布局都能定位；两个目录都找不到时返回空数组且不抛）。
+- 文档：`docs/编辑器-页面.md`、`docs/架构.md`、`README.md`、`editor/README.md`。
+
 ## 4.17.3
 
 群昵称自动带游戏名改成「停手半秒就查」，不再依赖失焦事件。

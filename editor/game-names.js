@@ -8,20 +8,79 @@
  *      其中 `name` 就是原神游戏名。
  *
  * 取不到就返回空数组（未绑定、cookie/缓存缺失、文件坏了都算），页面据此什么也不填。
- * 路径可用环境变量覆盖，测试用临时目录；生产按机器人根目录的相对位置推导。
+ * 路径可用环境变量覆盖，测试用临时目录；生产从插件目录往上逐级找（见 resolveDataDirs）。
  */
 import fs from "node:fs"
 import path from "node:path"
+import { log } from "../components/logger.js"
 
 const EDITOR_ROOT = path.resolve(import.meta.dirname, "..")
 const PLUGIN_ROOT = path.resolve(EDITOR_ROOT, "..")
-const BOT_ROOT = path.resolve(PLUGIN_ROOT, "..", "..")
 
-export const DEFAULT_STOKEN_DIR = path.join(BOT_ROOT, "plugins", "Axiu-Plugin", "data", "stoken")
-export const DEFAULT_PLAYER_DIR = path.join(BOT_ROOT, "data", "PlayerData", "gs")
+/** 从插件目录往上的各级目录（最多 6 级，到盘符/文件系统根就停） */
+const ANCESTORS = (() => {
+  const out = []
+  let dir = PLUGIN_ROOT
+  for (let i = 0; i < 6; i += 1) {
+    out.push(dir)
+    const up = path.resolve(dir, "..")
+    if (up === dir) break
+    dir = up
+  }
+  return out
+})()
+
+const isDir = target => {
+  try {
+    return fs.statSync(target).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+const firstDir = candidates => candidates.find(isDir) ?? ""
+
+/**
+ * 找两个数据目录：从插件目录往上逐级试，第一个真实存在的就用它。
+ *
+ * 不能写死 `PLUGIN_ROOT/../..`：插件可能装在 `<机器人根>/plugins/<名>`，也可能装在
+ * `<机器人根>/app/plugins/<名>`。后者按两层上级会算成 `<机器人根>/app`，于是去找
+ * `<根>/app/data/PlayerData/gs`，而 genshin 写的是 `<根>/data/PlayerData/gs`——
+ * 2026-12-01 线上「游戏名一个都带不出来」就是这个层级差。
+ *
+ * @param {{roots?: string[]}} [opts]
+ * @returns {{stoken: string, player: string}} 找不到的给空串
+ */
+export const resolveDataDirs = ({ roots = ANCESTORS } = {}) => {
+  const players = []
+  const stokens = []
+  for (const root of roots) {
+    players.push(path.join(root, "data", "PlayerData", "gs"))
+    stokens.push(path.join(root, "plugins", "Axiu-Plugin", "data", "stoken"))
+    stokens.push(path.join(root, "app", "plugins", "Axiu-Plugin", "data", "stoken"))
+  }
+  return { stoken: firstDir(stokens), player: firstDir(players) }
+}
+
+const RESOLVED = resolveDataDirs()
+
+export const DEFAULT_STOKEN_DIR = RESOLVED.stoken
+export const DEFAULT_PLAYER_DIR = RESOLVED.player
 
 const stokenDir = () => process.env.ABYSS_STOKEN_DIR || DEFAULT_STOKEN_DIR
 const playerDir = () => process.env.ABYSS_PLAYER_DATA_DIR || DEFAULT_PLAYER_DIR
+
+let warnedMissing = false
+
+/** 两个目录都没找到时只在日志里说一次，别每次请求都刷屏 */
+const warnMissingDirs = () => {
+  if (warnedMissing) return
+  warnedMissing = true
+  log(
+    "info",
+    "[abyss-queue] 原神游戏名联动：没找到 PlayerData/gs 或 Axiu-Plugin 的 stoken 目录，自动带出游戏名暂不可用（可用 ABYSS_PLAYER_DATA_DIR / ABYSS_STOKEN_DIR 指定）",
+  )
+}
 
 const unquote = value => {
   let text = String(value ?? "").trim()
@@ -90,8 +149,12 @@ function gameNameOf(uid, root = playerDir()) {
 export function gameAccountsOf(qq, opts = {}) {
   const id = String(qq ?? "").trim()
   if (!/^\d{5,12}$/.test(id)) return []
-  const sdir = opts.stokenDir || stokenDir()
-  const pdir = opts.playerDir || playerDir()
+  const sdir = opts.stokenDir ?? stokenDir()
+  const pdir = opts.playerDir ?? playerDir()
+  if (!sdir || !pdir) {
+    warnMissingDirs()
+    return []
+  }
   let text = ""
   try {
     text = fs.readFileSync(path.join(sdir, `${id}.yaml`), "utf8")

@@ -19,6 +19,7 @@
 
 跨插件只读的一处例外：`game-names.js` 读 `plugins/Axiu-Plugin/data/stoken/<QQ>.yaml` 与机器人根 `data/PlayerData/gs/<UID>.json`
 （`genshin` 插件落盘的资料），只取原神游戏名、只回名字不露 UID；两个插件缺一个或没有缓存就静默跳过，不影响填表。
+目录从插件目录往上逐级自动定位（`<根>/plugins/...` 与 `<根>/app/plugins/...` 都认），也可用 `ABYSS_STOKEN_DIR` / `ABYSS_PLAYER_DATA_DIR` 指定。
 
 本目录自己的文件按职责分（完整目录树见 [`../docs/开发说明.md`](../docs/开发说明.md)）：
 

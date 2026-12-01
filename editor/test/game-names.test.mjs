@@ -13,7 +13,7 @@ fs.mkdirSync(playerDir, { recursive: true })
 process.env.ABYSS_STOKEN_DIR = stokenDir
 process.env.ABYSS_PLAYER_DATA_DIR = playerDir
 
-const { parseStoken, gameAccountsOf } = await import("../game-names.js")
+const { parseStoken, gameAccountsOf, resolveDataDirs } = await import("../game-names.js")
 
 const STOKEN = [
   "100000002:",
@@ -95,6 +95,40 @@ try {
     )
     const got = gameAccountsOf("100000004")
     if (got.length !== 1) throw new Error(`同名的两个账号应去重成一个，实际 ${JSON.stringify(got)}`)
+  })
+check("两种安装布局都能找到数据目录：<根>/plugins 与 <根>/app/plugins", () => {
+    const a = path.join(tmp, "bot-a")
+    for (const rel of ["plugins/abyss-queue", "data/PlayerData/gs", "plugins/Axiu-Plugin/data/stoken"]) {
+      fs.mkdirSync(path.join(a, rel), { recursive: true })
+    }
+    const gotA = resolveDataDirs({ roots: [path.join(a, "plugins/abyss-queue"), path.join(a, "plugins"), a] })
+    if (gotA.player !== path.join(a, "data/PlayerData/gs")) throw new Error(`布局 A 的玩家目录不对：${gotA.player}`)
+    if (gotA.stoken !== path.join(a, "plugins/Axiu-Plugin/data/stoken")) throw new Error(`布局 A 的 stoken 目录不对：${gotA.stoken}`)
+
+    const b = path.join(tmp, "bot-b")
+    for (const rel of ["app/plugins/abyss-queue", "data/PlayerData/gs", "app/plugins/Axiu-Plugin/data/stoken"]) {
+      fs.mkdirSync(path.join(b, rel), { recursive: true })
+    }
+    const gotB = resolveDataDirs({
+      roots: [path.join(b, "app/plugins/abyss-queue"), path.join(b, "app/plugins"), path.join(b, "app"), b],
+    })
+    if (gotB.player !== path.join(b, "data/PlayerData/gs")) throw new Error(`布局 B 的玩家目录不对：${gotB.player}`)
+    if (gotB.stoken !== path.join(b, "app/plugins/Axiu-Plugin/data/stoken")) throw new Error(`布局 B 的 stoken 目录不对：${gotB.stoken}`)
+  })
+
+  check("两个目录都找不到 → 空串，查询给空数组且不抛", () => {
+    const empty = path.join(tmp, "nothing-here")
+    const got = resolveDataDirs({ roots: [empty] })
+    if (got.player !== "" || got.stoken !== "") throw new Error(`找不到时该给空串，实际 ${JSON.stringify(got)}`)
+    let threw = ""
+    let names = null
+    try {
+      names = gameAccountsOf("100000001", { stokenDir: got.stoken, playerDir: got.player })
+    } catch (err) {
+      threw = String(err?.message ?? err)
+    }
+    if (threw) throw new Error(`找不到目录时不该抛：${threw}`)
+    if (!Array.isArray(names) || names.length) throw new Error(`应返回空数组，实际 ${JSON.stringify(names)}`)
   })
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true })

@@ -29,6 +29,7 @@ pnpm install --filter=abyss-queue
 
 > 上一条可选联动要读另外两个插件的数据：`Axiu-Plugin` 的 `data/stoken/<QQ>.yaml`（QQ → 原神 UID）与
 > `genshin` 插件落盘的 `data/PlayerData/gs/<UID>.json`（UID → 游戏名）。两个都没装或没有缓存时，这项功能什么都不填，不影响填表。
+> 两处数据目录由编辑器从插件目录往上逐级自动定位，装成 `<根>/plugins/...` 或 `<根>/app/plugins/...` 都能找到。
 
 然后三步：
 
