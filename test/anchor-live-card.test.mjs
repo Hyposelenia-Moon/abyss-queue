@@ -261,6 +261,20 @@ check("开播卡片模板：云雾磨砂底 + 封面回落首字 + 队列行 + �
   assert.match(tpl, /width:\s*760px/)
 })
 
+check("开播卡片排版：封面独占上方、不裁切不拉伸；封面上方没有文字块，推荐程度挪到下方", () => {
+  assert.match(tpl, /\.cover\s*\{[^}]*width:\s*100%[^}]*height:\s*auto/)
+  assert.doesNotMatch(tpl, /object-fit\s*:/)
+  assert.doesNotMatch(tpl, /class="hmeta"/)
+  assert.doesNotMatch(tpl, /class="ltitle"/)
+  assert.doesNotMatch(tpl, /class="llink"/)
+  const hero = tpl.indexOf('class="hero"')
+  const rec = tpl.indexOf('class="recbar"')
+  assert.ok(hero > 0 && rec > hero, "推荐程度要排在封面块之后")
+  assert.match(tpl, /<span class="reclab">推荐程度<\/span>/)
+  assert.equal((tpl.match(/\{\{link\}\}/g) ?? []).length, 0)
+  assert.match(tpl, /\.qrow\s*\{[^}]*font-size:\s*18px/)
+})
+
 check("`#主播 X` 开播与没开播都走同一张卡片，开播状态跟一行文字", () => {
   assert.match(app, /replyAnchorDetail\(/)
   assert.match(detail, /renderAnchorLiveImg\(/)
@@ -282,9 +296,9 @@ check("分区是纯数字 id 时不显示，带文字的分区照常显示", () 
 })
 
 check("开播卡片排版：强项标签不折行、空队列不重复提示、页脚不重复直播间地址", () => {
-  assert.match(tpl, /\.skrow \.sheet\s*\{[^}]*flex:\s*0 0 120px[^}]*white-space:\s*nowrap/)
+  assert.match(tpl, /\.skrow \.sheet\s*\{[^}]*flex:\s*0 0 132px[^}]*white-space:\s*nowrap/)
   assert.match(tpl, /\{\{if total\}\}<span class="qsum">/)
-  assert.equal((tpl.match(/\{\{link\}\}/g) ?? []).length, 1)
+  assert.equal((tpl.match(/\{\{link\}\}/g) ?? []).length, 0)
 })
 
 finish()

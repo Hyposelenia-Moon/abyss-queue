@@ -50,7 +50,7 @@
         color: var(--aq-ink);
         background-color: var(--aq-canvas);
         font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;
-        font-size: 17px;
+        font-size: 19px;
         font-weight: normal;
       }
       .card { display: flex; flex-direction: column; gap: 14px; }
@@ -72,60 +72,48 @@
       .title .count { font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif; font-size: 14.5px; font-weight: 600; letter-spacing: 0; }
       .title .count.status { color: #1d5a3f; }
 
-      /* 开播主卡：封面 + 标题 / 分区 / 链接 */
+      /* 开播主卡：封面独占上方（等比铺满卡片宽度，不裁切、不拉伸），推荐程度单独一行 */
       .hero {
-        display: flex;
-        gap: 16px;
-        padding: 16px;
+        display: block;
+        padding: 0;
+        overflow: hidden;
         background: var(--aq-paper);
         border: 1px solid var(--aq-rule);
         border-radius: var(--aq-r-lg);
         box-shadow: var(--aq-sh-1);
       }
-      .cover {
-        flex: 0 0 240px;
-        width: 240px;
-        height: 150px;
-        object-fit: cover;
-        border-radius: var(--aq-r-md);
-        background: var(--aq-sunk-2);
-      }
+      .cover { display: block; width: 100%; height: auto; background: var(--aq-sunk-2); }
       .cover.ph {
         display: flex;
         align-items: center;
         justify-content: center;
+        aspect-ratio: 16 / 9;
         color: var(--aq-abyss-deep);
         font-family: "GenshinNumber", "GenshinTitle", serif;
-        font-size: 56px;
+        font-size: 84px;
         letter-spacing: 2px;
         background: var(--aq-abyss-tint);
-        border: 1px solid rgba(27, 58, 143, 0.12);
       }
-      .hmeta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-      .row1 { display: flex; align-items: center; gap: 8px; }
+      .recbar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 18px;
+        border: 1px solid var(--aq-rule);
+        border-radius: var(--aq-r-lg);
+        box-shadow: var(--aq-sh-1);
+      }
+      .reclab { color: var(--aq-ink-3); font-size: 16px; letter-spacing: 0.08em; }
       .rec {
-        padding: 1px 10px;
+        padding: 2px 14px;
         border-radius: var(--aq-r-sm);
         color: var(--t-neutral-fg);
         background: var(--t-neutral-bg);
         border: 1px solid var(--t-neutral-bd);
-        font-size: 13.5px;
-        line-height: 21px;
+        font-size: 17px;
+        line-height: 28px;
       }
       .rec.on { color: var(--aq-gold); background: var(--aq-gold-tint); border-color: rgba(180, 140, 69, 0.35); }
-      .duty { color: var(--aq-ink-3); font-size: 13.5px; }
-      .ltitle {
-        color: var(--aq-ink);
-        font-size: 19px;
-        font-weight: 600;
-        line-height: 1.4;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .larea { color: var(--aq-ink-3); font-size: 13.5px; }
-      .llink { color: var(--aq-abyss); font-size: 13px; }
 
       .skills {
         display: flex;
@@ -137,8 +125,8 @@
         border-radius: var(--aq-r-lg);
         box-shadow: var(--aq-sh-1);
       }
-      .skrow { display: flex; gap: 12px; font-size: 14px; line-height: 1.6; }
-      .skrow .sheet { flex: 0 0 120px; color: var(--aq-ink-3); font-size: 13px; white-space: nowrap; }
+      .skrow { display: flex; gap: 12px; font-size: 16px; line-height: 1.6; }
+      .skrow .sheet { flex: 0 0 132px; color: var(--aq-ink-3); font-size: 15px; white-space: nowrap; }
       .skrow .v { color: var(--aq-ink-2); }
 
       .qcard {
@@ -158,21 +146,21 @@
         padding: 12px 0 10px;
         border-bottom: 1px solid var(--aq-gold-line);
       }
-      .qh { color: var(--aq-gold); font-size: 14px; font-weight: 600; letter-spacing: 0.08em; }
-      .qsum { color: var(--aq-ink-3); font-size: 13px; }
+      .qh { color: var(--aq-gold); font-size: 16px; font-weight: 600; letter-spacing: 0.08em; }
+      .qsum { color: var(--aq-ink-3); font-size: 15px; }
       .qgroup { padding: 10px 0 4px; border-bottom: 1px solid var(--aq-rule); }
       .qgroup:last-child { border-bottom: 0; }
-      .qsheet { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; color: var(--aq-ink-2); font-size: 14px; font-weight: 600; }
-      .qsheet .qcnt { color: var(--aq-ink-3); font-size: 12.5px; font-weight: normal; }
-      .qrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 15px; }
+      .qsheet { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; color: var(--aq-ink-2); font-size: 16.5px; font-weight: 600; }
+      .qsheet .qcnt { color: var(--aq-ink-3); font-size: 14px; font-weight: normal; }
+      .qrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 18px; }
       .qname { color: var(--aq-ink); }
-      .qtag { padding: 0 9px; border-radius: var(--aq-r-sm); font-size: 13px; line-height: 21px; border: 1px solid var(--t-neutral-bd); background: var(--t-neutral-bg); color: var(--t-neutral-fg); }
+      .qtag { padding: 0 11px; border-radius: var(--aq-r-sm); font-size: 15.5px; line-height: 27px; border: 1px solid var(--t-neutral-bd); background: var(--t-neutral-bg); color: var(--t-neutral-fg); }
       .qtag.blue { background: var(--t-blue-bg); color: var(--t-blue-fg); border-color: var(--t-blue-bd); }
       .qtag.amber { background: var(--t-amber-bg); color: var(--t-amber-fg); border-color: var(--t-amber-bd); }
       .qtag.green { background: var(--t-green-bg); color: var(--t-green-fg); border-color: var(--t-green-bd); }
       .qtag.red { background: var(--t-red-bg); color: var(--t-red-fg); border-color: var(--t-red-bd); }
-      .qmore { padding: 4px 0 6px; color: var(--aq-ink-3); font-size: 12.5px; }
-      .empty { padding: 18px 0 10px; color: var(--aq-ink-3); font-size: 14px; }
+      .qmore { padding: 4px 0 6px; color: var(--aq-ink-3); font-size: 14.5px; }
+      .empty { padding: 20px 0 12px; color: var(--aq-ink-3); font-size: 16.5px; }
 
       .foot {
         display: flex;
@@ -180,10 +168,10 @@
         gap: 16px;
         padding: 0 4px;
         color: var(--aq-ink-3);
-        font-size: 13px;
+        font-size: 15px;
         line-height: 1.6;
       }
-      .ver { padding: 0 4px; color: var(--aq-ink-4); font-size: 12px; }
+      .ver { padding: 0 4px; color: var(--aq-ink-4); font-size: 13.5px; }
 
       /* ── 云雾磨砂底（与另外四张同一份）：底图由 render-html.js 的 themeBg 下发，缺图退回纯色画布 ── */
       html { background: #f2eef4; }
@@ -208,7 +196,7 @@
         z-index: -1;
         background: linear-gradient(180deg, rgba(255, 252, 248, 0.44), rgba(255, 252, 248, 0.24));
       }
-      .hero, .skills, .qcard {
+      .skills, .qcard, .recbar {
         background: rgba(255, 255, 255, 0.84);
         border-color: rgba(255, 255, 255, 0.78);
         backdrop-filter: blur(16px) saturate(1.1);
@@ -231,15 +219,11 @@
 
       <div class="hero">
         {{if cover}}<img class="cover" src="{{cover}}" alt="" />{{else}}<div class="cover ph">{{initial}}</div>{{/if}}
-        <div class="hmeta">
-          <div class="row1">
-            {{if recommend}}<span class="rec on">{{recommend}}</span>{{else}}<span class="rec">未评级</span>{{/if}}
-            <span class="duty">专职 · {{dutyText}}</span>
-          </div>
-          {{if isLive}}<div class="ltitle">{{liveTitle}}</div>{{/if}}
-          {{if area}}<div class="larea">{{area}}</div>{{/if}}
-          {{if link}}<div class="llink">{{link}}</div>{{/if}}
-        </div>
+      </div>
+
+      <div class="recbar">
+        <span class="reclab">推荐程度</span>
+        {{if recommend}}<span class="rec on">{{recommend}}</span>{{else}}<span class="rec">未评级</span>{{/if}}
       </div>
 
       {{if skills.length}}
