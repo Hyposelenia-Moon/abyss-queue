@@ -230,6 +230,32 @@ await check("多选的选择器（主播）：连着选两位，落表逗号分�
   must(v.includes(","), `多选没落成逗号分隔：${JSON.stringify(v)}`)
 })
 
+await check("「公共队列」是独占项：勾上就清掉其他主播，再勾别的主播又自动取消它", async () => {
+  const data = makeData()
+  data.sheets[0].options.anchor = ["公共队列", ...(data.sheets[0].options.anchor || [])]
+  const h = boot({ dataFor: () => data })
+  await h.ready()
+  const tr = h.rowNo(10)
+  h.openPicker(tr, "anchor")
+  h.pickOption(tr, "anchor", "听雨")
+  h.pickOption(tr, "anchor", "公共队列")
+  const on = [...h.pickerOf().querySelectorAll("[data-opt]")]
+    .filter(b => b.classList.contains("on")).map(b => b.dataset.opt)
+  must(on.length === 1 && on[0] === "公共队列", `勾公共队列后还亮着别的：${JSON.stringify(on)}`)
+  h.advance(1300)
+  await settle(h)
+  let last = h.posts("api/save").at(-1)
+  must(last.body.rows[0].values.anchor === "公共队列",
+    `勾公共队列没清掉其他主播：${JSON.stringify(last.body.rows[0].values.anchor)}`)
+  /** 反过来：这时再勾别的主播，公共队列要自动取消，只剩那一位 */
+  h.pickOption(tr, "anchor", "听雨")
+  h.advance(1300)
+  await settle(h)
+  last = h.posts("api/save").at(-1)
+  must(last.body.rows[0].values.anchor === "听雨",
+    `勾别的主播后没取消公共队列：${JSON.stringify(last.body.rows[0].values.anchor)}`)
+})
+
 await check("多选的选择器（完成情况）：点开连选两位主播，落表逗号分隔", async () => {
   const h = boot({})
   await h.ready()

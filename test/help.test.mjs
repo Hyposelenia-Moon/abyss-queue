@@ -30,6 +30,18 @@ check("每条命令都以 # 开头、说明不超过 30 字", () => {
   }
 })
 
+check("覆盖全部用户可见命令，且每个分组不超过 8 条", () => {
+  const titles = helpList.flatMap(g => g.list.map(i => i.title))
+  const required = [
+    "#排队", "#排队 <榜>", "#主播", "#主播 <榜>", "#主播 <名字>", "#爱播", "#排队直播状态",
+    "#关注 <主播名>", "#取关", "#退队 <榜>", "#退队 全部",
+    "#插队", "#清榜 <榜名>", "#排队同步名单", "#排队帮助",
+  ]
+  for (const t of required) assert.ok(titles.includes(t), `帮助里缺「${t}」`)
+  assert.equal(new Set(titles).size, titles.length, "有重复的命令条目")
+  for (const g of helpList) assert.ok(g.list.length <= 8, `「${g.group}」条目过多（${g.list.length}）`)
+})
+
 check("面向群友的帮助里不出现配置键 / 文件名", () => {
   const text = JSON.stringify({ helpCfg, helpList })
   assert.ok(!/config\.yaml|defSet|data\/|插件根/.test(text), "帮助里出现了开发者才需要知道的路径/配置键")

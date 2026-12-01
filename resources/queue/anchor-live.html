@@ -126,7 +126,7 @@
         box-shadow: var(--aq-sh-1);
       }
       .skrow { display: flex; gap: 12px; font-size: 16px; line-height: 1.6; }
-      .skrow .sheet { flex: 0 0 132px; color: var(--aq-ink-3); font-size: 15px; white-space: nowrap; }
+      .skrow .sheet { flex: 0 0 120px; color: var(--aq-ink-3); font-size: 15px; white-space: nowrap; }
       .skrow .v { color: var(--aq-ink-2); }
 
       .qcard {
@@ -196,7 +196,7 @@
         z-index: -1;
         background: linear-gradient(180deg, rgba(255, 252, 248, 0.44), rgba(255, 252, 248, 0.24));
       }
-      .skills, .qcard, .recbar {
+      .skills, .skills, .qcard, .recbar {
         background: rgba(255, 255, 255, 0.84);
         border-color: rgba(255, 255, 255, 0.78);
         backdrop-filter: blur(16px) saturate(1.1);
@@ -229,7 +229,7 @@
       {{if skills.length}}
       <div class="skills">
         {{each skills s}}
-        <div class="skrow"><span class="sheet">{{s.sheet}} 强项</span><span class="v">{{s.skills}}</span></div>
+        <div class="skrow"><span class="sheet">{{s.sheet}}</span><span class="v">{{s.skills}}</span></div>
         {{/each}}
       </div>
       {{/if}}

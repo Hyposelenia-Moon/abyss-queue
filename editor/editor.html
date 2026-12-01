@@ -1542,6 +1542,8 @@ window.addEventListener('error', ev => {
   let stepBusy = false
 
   const KEYS = { k:'abyss.k', u:'abyss.u', s:'abyss.s', a:'abyss.a' }
+  /** 「选择主播」里的公共队列占位：与具体主播互斥（勾它表示不挑主播） */
+  const PUBLIC_ANCHOR_OPT = '公共队列'
   /**
    * 凭据分箱：口令 `k` 存 localStorage，身份 `u/s/a` 只存 sessionStorage。
    *
@@ -2376,9 +2378,26 @@ window.addEventListener('error', ev => {
       e.stopPropagation()
       const o = b.dataset.opt
       if (multi) {
-        const i = picked.indexOf(o)
-        if (i >= 0) picked.splice(i, 1); else picked.push(o)
-        b.classList.toggle('on', picked.includes(o))
+        if (key === 'anchor' && o === PUBLIC_ANCHOR_OPT) {
+          /** 「公共队列」是独占项：勾上它就把别的主播清掉（它表示"不挑主播"） */
+          picked.length = 0
+          picked.push(PUBLIC_ANCHOR_OPT)
+          host.querySelectorAll('[data-opt]').forEach(x => x.classList.toggle('on', x.dataset.opt === PUBLIC_ANCHOR_OPT))
+        } else {
+          /** 反过来：勾了别的主播，就自动取消「公共队列」 */
+          if (key === 'anchor') {
+            const pub = picked.indexOf(PUBLIC_ANCHOR_OPT)
+            if (pub >= 0) picked.splice(pub, 1)
+          }
+          const i = picked.indexOf(o)
+          if (i >= 0) picked.splice(i, 1); else picked.push(o)
+          b.classList.toggle('on', picked.includes(o))
+          if (key === 'anchor') {
+            host.querySelectorAll('[data-opt]').forEach(x => {
+              if (x.dataset.opt === PUBLIC_ANCHOR_OPT) x.classList.toggle('on', picked.includes(PUBLIC_ANCHOR_OPT))
+            })
+          }
+        }
         const cnt = host.querySelector('.pkcount'); if (cnt) cnt.textContent = '已选 ' + picked.length
         mark(row, key, picked.join(','))
       } else {

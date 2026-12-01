@@ -457,7 +457,7 @@ export function anchorLiveView(models, name, { liveLookup = null, limit = 8 } = 
       rows.push({
         nickname: clean(row.nickname) || "—",
         status: displayStatus(row.status),
-        tone: statusTone(row.status),
+        tone: statusTone(displayStatus(row.status)),
       })
       if (kind === "queued") q += 1
       else w += 1

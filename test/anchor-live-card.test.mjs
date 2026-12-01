@@ -147,6 +147,17 @@ check("一张榜一组，每行带昵称 / 状态原文 / 色档", () => {
   assert.equal(war.summary, "排队中 2 人 · 等待开启 1 人")
 })
 
+check("排队胶囊的颜色与单榜图同一口径：攻炼复合状态按归一后的文字取色", () => {
+  const attack = {
+    name: "绝境攻炼",
+    anchors: [{ name: "阿修Axiu", duty: "攻炼", recommend: "夯", entry: [entryUrl("1960")] }],
+    rows: [{ row: 1, nickname: "复合丁", anchor: "阿修Axiu", status: "7.2排队中 7.3等待开启" }],
+  }
+  const v = anchorLiveView([attack], "阿修Axiu", { liveLookup })
+  assert.equal(v.queues[0].rows[0].status, "排队中", "复合状态要先归一成一个词")
+  assert.equal(v.queues[0].rows[0].tone, "blue", "取色按归一后的文字，与单榜图一致")
+})
+
 check("「选择主播」里写了多人（逗号 / 顿号）也能匹配到本人", () => {
   const war = view.queues.find(q => q.sheet === "幽境危战")
   assert.ok(war.rows.some(r => r.nickname === "群友甲"))
@@ -295,8 +306,10 @@ check("分区是纯数字 id 时不显示，带文字的分区照常显示", () 
   assert.equal(mixed.area, "12 · 虚拟主播")
 })
 
-check("开播卡片排版：强项标签不折行、空队列不重复提示、页脚不重复直播间地址", () => {
-  assert.match(tpl, /\.skrow \.sheet\s*\{[^}]*flex:\s*0 0 132px[^}]*white-space:\s*nowrap/)
+check("开播卡片：强项只写榜名不写「强项」二字（免得长短不一错位）、空队列不重复提示、页脚不重复直播间地址", () => {
+  assert.match(tpl, /<span class="sheet">\{\{s\.sheet\}\}<\/span>/, "强项行的榜名写法变了")
+  assert.equal((tpl.match(/强项/g) ?? []).length, 0, "卡片里还写着「强项」二字")
+  assert.match(tpl, /\.skrow \.sheet\s*\{[^}]*flex:\s*0 0 120px[^}]*white-space:\s*nowrap/)
   assert.match(tpl, /\{\{if total\}\}<span class="qsum">/)
   assert.equal((tpl.match(/\{\{link\}\}/g) ?? []).length, 0)
 })
