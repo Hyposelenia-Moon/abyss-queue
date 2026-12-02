@@ -372,33 +372,55 @@ export class AbyssQueueQuery extends AppBase {
       prev,
       models,
       now: at,
+      kind,
       cfg: {
         monthlyAt: config.notify?.monthly_at,
         monthlyEnable: config.notify?.monthly_enable,
       },
     })
+    const day = localDayKey(at)
+    if (!plan.ready) {
+      writeJson(file, plan.state)
+      log("info", `[abyss-queue] 已记录排队进度基线（${Object.keys(plan.state.rows ?? {}).length} 行）`)
+      return done
+    }
+    /* 写盘统一走这两个：都先读回最新文件，只盖本任务这一小块，别的 cron 期间写的字段原样保留 */
+    const flush = () => {
+      const cur = readState(() => readJson(file)) ?? {}
+      const next = { ...cur, ...plan.patch }
+      if (plan.patch.daily) next.daily = { ...(cur.daily ?? {}), ...plan.patch.daily }
+      if (JSON.stringify(next) !== JSON.stringify(cur)) writeJson(file, next)
+      return next
+    }
+    const mark = fn => {
+      const cur = readState(() => readJson(file)) ?? {}
+      const next = { ...cur, daily: { ...(cur.daily ?? {}) } }
+      fn(next)
+      writeJson(file, next)
+      return next
+    }
+    flush()
+
     const attackVersion = attackVersionNotice(prev, at)
     const keptAttackVersion = Number(prev?.attackVersion?.index ?? prev?.attackVersion ?? 0)
-    if (attackVersion) plan.state.attackVersion = attackVersion.index
-    else if (keptAttackVersion) plan.state.attackVersion = keptAttackVersion
+    if (attackVersion) mark(next => { next.attackVersion = attackVersion.index })
+    else if (keptAttackVersion) mark(next => { next.attackVersion = keptAttackVersion })
     else if (!prev) {
       const current = attackVersionIndex(at)
-      if (current) plan.state.attackVersion = current
+      if (current) mark(next => { next.attackVersion = current })
     }
+
     const liveDay = localDayKey(at)
+    const live = readState(() => readJson(file)) ?? {}
     const liveDaily =
-      Boolean(config.anchor_live?.enable) && atOrAfter(at, "00:00") && plan.state.daily?.live !== liveDay
-    writeJson(file, plan.state)
+      Boolean(config.anchor_live?.enable) && atOrAfter(at, "00:00") && live.daily?.live !== liveDay
     if (wantProgress && config.anchor_live?.enable) {
       try {
         const result = await refreshAnchorLiveDetailed(models, at, { force: liveDaily })
         if (result.failed) {
           log("warn", `[abyss-queue] 直播刷新未完成：成功 ${result.refreshed}/${result.total}，失败 ${result.failed}，跳过 ${result.skipped}`)
         }
-        if (liveDaily && result.failed === 0 && result.skipped === 0) {
-          plan.state.daily.live = liveDay
-          writeJson(file, plan.state)
-        }
+        if (liveDaily && result.failed === 0 && result.skipped === 0) mark(next => { next.daily.live = liveDay })
       } catch (err) {
         log("warn", `[abyss-queue] 直播状态刷新失败：${err?.message ?? err}`)
       }
@@ -410,23 +432,15 @@ export class AbyssQueueQuery extends AppBase {
         log("warn", `[abyss-queue] 周期清榜任务失败：${err?.message ?? err}`)
       }
     }
-    if (!plan.ready) {
-      log("info", `[abyss-queue] 已记录排队进度基线（${Object.keys(plan.state.rows).length} 行）`)
-      return done
-    }
     const groups = notifyGroups()
     if (wantRoster && plan.roster) {
       const pushed = await pushRoster()
       done.roster = pushed
       if (pushed?.ok) {
-        plan.state.daily.roster = localDayKey(at)
-        writeJson(file, plan.state)
+        mark(next => { next.daily.roster = day })
       } else if (pushed?.skipped) {
         /* 冷却命中说明 24 小时内已经推过，名单是今天的：把当天标记补上，别让每个 tick 都再试一遍 */
-        if (Number(pushed.age) < ROSTER_MIN_INTERVAL_MS) {
-          plan.state.daily.roster = localDayKey(at)
-          writeJson(file, plan.state)
-        }
+        if (Number(pushed.age) < ROSTER_MIN_INTERVAL_MS) mark(next => { next.daily.roster = day })
         log("info", `[abyss-queue] 群成员名单这次没推：${pushed.skipped}`)
       } else if (pushed?.error) {
         log("warn", `[abyss-queue] 群成员名单推送失败：${pushed.error}`)
@@ -440,8 +454,7 @@ export class AbyssQueueQuery extends AppBase {
         for (const [sheet, rowMap] of Object.entries(tidied?.shiftRows ?? {}))
           moved += store.remap(sheet, rowMap)
         if (moved) await store.save()
-        plan.state.daily.tidy = localDayKey(at)
-        writeJson(file, plan.state)
+        mark(next => { next.daily.tidy = day })
         done.tidy = { moved, rows: Object.keys(tidied?.shiftRows ?? {}).length }
       } catch (err) {
         log("warn", `[abyss-queue] 每日整理失败（下一个 tick 还会再试）：${err?.message ?? err}`)

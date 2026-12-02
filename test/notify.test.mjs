@@ -62,9 +62,9 @@ const readState = () => {
   }
 }
 /** 一次 tick：返回**本轮新发**的消息（把上一次的收件箱长度记下来做差） */
-const tick = async (now = D1) => {
+const tick = async (now = D1, kind = "all") => {
   const before = sent.length
-  await new AbyssQueueQuery().tick(now)
+  await new AbyssQueueQuery().tick(now, kind)
   return sent.slice(before).map(m => ({ gid: m.gid, text: flat(m.msg) }))
 }
 const flat = msg =>
@@ -274,6 +274,33 @@ console.log("\n【7】群成员名单同步：到点后当天只发一次")
     assert.equal(sent.length, again, flat(sent.at(-1)?.msg ?? ""))
     assert.equal(readState().daily.roster, "2026-10-20")
   })
+}
+
+// 【8】三条任务各算各的：patch 只交自己那几个字段，写盘时不整份覆盖
+console.log("\n【8】三条任务各算各的：patch 只含自己那几个字段")
+{
+  const { tickTasks } = await import("../modules/notify.js")
+  const models = await new Table({ file: ENV.fixture, backup: false }).read(({ models }) => [...models.values()])
+  const prev = readState()
+  const daily = tickTasks({ prev, models, now: D1, kind: "daily" })
+  check("daily 只交 open / openNotified，不碰进度字段", () =>
+    assert.deepEqual(Object.keys(daily.patch).sort(), ["open", "openNotified"]),
+  )
+  const progress = tickTasks({ prev, models, now: D1, kind: "progress" })
+  check("progress 只交 rows / shape / at，不碰待发提醒", () =>
+    assert.deepEqual(Object.keys(progress.patch).sort(), ["at", "rows", "shape"]),
+  )
+  const roster = tickTasks({ prev, models, now: D1, kind: "roster" })
+  check("roster 自己不算任何待写字段", () => assert.deepEqual(Object.keys(roster.patch), []))
+
+  const before = sent.length
+  await tick(new Date(2026, 9, 20, 12, 5, 0), "progress")
+  check("progress 轮次不重发 daily 记过的开榜提醒", () =>
+    assert.equal(sent.length, before, flat(sent.at(-1)?.msg ?? "")),
+  )
+  check("daily 记下的开榜键还在", () =>
+    assert.ok(Object.hasOwn(readState().openNotified ?? {}, "幻想真境剧诗")),
+  )
 }
 
 // 【7b】每日整理：沿用内部的 05:00 时刻，当天只调一次

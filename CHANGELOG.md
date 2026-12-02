@@ -2,6 +2,18 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.23.0
+
+三个定时任务不再互相覆盖待发通知。
+
+- `tickTasks` 接 `kind`：进度任务只算 `rows` / `shape` / `at` 与完成、回退；每日任务只算 `open` / `openNotified`；
+  名单任务只判断时刻。返回的 `patch` 只含这次真的改过的字段。
+- `apps/queue.js` 的写盘改成「读回最新 → 合并本任务的小补丁 → 落盘」，`await` 之后写 `daily.live` / `daily.roster` /
+  `daily.tidy` / `attackVersion` 也先读最新再写。之前任何一条任务结束都会把启动时读到的整份 `state` 写回，
+  于是先跑的 cron 会把别的 cron 刚写的 `openNotified` / `daily.*` 抹掉，表现为开榜提醒重复发或丢发。
+- 工程：`notify.test.mjs` 50 → **55** 条（三条 `patch` 边界 + progress 不重发 daily 的开榜提醒等）；
+  新增 `tick-merge.test.mjs` 3 条（名单推送「路上」别人写的字段不被盖掉）；两条旧行为都做过红验证。
+
 ## 4.22.0
 
 导出镜像不再挡提交，镜像也永不被当成「外部改动」导回来。

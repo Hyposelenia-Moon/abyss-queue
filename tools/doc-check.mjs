@@ -62,7 +62,7 @@ const knownCommands = (() => {
   return text.join("\n")
 })()
 
-const SUITES = { total: 71, plugin: 34, editor: 37 }
+const SUITES = { total: 72, plugin: 35, editor: 37 }
 const DEAD = ["#更新排队", "#排队强制更新", "#排队初始化", "components/init", "init.test.mjs", "abyss-editor-claims", "x-abyss-device", "#v="]
 const DEAD_SUITES = [
   "test/aliases.test.mjs",
