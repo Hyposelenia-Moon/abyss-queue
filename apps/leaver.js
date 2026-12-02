@@ -1,8 +1,6 @@
 /** `#退队 <榜>` / `#退队 全部`：取消自己在某榜（或全部榜）的排队 */
 import { PLUGIN_DSC, PLUGIN_NAME } from "../components/constants.js"
 import { log } from "../components/logger.js"
-import { insertTargetRow } from "../modules/queue.js"
-import { isDone } from "../modules/progress.js"
 import { resolveSheet, sheetChoices } from "../modules/router.js"
 import { leaveRow, tidySheet } from "../model/editor-commands.js"
 import { AppBase } from "../components/base.js"
@@ -43,40 +41,26 @@ export class AbyssQueueLeave extends AppBase {
       const qq = String(this.e?.user_id ?? "").trim()
       const names = [...new Set(this.nicknames().map(s => String(s ?? "").trim()).filter(Boolean))]
       const nick = names[0] ?? qq
-      const store = await this.store()
       const done = []
       const completed = []
       const missing = []
       const failed = []
-      const findOwnRow = (model, sheet) => {
-        for (const name of names) {
-          const hit = insertTargetRow(model, store, sheet, qq, "", name)
-          if (hit.ok) return hit
-        }
-        return insertTargetRow(model, store, sheet, qq, "", "")
-      }
       for (const sheet of wanted) {
-        const model = models.get(sheet)
-        if (!model) {
+        if (!models.get(sheet)) {
           missing.push({ sheet, reason: "表里没有这个榜" })
           continue
         }
-        const hit = findOwnRow(model, sheet)
-        if (!hit.ok) {
-          missing.push({ sheet, reason: "没在这个榜排队" })
-          continue
-        }
-        const item = model.rows.find(r => r.row === hit.row)
-        const seq = String(item?.seq ?? "").trim() || String(hit.row)
-        if (isDone(item?.status)) {
-          completed.push({ sheet, seq, status: String(item?.status ?? "").trim(), nickname: hit.nickname })
-          continue
-        }
         try {
-          await leaveRow({ caller: { qq, nick: hit.nickname || nick }, sheet, row: hit.row })
-          done.push({ sheet, row: hit.row, seq, nickname: hit.nickname })
+          /**
+           * 只把「谁要退」交给编辑器：行由它在写锁里按归属判定（`editor/leave.js`）。
+           * 机器人这边按旧行号猜、再以管理员身份清行，会把别人的报名一起清掉。
+           */
+          const out = await leaveRow({ caller: { qq, nick }, sheet, names })
+          if (out.outcome === "removed") done.push({ sheet, seq: out.seq, nickname: out.nickname })
+          else if (out.outcome === "completed") completed.push({ sheet, seq: out.seq, nickname: out.nickname })
+          else missing.push({ sheet, reason: "没在这个榜排队" })
         } catch (err) {
-          log("warn", `[abyss-queue] 退队失败（${sheet} 第 ${hit.row} 行）：${err?.message ?? err}`)
+          log("warn", `[abyss-queue] 退队失败（${sheet}）：${err?.message ?? err}`)
           failed.push({ sheet, reason: String(err?.message ?? err) })
         }
       }

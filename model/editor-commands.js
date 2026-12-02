@@ -41,22 +41,26 @@ export async function moveRow({ caller = {}, sheet, row, nick = "" } = {}) {
   return { ok: true, ...out }
 }
 
-export async function leaveRow({ caller = {}, sheet, row } = {}) {
-  const out = await serviceOf("save", "退队").save(
-    { role: "admin", identity: { qq: String(caller.qq ?? ""), nick: String(caller.nick ?? "") } },
-    {
-      sheet,
-      rows: [
-        {
-          row: Number(row),
-          clear: true,
-          values: { nickname: "", gameName: "", anchor: "", goal: "", note: "", status: "" },
-        },
-      ],
-    },
+/**
+ * 退队：只把「谁要退」交给编辑器，行由它在写锁里按归属判定（`editor/leave.js`）。
+ * 以前这里按机器人算出的行号、以管理员身份清行：表被压缩或有人改名后行号会漂，
+ * 就会把别人的报名一起清掉。返回 { ok, outcome: "removed" | "completed" | "missing", row?, seq?, nickname? }。
+ */
+export async function leaveRow({ caller = {}, sheet, names = [] } = {}) {
+  const qq = String(caller.qq ?? "").trim()
+  const nickname = String(caller.nick ?? "").trim()
+  const wanted = [
+    ...new Set([...(Array.isArray(names) ? names : []), nickname].map(n => String(n ?? "").trim()).filter(Boolean)),
+  ]
+  const out = await serviceOf("leave", "退队").leave({ sheet, qq, names: wanted })
+  const who = out.nickname || nickname || qq || "？"
+  log(
+    "info",
+    out.outcome === "removed"
+      ? `[abyss-queue] 退队已提交：${sheet} 第 ${out.row} 行（${who}）`
+      : `[abyss-queue] 退队未执行：${sheet} ${out.outcome}（${who}）`,
   )
-  log("info", `[abyss-queue] 退队已提交：${sheet} 第 ${row} 行（${caller.nick || caller.qq || "？"}）`)
-  return { ok: true, ...out }
+  return { ok: out.outcome === "removed", ...out }
 }
 
 /**

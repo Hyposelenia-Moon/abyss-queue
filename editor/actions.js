@@ -1,4 +1,5 @@
 /** 编辑器的"动作"层：一个动作 = 一次表变更 + 审计 + 改动记录 */
+import { makeLeave } from "./leave.js"
 
 const cycleError = (statusCode, extra, message) => Object.assign(new Error(message), { statusCode, ...extra })
 
@@ -707,5 +708,18 @@ const save = async (caller, { sheet, rows, version, base }, req = null) => {
 }
 
   const linkCode = async (caller, { code } = {}) => ({ url: linkByCode(String(code ?? "").trim()) ?? null })
-  return { moveRow, tidy, roster, save, checkDone, cycleStatus, cycle, linkCode, health }
+  /** 退队：机器人只发「谁要退」，行在写锁里由 pickLeaveRow 判定（见 leave.js） */
+  const leave = makeLeave({
+    table,
+    store,
+    ownershipIn,
+    persistState,
+    snapshotBeforeWrite,
+    changes,
+    recordChanges,
+    FIELDS,
+    AUTOSAVE_SNAPSHOT_MS,
+    isDoneStatus,
+  })
+  return { moveRow, tidy, roster, save, checkDone, cycleStatus, cycle, linkCode, leave, health }
 }

@@ -1,7 +1,7 @@
 # 回归套件
 
 不依赖 Yunzai，也不启动机器人进程。`node test/run.mjs` 顺序跑 `test/*.test.mjs` 与
-`editor/test/*.test.mjs`——**插件侧 35 个 + 编辑器侧 34 个 = 69 个**，汇总后按失败数给退出码。
+`editor/test/*.test.mjs`——**插件侧 34 个 + 编辑器侧 37 个 = 71 个**，汇总后按失败数给退出码。
 被测表格只操作**副本**，结束时校验原表哈希未变。**本文件是套件清单的唯一出处**。
 
 ## 运行
@@ -81,7 +81,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `guoba.test.mjs` | 锅巴三段式配置：模板 `${变量}` 与 `CONFIG_FIELDS` 一一对应、三份结构一致、真往返、注释按模板保留 |
 | `roster.test.mjs` | 机器人推群成员名单：签名身份、成员映射、空名单不推；成员来源逐个试、空就换下一个，全空时报错带群号与各来源形状 |
 | `group-link-recall.test.mjs` | 群内那条输出的撤回：认 `message_id` / `messageId` / Satori 的 `id`，群对象没有 `recallMsg` 时退回 `bot.recallMsg` |
-| `write.test.mjs` | 报名写入 / 退队 / 清榜核查三条写链路（含 6 行上限、非主人不许退别人的行） |
+| `write.test.mjs` | 报名写入 / 退队 / 清榜核查三条写链路（含 6 行上限、非主人不许退别人的行；退队改为调进程内 `leave`，插队 38 / 退队直调 10） |
 
 ### 编辑器（`editor/test/`）
 
@@ -105,6 +105,8 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `auto-anchor.test.mjs`、`anchors.test.mjs` | 自动主播收窄（`statusLabels` 与生产同源）；主播区排序与新增主播 |
 | `autosave.test.mjs`、`reload-drafts.test.mjs`、`client-state.test.mjs` | 自动保存与草稿；重读与回退语义、撞号挪行；前端草稿状态、群昵称候选浮层、手机端只读与浮层 15 秒自动收 |
 | `game-names.test.mjs` | 跨插件只读：stoken 解析（只认 region / region_name）、只返回有原神资料缓存的账号、未绑定 / 坏文件 / 同名去重 |
+| `leave.test.mjs` | 退队归属：写锁里本人绑定行优先；没有绑定才按昵称，且必须唯一、无人占用；同名两行都无主 → 不回退 |
+| `roster-stale.test.mjs` | 群名单对账按**当前绑定**删行：缓存行号与实际绑定错位时，删的是被退群那一位 |
 | `roster.test.mjs` | 名单候选 / 改名同步 / 退群删行并压紧（同一趟里改名 + 退群都要写成） |
 | `body-limit.test.mjs` | 请求体契约：边界、超限后继续追加、连接中断 |
 

@@ -310,6 +310,74 @@ await (async () => {
       assert.ok(!APPS.some(C => rulesOf(new C()).some(r => r.reg.test("#幽境危战"))), "裸榜名不该被本插件接管")
     })
   }
+  console.log("\n【9】#退队：只把「谁要退」交给编辑器，机器人不再自查行号")
+  {
+    const leaveCalls = []
+    const tidyCalls = []
+    const mountLeave = (outcome = "removed") =>
+      registerEditorService({
+        moveRow: async (caller, body) => ({ ok: true, moved: true, from: body.row, to: 1 }),
+        leave: async body => {
+          leaveCalls.push(body)
+          return { outcome, row: 3, seq: "1", nickname: "甲" }
+        },
+        tidy: async (caller, body) => {
+          tidyCalls.push(body)
+          return { ok: true, moved: 0, tidied: [] }
+        },
+      })
+    mountLeave()
+    const before = leaveCalls.length
+    const tidiesBefore = tidyCalls.length
+    const r = await say("#退队 幽境危战", { user_id: "434343", card: "甲" })
+    check("命中退队规则", () => assert.equal(r.fnc, "leave", JSON.stringify(r.fnc)))
+    check("只调一次编辑器动作", () => assert.equal(leaveCalls.length, before + 1, `调了 ${leaveCalls.length - before} 次；回复=${JSON.stringify(said(r))}`))
+    check("请求体只有榜名 + QQ + 昵称，不带行号", () => {
+      const body = leaveCalls.at(-1)
+      assert.ok(body, "没调 leave")
+      assert.equal(body.sheet, "幽境危战", JSON.stringify(body))
+      assert.equal(body.qq, "434343", JSON.stringify(body))
+      assert.deepEqual(body.names, ["甲"], JSON.stringify(body.names))
+      assert.ok(!("row" in body), JSON.stringify(body))
+    })
+    check("回话说清退出了哪一位", () => {
+      const reply = said(r)
+      assert.ok(reply.includes("已退出"), reply)
+      assert.ok(reply.includes("幽境危战"), reply)
+    })
+    check("退队后只整理那一个榜", () => {
+      assert.equal(tidyCalls.length, tidiesBefore + 1, JSON.stringify(tidyCalls))
+      assert.equal(tidyCalls.at(-1).sheet, "幽境危战")
+    })
+    const allBefore = leaveCalls.length
+    const allTidy = tidyCalls.length
+    const all = await say("#退队 全部", { user_id: "434343", card: "甲" })
+    check("#退队 全部：每张表各调一次、不重复", () => { const list = leaveCalls.slice(allBefore); assert.ok(list.length >= 3, JSON.stringify(list)); assert.equal(new Set(list.map(b => b.sheet)).size, list.length, JSON.stringify(list)) })
+    check("#退队 全部：都带同一个 QQ 与昵称", () => {
+      for (const body of leaveCalls.slice(allBefore)) {
+        assert.equal(body.qq, "434343")
+        assert.deepEqual(body.names, ["甲"])
+      }
+    })
+    check("#退队 全部：整理走整张表", () => {
+      assert.equal(tidyCalls.length, allTidy + 1)
+      assert.equal(tidyCalls.at(-1).sheet, "")
+    })
+    check("#退队 全部：回话说明退了几个榜", () => assert.ok(said(all).includes("全部"), said(all)))
+    mountLeave("missing")
+    const miss = await say("#退队 幽境危战", { user_id: "434343", card: "甲" })
+    check("没在排队：回话说「没有可退的排队」", () => assert.ok(said(miss).includes("没有可退的排队"), said(miss)))
+    const usageBefore = leaveCalls.length
+    const bad = await say("#退队", { user_id: "434343", card: "甲" })
+    check("#退队 不带榜：回用法、不调编辑器", () => {
+      assert.ok(said(bad).includes("用法"), said(bad))
+      assert.equal(leaveCalls.length, usageBefore)
+    })
+    resetEditorService()
+    registerEditorService({
+      moveRow: async (caller, body) => ({ ok: true, moved: true, from: body.row, to: 1 }),
+    })
+  }
   await fs.rm(ENV.dir, { recursive: true, force: true }).catch(() => {})
   await finish()
   resetEditorService()
@@ -321,6 +389,7 @@ await (async () => {
   const { leaveRow, tidySheet } = await import("../model/editor-commands.js")
   const { check, finish } = createChecker("退队直调")
   const saves = []
+  const leaves = []
   const tidies = []
   /** 挂假 service（`overrides` 用来演"编辑器那边失败"）；`resetEditorService()` 之后就是未挂载 */
   const mount = (overrides = {}) =>
@@ -333,48 +402,55 @@ await (async () => {
         tidies.push({ caller, body })
         return { ok: true, moved: 0, tidied: [] }
       },
+      leave: async body => {
+        leaves.push(body)
+        return { outcome: "removed", row: 7, seq: "3", nickname: "阿吉" }
+      },
       ...overrides,
     })
-  console.log("【1】已挂载：退队走 editor 的 save，只清发起者那一行")
+  console.log("【1】已挂载：退队只发「谁要退」，行由编辑器在写锁里判定")
   {
     mount()
-    const before = saves.length
-    const out = await leaveRow({ caller: { qq: "10001", nick: "阿吉" }, sheet: "深渊1", row: 7 })
-    check("save 恰好调 1 次", () => assert.equal(saves.length, before + 1, `实际调了 ${saves.length - before} 次`))
-    check("调用者是管理员身份：role=admin，QQ 与昵称原样带上", () => {
-      const c = saves.at(-1)
-      assert.ok(c, "save 没被调用")
-      assert.equal(c.caller.role, "admin", JSON.stringify(c.caller))
-      assert.equal(c.caller.identity?.qq, "10001", JSON.stringify(c.caller))
-      assert.equal(c.caller.identity?.nick, "阿吉", JSON.stringify(c.caller))
+    const before = leaves.length
+    const out = await leaveRow({
+      caller: { qq: "10001", nick: "阿吉" },
+      sheet: "深渊1",
+      names: ["阿吉", " 阿吉 ", "备用名"],
     })
-    check("只清这一行：sheet 透传、rows 一条、row=7、clear=true", () => {
-      const c = saves.at(-1)
-      assert.ok(c, "save 没被调用")
-      assert.equal(c.body.sheet, "深渊1")
-      assert.equal(c.body.rows?.length, 1, JSON.stringify(c.body))
-      assert.equal(c.body.rows[0].row, 7)
-      assert.equal(c.body.rows[0].clear, true)
+    check("leave 恰好调 1 次", () => assert.equal(leaves.length, before + 1, `实际调了 ${leaves.length - before} 次`))
+    check("请求体只有 sheet、qq 与去重后的昵称，不带行号", () => {
+      const body = leaves.at(-1)
+      assert.ok(body, "leave 没被调用")
+      assert.equal(body.sheet, "深渊1")
+      assert.equal(body.qq, "10001")
+      assert.deepEqual(body.names, ["阿吉", "备用名"], JSON.stringify(body.names))
+      assert.ok(!("row" in body), JSON.stringify(body))
     })
-    check("整行字段全空（编辑器据此把这一行当删除处理）", () => {
-      const values = saves.at(-1)?.body?.rows?.[0]?.values ?? {}
-      const keys = Object.keys(values)
-      assert.ok(keys.length, "values 一个键都没有，编辑器不知道要清哪些字段")
-      for (const key of keys) assert.equal(values[key], "", `${key} 不是空串`)
+    check("回执透传 outcome / 行号 / 序号，ok 只认 removed", () => {
+      assert.equal(out.ok, true, JSON.stringify(out))
+      assert.equal(out.outcome, "removed")
+      assert.equal(out.row, 7)
+      assert.equal(out.seq, "3")
+      assert.equal(out.nickname, "阿吉")
     })
-    check("回执把编辑器的结果并回来（ok=true）", () => assert.equal(out.ok, true, JSON.stringify(out)))
+    check("没在排队（missing）时 ok 为 false", async () => {
+      mount({ leave: async () => ({ outcome: "missing" }) })
+      const r = await leaveRow({ caller: { qq: "10001", nick: "阿吉" }, sheet: "深渊1" })
+      assert.equal(r.ok, false, JSON.stringify(r))
+      assert.equal(r.outcome, "missing")
+    })
   }
   console.log("\n【2】未挂载：报错让调用方回话，不做 HTTP 兜底")
   {
     resetEditorService()
-    const before = saves.length
+    const before = leaves.length
     await check("抛「退队需要它」", async () => {
       await assert.rejects(
-        () => leaveRow({ caller: { qq: "10001", nick: "阿吉" }, sheet: "深渊1", row: 7 }),
+        () => leaveRow({ caller: { qq: "10001", nick: "阿吉" }, sheet: "深渊1" }),
         /退队需要它/,
       )
     })
-    check("一次都没调 save", () => assert.equal(saves.length, before, `实际调了 ${saves.length - before} 次`))
+    check("一次都没调 leave", () => assert.equal(leaves.length, before, `实际调了 ${leaves.length - before} 次`))
   }
   console.log("\n【3】整理：榜名透传给 editor，回执原样返回")
   {

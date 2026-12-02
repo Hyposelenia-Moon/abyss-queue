@@ -572,7 +572,7 @@ import {
 
 const { applySecurityHeaders, cspForPage, json, sendText, paramOf, readBody, readRawBody, drainRequest, FEATURES, BodyTooLarge } =
   await import("./http/respond.js")
-const { moveRow: applyMoveRow, tidy: applyTidy, roster: applyRoster, save: applySave, checkDone: applyCheckDone, cycleStatus: applyCycleStatus, cycle: applyCycle, linkCode: applyLinkCode, health: applyHealth } = createActions({
+const { moveRow: applyMoveRow, tidy: applyTidy, roster: applyRoster, save: applySave, leave: applyLeave, checkDone: applyCheckDone, cycleStatus: applyCycleStatus, cycle: applyCycle, linkCode: applyLinkCode, health: applyHealth } = createActions({
   table,
   store,
   changes,
@@ -648,7 +648,7 @@ const { moveRow: applyMoveRow, tidy: applyTidy, roster: applyRoster, save: apply
   log: line => console.log(line),
 })
 
-registerEditorService({ moveRow: applyMoveRow, tidy: applyTidy, roster: applyRoster, save: applySave, checkDone: applyCheckDone, cycleStatus: applyCycleStatus, cycle: applyCycle, linkCode: applyLinkCode, health: applyHealth })
+registerEditorService({ moveRow: applyMoveRow, tidy: applyTidy, roster: applyRoster, save: applySave, leave: applyLeave, checkDone: applyCheckDone, cycleStatus: applyCycleStatus, cycle: applyCycle, linkCode: applyLinkCode, health: applyHealth })
 
 installCtx({
   tidySheetsCore,

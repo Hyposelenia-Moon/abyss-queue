@@ -35,7 +35,9 @@ export const reconcileRoster = async (members, { drop = true, sheet = "" } = {})
   if (!renamed.length && !gone.length) return { renamed: 0, removed: 0, renamedRows: renamed, missing: drop ? [] : absent }
   let removedRows = 0
   const rosterRecords = []
-  let shiftRows = null
+  /** 真的删掉的行（键是 sheet#row），用来把「同一个人既被删又被改名」的重复处理过滤掉 */
+  const removedAt = new Set()
+  const goneKeys = new Set()
   if (gone.length) {
     let plan = null
     await services.table().mutate(
@@ -43,16 +45,32 @@ export const reconcileRoster = async (members, { drop = true, sheet = "" } = {})
         const snapshot = await services.snapshotBeforeWrite()
         const state = await services.ownershipIn(ctx, bindStore)
         const binds = state.binds
+        const view = bindView(binds)
         const bySheet = new Map()
         for (const g of gone) {
+          const model = ctx.model(g.sheet)
+          /**
+           * 绑定里的 row 是上一次写表时的旧值：表可能已经被压缩或整理过。
+           * 所以删哪一行要在写锁里按 QQ 现查，查不到就跳过——绝不按旧行号删。
+           */
+          const at = Number(view.get(g.sheet, g.qq)?.row) || 0
+          const row = model.rows.find(r => r.row === at)
+          if (!row) {
+            g.row = 0
+            continue
+          }
+          g.row = at
+          g.nick = String(row.nickname ?? "").trim()
+          goneKeys.add(`${g.sheet}#${g.qq}`)
           if (!bySheet.has(g.sheet)) bySheet.set(g.sheet, [])
-          bySheet.get(g.sheet).push(g.row)
-          g.nick = String(ctx.model(g.sheet).rows.find(r => r.row === Number(g.row))?.nickname ?? "").trim()
+          if (!bySheet.get(g.sheet).includes(at)) bySheet.get(g.sheet).push(at)
         }
+        if (!bySheet.size) return { removed: 0 }
         const migrated = await services.dropRowsAndMigrate(ctx, bySheet, binds, state.locks)
         removedRows += migrated.removed
-        shiftRows = migrated.shiftRows
         for (const g of gone) {
+          if (!g.row) continue
+          removedAt.add(`${g.sheet}#${g.row}`)
           rosterRecords.push({
             kind: "remove",
             at: Date.now(),
@@ -76,13 +94,8 @@ export const reconcileRoster = async (members, { drop = true, sheet = "" } = {})
       },
     )
   }
-  const renamedNow = []
-  for (const r of renamed) {
-    const dropped = gone.some(g => g.sheet === r.sheet && Number(g.row) === Number(r.row))
-    if (dropped) continue
-    const to = Number(shiftRows?.[r.sheet]?.[r.row] ?? r.row)
-    renamedNow.push({ ...r, row: to })
-  }
+  /** 被删掉的人不再改名；其余改名一律在事务里按 QQ 现查行号 */
+  const renamedNow = renamed.filter(r => !goneKeys.has(`${r.sheet}#${r.qq}`)).map(r => ({ ...r }))
   if (renamedNow.length) {
     let plan = null
     await services.table().mutate(
@@ -91,15 +104,23 @@ export const reconcileRoster = async (members, { drop = true, sheet = "" } = {})
         const state = await services.ownershipIn(ctx, bindStore)
         const binds = state.binds
         const lockRows = state.locks
+        const view = bindView(binds)
         const statusWritten = new Map()
+        const applied = []
         for (const r of renamedNow) {
           const model = ctx.model(r.sheet)
+          const at = Number(view.get(r.sheet, r.qq)?.row) || 0
+          if (!at || !model.rows.some(row => row.row === at)) {
+            console.log(`[editor] 群名单同步改名跳过：${r.sheet} 的「${r.from}」找不到对应行`)
+            continue
+          }
+          r.row = at
           const plan = statusRenamePlan(model, {
-            row: r.row,
+            row: at,
             from: r.from,
             to: r.nick,
             qq: r.qq,
-            binds: bindView(binds),
+            binds: view,
             statusOf: row => (statusWritten.has(row.row) ? statusWritten.get(row.row) : row.status),
           })
           for (const c of plan.changes) {
@@ -107,23 +128,24 @@ export const reconcileRoster = async (members, { drop = true, sheet = "" } = {})
             if (model.col?.status) ctx.setCell(r.sheet, c.row, "status", c.status)
           }
           if (plan.skipped) console.log(`[editor] 群名单同步改名：${oneLine(plan.skipped)}`)
-          if (model.col?.nickname) ctx.setCell(r.sheet, r.row, "nickname", r.nick)
+          if (model.col?.nickname) ctx.setCell(r.sheet, at, "nickname", r.nick)
           rosterRecords.push({
             kind: "edit",
             at: Date.now(),
             qq: String(r.qq ?? ""),
             nick: String(r.nick ?? ""),
             sheet: r.sheet,
-            row: Number(r.row),
+            row: Number(at),
             via: "群名单同步",
             changes: { nickname: [String(r.from ?? "").trim(), String(r.nick ?? "").trim()] },
             snapshot,
           })
-          bindSet(binds, r.sheet, r.qq, { row: r.row, nickname: r.nick })
-          renameLock(lockRows, r.sheet, r.row, r.nick)
+          bindSet(binds, r.sheet, r.qq, { row: at, nickname: r.nick })
+          renameLock(lockRows, r.sheet, at, r.nick)
+          applied.push(r)
         }
         plan = { binds, locks: lockRows }
-        return { renamed: renamedNow.length }
+        return { renamed: applied.length }
       },
       {
         afterCommit: async info => {
