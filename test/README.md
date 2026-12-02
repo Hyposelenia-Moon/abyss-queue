@@ -44,7 +44,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `workbook.test.mjs` | 结构解析（表头行 / 列映射 / 下拉选项 / 主播区 / 数据区末日行）、报名写入、人工维护要素保全、特殊字符往返、改备注与退队、原表未被触碰 |
 | `template.test.mjs` | 空模板「结构在、数据不在、样式规范」 |
 | `doc-export.test.mjs` | 导出器行数口径：`prefill: 0` 只写到数据末行、缺省 100、小于数据行数时以数据行数为准、负数 / 非整数回退 100 |
-| `json-table.test.mjs` | `JsonTable` 读路径：常规读不加锁不写盘；要导回镜像时并进写串行链、锁没放出来之前不写盘；指纹口径与落盘内容同源 |
+| `json-table.test.mjs` | `JsonTable` 读路径：常规读不加锁不写盘；要导回镜像时并进写串行链、锁没放出来之前不写盘；指纹口径与落盘内容同源；镜像写失败只告警、提交照走；镜像 mtime 不晚于 JSON；归档快照从主表现导出 |
 | `xlsx-row-tag.test.mjs` | 自闭合 `<row r="9"/>` 必须就地换成成对标签，不跟「这一行不存在」共用 `insertRow` 分支 |
 | `row-style.test.mjs` | 逐行样式保全三条路：清空同一行再填回 / 删行后整体上移 / 普通保存写已存在的行——都不许抹平行自己的底色 |
 | `store.test.mjs`、`file-lock.test.mjs` | 绑定存储的读写与原子替换；文件锁判活（同主机只看 pid，陈旧锁能接管） |

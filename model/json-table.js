@@ -3,6 +3,7 @@ import crypto from "node:crypto"
 import fs from "node:fs/promises"
 import path from "node:path"
 import { VersionConflict } from "./table.js"
+import { log } from "../components/logger.js"
 import { readDoc, writeDoc, validateDoc, serializeDoc } from "./queue-doc.js"
 import { importWorkbook } from "./doc-import.js"
 import { exportWorkbook } from "./doc-export.js"
@@ -132,6 +133,10 @@ export class JsonTable {
     if (!Object.keys(rec).length) rec.blank = true
     else delete rec.blank
   }
+  /**
+   * 导出镜像。**镜像只是派生物**：发布时把 mtime 钉成 JSON 的 mtime（不超过它），
+   * 否则「导出 → 下次打开发现镜像更新 → 导回」会把自己产出的镜像当成外部改动，白升一次 revision。
+   */
   async #writeMirror(doc) {
     if (!this.mirror) return
     const buffer = await exportWorkbook(doc)
@@ -139,10 +144,21 @@ export class JsonTable {
     const tmp = path.join(path.dirname(this.mirror), `.${path.basename(this.mirror)}.${process.pid}.${Date.now()}.tmp`)
     await fs.writeFile(tmp, buffer)
     try {
+      const docStat = await fs.stat(this.file).catch(() => null)
+      /** uv 的 mtime 可能带亚毫秒小数，而 utimes 只能吃到毫秒：向下取整，保证「镜像不晚于 JSON」 */
+      if (docStat) await fs.utimes(tmp, docStat.atime, new Date(Math.floor(docStat.mtimeMs)))
       await fs.rename(tmp, this.mirror)
     } catch (err) {
       await fs.rm(tmp, { force: true }).catch(() => {})
       throw err
+    }
+  }
+  /** 镜像失败只告警：它是派生物，JSON 才是提交点（afterCommit 照走） */
+  async #publishMirror(doc) {
+    try {
+      await this.#writeMirror(doc)
+    } catch (err) {
+      log("warn", `[abyss-queue] 导出镜像失败（${this.mirror}）——主表已提交，镜像下次写表时会重试：${err?.message ?? err}`)
     }
   }
   async mutate(fn, { expect, afterCommit } = {}) {
@@ -239,7 +255,7 @@ export class JsonTable {
       if (changed) {
         const body = await writeDoc(this.file, next, { backup: this.backup })
         this.#version = sha256(body)
-        await this.#writeMirror(next)
+        await this.#publishMirror(next)
       }
       if (afterCommit) await afterCommit({ fp: this.#version, changed })
       return result
@@ -258,7 +274,7 @@ export class JsonTable {
       const body = await writeDoc(this.file, doc, { backup: this.backup })
       after.fp = sha256(body)
       this.#version = after.fp
-      await this.#writeMirror(doc)
+      await this.#publishMirror(doc)
       if (afterCommit) await afterCommit({ fp: after.fp, changed: true, state: after })
       return { fp: after.fp, state: after }
     }))

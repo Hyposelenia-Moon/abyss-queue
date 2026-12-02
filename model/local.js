@@ -15,12 +15,17 @@ export const getLocal = () => (single ??= new JsonTable({ file: stateFile(), mir
 
 export const readTable = fn => getLocal().read(fn)
 
-export const snapshotBuffer = async () => {
-  const { readFile } = await import("node:fs/promises")
+/**
+ * 给归档 / 版本用的整本工作簿快照。
+ * **从 `queue.json` 现导出**，不读 `queue.xlsx`：镜像是派生物，可能落后于主表（甚至写失败），
+ * 拿它当快照会让归档内容与 `sourceVersion`（= JSON 的摘要）对不上。只有 JSON 还不存在时才退回镜像。
+ */
+export const snapshotBuffer = async ({ file = stateFile(), mirror = tableFile() } = {}) => {
   try {
-    return await readFile(tableFile())
+    return await exportWorkbook(await readDoc(file))
   } catch (err) {
     if (err?.code !== "ENOENT") throw err
-    return exportWorkbook(await readDoc(stateFile()))
+    const { readFile } = await import("node:fs/promises")
+    return readFile(mirror)
   }
 }

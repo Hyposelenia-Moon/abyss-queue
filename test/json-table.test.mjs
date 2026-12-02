@@ -7,6 +7,8 @@ import path from "node:path"
 import { JsonTable } from "../model/json-table.js"
 import { STATE_FORMAT, writeDoc } from "../model/queue-doc.js"
 import { exportWorkbook } from "../model/doc-export.js"
+import { importWorkbook } from "../model/doc-import.js"
+import { snapshotBuffer } from "../model/local.js"
 import { lockFileOf, withFileLock } from "../model/file-lock.js"
 import { createChecker } from "./_helper.mjs"
 
@@ -118,6 +120,51 @@ check("文档与镜像都没配时，读照旧报错、指纹返回空串", asyn
   const table = new JsonTable({ file })
   await assert.rejects(() => table.read(() => {}), /表格文件不存在/)
   assert.equal(await table.fingerprint(), "")
+})
+
+check("镜像是派生物：写失败只告警，JSON 与 afterCommit 照走", async () => {
+  const { file, mirror, table } = await fixture("mirror-fail")
+  /** 把镜像位置换成一个目录（还调老 mtime，读路径不会把它当外部改动去导回） */
+  await fs.rm(mirror, { force: true })
+  await fs.mkdir(mirror)
+  const old = new Date(Date.now() - 5000)
+  await fs.utimes(mirror, old, old)
+  let committed = 0
+  await table.mutate(ctx => { ctx.setCell("测试榜", ctx.model("测试榜").dataStart, "nickname", "乙") }, {
+    afterCommit: () => { committed += 1 },
+  })
+  assert.equal(committed, 1, "镜像写失败不该跳过 afterCommit")
+  assert.equal((await readJson(file)).sheets[0].rows[0].nickname, "乙", "JSON 是提交点，应当已经落盘")
+  assert.match(table.version, /^[0-9a-f]{64}$/, "版本应当是落盘文档的摘要")
+  /** 镜像写失败不挡提交，也不该把版本改坏：再读一次仍是这一版 */
+  assert.equal(await table.fingerprint(), table.version, "提交后的版本应当稳定")
+  await fs.rm(mirror, { force: true, recursive: true })
+  await fs.rm(lockFileOf(file), { force: true })
+})
+
+check("导出镜像的 mtime 不晚于 JSON：不会把自己导出的镜像当成外部改动", async () => {
+  const { file, mirror, table } = await fixture("mirror-mtime")
+  await table.mutate(ctx => { ctx.setCell("测试榜", ctx.model("测试榜").dataStart, "nickname", "乙") })
+  const [docStat, mirrorStat] = await Promise.all([fs.stat(file), fs.stat(mirror)])
+  assert.ok(mirrorStat.mtimeMs <= docStat.mtimeMs, `镜像 mtime 不该晚于 JSON：${mirrorStat.mtimeMs} > ${docStat.mtimeMs}`)
+  const first = await table.read(({ doc }) => doc.revision)
+  const bytes = await fs.readFile(file)
+  const again = await table.read(({ doc }) => doc.revision)
+  assert.equal(again, first, "第二次读不应再导回一次（revision 不该白涨）")
+  assert.equal(sha256(await fs.readFile(file)), sha256(bytes), "第二次读不该改写 JSON")
+  await fs.rm(lockFileOf(file), { force: true })
+})
+
+check("归档快照从 queue.json 现导出：镜像落后也不影响", async () => {
+  const { file, mirror } = await fixture("snapshot-doc", { nickname: "丁" })
+  /** 故意把镜像换成旧内容且调成"更旧"：快照仍应反映主表 */
+  await fs.writeFile(mirror, await exportWorkbook(makeDoc({ nickname: "旧镜像" })))
+  const old = new Date(Date.now() - 600000)
+  await fs.utimes(mirror, old, old)
+  const buffer = await snapshotBuffer({ file, mirror })
+  const imported = await importWorkbook(buffer)
+  const sheet = imported.sheets.find(s => s.name === "测试榜")
+  assert.equal(sheet.rows[0].nickname, "丁", "快照应当导出主表内容，而不是镜像")
 })
 
 await finish()
