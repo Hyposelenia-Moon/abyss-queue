@@ -44,8 +44,8 @@ const ALLOW_COMMANDS = new Set([
 
 const escapes = /\.(?:m?js|html|json|ya?ml|md|xlsx|css)$/
 const dirs = ["", "docs", "editor", "editor/http", "editor/test", "test", "components", "model", "modules", "apps", "tools", "guoba", "resources", "resources/queue", "defSet"]
-/** 仓库外的路径与整行命令：`data/`、`config/`、`plugins/`（含 `app/plugins/`）是运行期或框架目录，`node …` 是命令不是路径。 */
-const freePrefix = ["data/", "config/", "plugins/", "app/plugins/", ".dsh/", "~/", "<"]
+/** 仓库外的路径与整行命令：`data/`、`config/`、`plugins/` 是运行期或框架目录，`node …` 是命令不是路径。 */
+const freePrefix = ["data/", "config/", "plugins/", ".dsh/", "~/", "<"]
 const commandLine = /^(?:node|pnpm|npm|npx|git|curl)\s/
 
 const exists = target =>
