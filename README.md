@@ -2,7 +2,7 @@
 
 TRSS-Yunzai 插件：在 QQ 群里查三路深渊的排队情况，并附带一个随机器人一起跑的网页编辑器。
 
-四张榜——**幻想真境剧诗 / 幽境危战 / 深境螺旋 / 绝境攻炼**（榜名可改，插件按表内内容识别）。状态存在本机 `data/queue.json`（唯一事实源），`data/queue.xlsx` 只是导出镜像；编辑器挂在机器人自己的 HTTP server 上（前缀 `/queue`），同进程、同启停，是唯一的写入口。
+四张榜——**幻想真境剧诗 / 幽境危战 / 深境螺旋 / 绝境攻炼**（榜名可改，插件按表内内容识别）。状态存在**插件目录的** `data/queue.json`（唯一事实源），同目录的 `data/queue.xlsx` 只是导出镜像；编辑器挂在机器人自己的 HTTP server 上（前缀 `/queue`），同进程、同启停，是唯一的写入口。
 
 > 本文件只讲装、用与命令。业务口径、页面细节、数据结构、测试与协作约定见文末「文档索引」。
 
@@ -14,7 +14,7 @@ TRSS-Yunzai 插件：在 QQ 群里查三路深渊的排队情况，并附带一�
 - 开播提醒（编辑器里按榜开关）
 - 网页编辑器：排队表 / 概览 / 清榜安排 / 历史版本 / 改动记录 / 权限管理 / 归属状态，手机端同功能
 - 链接身份 + 群名单鉴权：改别人的行受额度与红线限制；写表带版本与行指纹，冲突回 409，不覆盖别人的改动
-- 群昵称填完自动带出原神游戏名（可选联动：读 `Axiu-Plugin` 的 `data/stoken` 与 `genshin` 的 `data/PlayerData/gs` 缓存；缺一个就静默跳过）
+- 群昵称填完自动带出原神游戏名（可选联动：读 `Axiu-Plugin` 的 `data/stoken` 与机器人根 `data/PlayerData/gs` 缓存；缺一个就静默跳过）
 
 ## 安装
 
@@ -27,13 +27,14 @@ pnpm install --filter=abyss-queue
 
 > 本插件只依赖框架没有的 `jszip`；`yaml`、`express` 直接用 Yunzai 自带的，不会重复安装。
 
-> 上一条可选联动要读另外两个插件的数据：`Axiu-Plugin` 的 `data/stoken/<QQ>.yaml`（QQ → 原神 UID）与
-> `genshin` 插件落盘的 `data/PlayerData/gs/<UID>.json`（UID → 游戏名）。两个都没装或没有缓存时，这项功能什么都不填，不影响填表。
-> 两处数据目录由编辑器从插件目录往上逐级自动定位，装成 `<根>/plugins/...` 或 `<根>/app/plugins/...` 都能找到。
+> 上一条可选联动要读另外两个插件的数据：`Axiu-Plugin` 插件目录下的 `data/stoken/<QQ>.yaml`（QQ → 原神 UID），
+> 与 `genshin` 插件写进**机器人根**的 `data/PlayerData/gs/<UID>.json`（UID → 游戏名）。两个都没装或没有缓存时，这项功能什么都不填，不影响填表。
+> 数据目录由编辑器从插件目录往上逐级自动定位：本插件装成 `<根>/plugins/abyss-queue` 或 `<根>/app/plugins/abyss-queue` 都能找到；
+> `PlayerData` 取的是机器人根的 `data/PlayerData/gs`，不是 `genshin` 插件目录里的 `data`。
 
 然后三步：
 
-1. 把 `resources/空模板.xlsx` 复制成 `data/queue.xlsx`（起始表，编辑器首次启动据此生成 `queue.json`）。
+1. 把**插件目录**里的 `resources/空模板.xlsx` 复制成**同一插件目录**下的 `data/queue.xlsx`（即 `plugins/abyss-queue/data/queue.xlsx`，`app/plugins/abyss-queue/data/queue.xlsx` 同理；这是起始表，编辑器首次启动据此生成同目录的 `data/queue.json`）。
 2. 启动一次机器人：`editor.token` / `editor.sign_key` 为空会自动补齐（只写这一次），主人 QQ 同时写进编辑器白名单。
 3. 在 `config/config.yaml` 的 `editor` 段填 `public_url`——群友能打开的编辑器地址，只用于拼链接，插件不向它发请求。
 
