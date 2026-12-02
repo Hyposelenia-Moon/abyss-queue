@@ -2265,8 +2265,9 @@ window.addEventListener('error', ev => {
   /* ---------------- 保存 ---------------- */
   function mark(row, key, val) {
     const s = sheet(); const base = s && s.rows.find(r => r.row === row); if (!base) return
-    const rec = st.dirty.get(row) || { row, values: { ...base } }
+    const rec = st.dirty.get(row) || { row, values: { ...base }, keys: new Set() }
     rec.values[key] = val
+    rec.keys.add(key)
     st.dirty.set(row, rec)
     if (st.failedRows) st.failedRows.delete(row)
     markRows()
@@ -2290,6 +2291,39 @@ window.addEventListener('error', ev => {
   }
   function scheduleSave() { setState('dirty', '未保存（有改动）'); clearTimeout(st.timer); st.timer = setTimeout(saveNow, 1200) }
 
+  /**
+   * 这一批里哪些字段在等回执期间又被改过：值没再变就从「改过哪些键」里摘掉，
+   * 一行全摘空了才算这一行已经存好（values 始终留着整行快照，必填校验才不会误判）。
+   */
+  function pruneSaved(flight) {
+    for (const item of flight.rows) {
+      const rec = st.dirty.get(item.row)
+      if (!rec) continue
+      for (const key of [...rec.keys]) {
+        const now = String(rec.values[key] == null ? '' : rec.values[key])
+        const sent = String(item.values[key] == null ? '' : item.values[key])
+        if (now === sent) rec.keys.delete(key)
+      }
+      if (!rec.keys.size) st.dirty.delete(item.row)
+    }
+  }
+  /** 服务端搬过行（压紧 / 插队 / 整理）之后，草稿与选中行按新行号走；映射成 0 表示那行没了 */
+  function migrateRows(rowMap) {
+    if (!rowMap) return
+    const moved = []
+    for (const from of Object.keys(rowMap)) {
+      const rec = st.dirty.get(Number(from))
+      if (!rec) continue
+      st.dirty.delete(Number(from))
+      const to = Number(rowMap[from]) || 0
+      if (!to) continue
+      rec.row = to
+      moved.push(rec)
+    }
+    for (const rec of moved) st.dirty.set(rec.row, rec)
+    if (selectedRow && Number(rowMap[selectedRow])) selectedRow = Number(rowMap[selectedRow]) || null
+  }
+
   async function saveNow() {
     if (st.readonly || !st.dirty.size || st.saving) return
     const s = sheet(); const rows = []; const base = {}
@@ -2300,31 +2334,56 @@ window.addEventListener('error', ev => {
       if (!cur.__new) base[rec.row] = String(cur.fp || '')
     }
     if (!rows.length) { st.dirty.clear(); setState('ok', '已保存'); return }
+    /** 发出去这一批的快照：等回执期间用户可能又改了别的格，成功时按「值有没有再变」决定留不留 */
+    const flight = { rows: rows.map(r => ({ row: r.row, values: { ...r.values } })) }
     st.saving = true; st.savingRows = new Set(rows.map(r => r.row)); st.failedRows = null; markRows(); setState('busy', '保存中…')
+    let saved
     try {
-      await api('api/save', { method:'POST', headers:{ 'content-type':'application/json' },
+      saved = await api('api/save', { method:'POST', headers:{ 'content-type':'application/json' },
         body: JSON.stringify({ sheet: s.name, rows, version: st.meta.version, base }) })
-      st.dirty.clear(); st.saving = false; setState('ok', '已保存')
-      const data = await api('api/data')
-      st.meta = data; st.sheets = data.sheets; st.readonly = !!(data.perm && data.perm.readonly)
-      pageCache.clear()
-      /** 刚存好的行只在这一次重绘里带 is-saved（行首绿点弹出后淡去），之后的重绘不再重放 */
-      st.justSaved = st.savingRows; st.savingRows = null
-      renderAll(); refreshPage()
-      st.justSaved = null
     } catch (e) {
       st.saving = false; st.failedRows = st.savingRows; st.savingRows = null; markRows()
       const msg = String(e.message || '')
       if (/被别人改过|冲突|409/.test(msg)) {
         setState('bad', '被别人改过这一版：这次没保存，草稿还在。点「重新读取」看最新')
         toast('被别人改过这一版：这次没保存，草稿还在。')
-      } else if (/链接|403|口令|权限/.test(msg)) {
+      } else if (/链接|403|口令|权限|401/.test(msg)) {
         setState('bad', '没权限保存：' + msg + '。去群里重新发一次「#排队」拿新链接')
         toast('没权限保存：' + msg)
+      } else if (/校验|必填|不允许|拒绝|行不存在|400/.test(msg)) {
+        setState('bad', '这些改动被拒绝：' + msg + '（草稿还在）')
+        toast('这些改动被拒绝：' + msg)
       } else {
-        setState('bad', '保存失败：' + msg); toast('保存失败：' + msg)
+        setState('bad', '没连上，草稿还在：' + msg)
+        toast('没连上：' + msg)
       }
+      return
     }
+    /**
+     * 先把「已经存进这一版」的字段摘掉，再刷新数据。
+     * 顺序不能反：刷新要整表重绘，草稿若先清空，保存期间新打的字就跟着没了。
+     */
+    pruneSaved(flight)
+    if (saved && saved.rowMap) migrateRows(saved.rowMap)
+    try {
+      const data = await api('api/data')
+      st.meta = data; st.sheets = data.sheets; st.readonly = !!(data.perm && data.perm.readonly)
+      pageCache.clear()
+      /** 刚存好的行只在这一次重绘里带 is-saved（行首绿点弹出后淡去），之后的重绘不再重放 */
+      st.justSaved = new Set(flight.rows.map(r => r.row))
+      renderAll(); refreshPage()
+      st.justSaved = null
+    } catch (e) {
+      st.saving = false; st.savingRows = null; markRows()
+      setState('bad', '已保存，但刷新页面数据失败：' + e.message + '（刷新一下页面即可）')
+      toast('已保存，但刷新页面数据失败：' + e.message)
+      return
+    }
+    st.saving = false; st.savingRows = null; st.failedRows = null; markRows()
+    if (st.dirty.size) {
+      setState('dirty', '保存了一部分，还有改动待存')
+      clearTimeout(st.timer); st.timer = setTimeout(saveNow, 800)
+    } else setState('ok', '已保存')
   }
 
   function renderMeta() {
@@ -3036,7 +3095,7 @@ window.addEventListener('error', ev => {
     const d = s.defaults || {}
     if (d.status && (s.options?.status || []).includes(d.status)) values.status = d.status
     s.rows.push({ row, values, __new:true, seq:'新' })
-    st.dirty.set(row, { row, values: { ...values }, __new:true })
+    st.dirty.set(row, { row, values: { ...values }, keys: new Set(Object.keys(values)), __new:true })
     selectRow(row); renderTable(); renderDone(); setState('dirty', '新行待填写')
   }
   async function deleteRow() {

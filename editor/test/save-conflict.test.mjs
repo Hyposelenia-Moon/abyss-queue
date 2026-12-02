@@ -85,12 +85,12 @@ await check("保存请求带上面里读到的那一版表（服务端才有得�
 
 /* ------------------- ③ 其它失败 ------------------- */
 
-await check("400（普通失败）：只报「保存失败：原因」，不摆冲突文案", async () => {
+await check("400（普通失败）：说「这些改动被拒绝」并带原因，不摆冲突文案", async () => {
   const h = boot({ saveReply: () => ({ status: 400, body: { ok: false, error: "有必填没补全" } }) })
   await h.ready()
   await edit(h, "note", "我的备注")
   const said = state(h) + " " + h.toasts().join(" ")
-  must(/保存失败/.test(said), `没说保存失败：${JSON.stringify(said)}`)
+  must(/这些改动被拒绝/.test(said), `没说这些改动被拒绝：${JSON.stringify(said)}`)
   must(/有必填没补全/.test(said), `没带原因：${JSON.stringify(said)}`)
   must(!/被别人改过/.test(said), `400 却摆了冲突文案：${JSON.stringify(said)}`)
   must(h.probe.dirty.length === 1, "400 之后草稿该留着")
@@ -105,12 +105,12 @@ await check("403（口令失效）：提示去群里重取链接", async () => {
   must(/#排队|重.*链接/.test(said), `没教人怎么重取链接：${JSON.stringify(said)}`)
 })
 
-await check("网络失败（fetch 抛异常）：照旧报「保存失败」", async () => {
+await check("网络失败（fetch 抛异常）：说「没连上，草稿还在」并带原因", async () => {
   const h = boot({ saveReply: () => { throw new Error("网络断了") } })
   await h.ready()
   await edit(h, "note", "我的备注")
   const said = state(h) + " " + h.toasts().join(" ")
-  must(/保存失败/.test(said), `没说保存失败：${JSON.stringify(said)}`)
+  must(/没连上，草稿还在/.test(said), `没说没连上：${JSON.stringify(said)}`)
   must(/网络断了/.test(said), `没带原因：${JSON.stringify(said)}`)
   must(h.probe.dirty.length === 1, "网络失败之后草稿该留着")
 })

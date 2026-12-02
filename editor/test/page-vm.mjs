@@ -153,6 +153,7 @@ export function makeFakeTimers() {
  * @param {object} [opts]
  * @param {() => object} [opts.dataFor] 每次 GET /api/data 返回的桩数据（返回前会深克隆）
  * @param {(n:number, body:object) => {status:number, body:object}} [opts.saveReply] 第 n 次 POST /api/save 该怎么回
+ * @param {(n:number) => Promise<void>} [opts.saveGate] 每次 POST /api/save 回执前先 await 这个（模拟「请求在路上」）
  * @param {() => {status:number, body:object}} [opts.versionsReply] GET /api/versions 该怎么回
  * @param {(n:number, body:object) => {status:number, body:object}} [opts.restoreReply] 第 n 次 POST /api/restore 该怎么回
  * @param {(url:string) => {status:number, body:object}} [opts.linkCodeReply] GET /api/link-code 该怎么回（页面 boot 的短码兑换）
@@ -173,6 +174,7 @@ export function makeFakeTimers() {
 export function bootPage({
   dataFor = () => makeData(),
   saveReply = null,
+  saveGate = null,
   versionsReply = null,
   restoreReply = null,
   linkCodeReply = null,
@@ -221,7 +223,7 @@ export function bootPage({
       roster: { group: "测试群", updatedAt: 0, count: 0 }, sheets: [],
       missing: { supported: true, reason: "", rows: [] } })
 
-  const fetchStub = (url, opts) => {
+  const fetchStub = async (url, opts) => {
     const u = String(url)
     const body = opts?.body ? JSON.parse(opts.body) : null
     calls.push({ url: u, method: opts?.method ?? "GET", body, headers: opts?.headers ?? null })
@@ -232,6 +234,7 @@ export function bootPage({
     }
     if (u.includes("api/save")) {
       saves++
+      if (saveGate) await saveGate(saves)
       const reply = saveReply?.(saves, body)
       if (reply) return resOf(reply.status, reply.body)
       return jsonRes({ ok: true, written: body?.rows?.length ?? 0, cleared: 0, ignored: [], notices: [] })

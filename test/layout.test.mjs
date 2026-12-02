@@ -574,5 +574,19 @@ check("页头标题加大不加粗、贴近小字，状态胶囊不折行", () =
   if (!/flex-wrap:\s*wrap/.test(rule(".tr>span.statcell"))) throw new Error("状态区不再按段换行了（攻炼多段会溢出）")
 })
 
+check("自动保存只摘掉已经存上的字段，保存期间的编辑接着补发", () => {
+  const html = read("editor/editor.html")
+  /** 成功回调里必须先在草稿上按字段摘、再迁移行号，最后才重读数据 */
+  const prune = html.indexOf("pruneSaved(flight)")
+  const migrate = html.indexOf("migrateRows(saved.rowMap)")
+  const reread = html.indexOf("await api('api/data')", prune)
+  if (prune < 0) throw new Error("保存成功分支里没有 pruneSaved(flight)")
+  if (migrate < 0 || migrate < prune) throw new Error("保存成功分支里没有按 rowMap 迁移草稿行号")
+  if (reread < 0 || reread < migrate) throw new Error("整表重读必须排在摘草稿与迁移行号之后")
+  if (!/rec\.keys\.add\(key\)/.test(html)) throw new Error("草稿没有记录「改过哪些字段」")
+  if (!/if \(!rec\.keys\.size\) st\.dirty\.delete\(item\.row\)/.test(html)) throw new Error("草稿行没有按字段清空")
+  if (!/保存了一部分，还有改动待存/.test(html)) throw new Error("还有改动待补发时状态栏没提示")
+})
+
 await finish()
 /* 收尾后不强制退出：Windows + Node 24 上 process.exit 可能在 undici 句柄收尾途中触发 libuv 断言崩溃 */

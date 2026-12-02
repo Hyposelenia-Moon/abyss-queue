@@ -171,4 +171,120 @@ await check("新增行：请求里不带 base 指纹；保存成功后整份重�
   must(rows.length === 0, "保存成功后本地那条「新」行还留在界面上（会和落表后的行并存）")
 })
 
+/* ------------------- ⑦ 保存期间又改了一格 ------------------- */
+
+await check("保存请求还没回来时又改了一格：回执只摘掉已存的那格，新改动留在草稿并接着自动发", async () => {
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  const h = bootPage({ timers: makeFakeTimers(), saveGate: () => gate })
+  await h.ready()
+  const tr = h.rowNo(10)
+  h.type(tr, "note", "已进这一版")
+  h.advance(DELAY)
+  await h.ready()
+  must(/保存中/.test(state(h)), `请求还没回来时应当是「保存中…」，实际 ${JSON.stringify(state(h))}`)
+  /** 请求还在路上：这时再改一格 */
+  h.type(tr, "gameName", "回执期间补的名字")
+  release()
+  await h.ready()
+  const first = h.posts("api/save")
+  must(first.length === 1, `应当只发一发，实际 ${first.length} 发`)
+  must(first[0].body.rows[0].values.note === "已进这一版", "第一发里没有备注")
+  must(first[0].body.rows[0].values.gameName === "甲的游戏", `第一发里应当是这一行原来的游戏名，回执期间新打的字不该混进去：${JSON.stringify(first[0].body.rows[0].values)}`)
+  must(/还有改动待存/.test(state(h)), `状态文字应当提示还有改动，实际 ${JSON.stringify(state(h))}`)
+  must(h.probe.dirty.length === 1, `草稿应当只剩一行，实际 ${JSON.stringify(h.probe.dirty)}`)
+  h.advance(900)
+  await h.ready()
+  const second = h.posts("api/save")
+  must(second.length === 2, `应当补发第二发，实际 ${second.length} 发`)
+  must(second[1].body.rows[0].values.gameName === "回执期间补的名字", `第二发没带新改动：${JSON.stringify(second[1].body.rows[0].values)}`)
+  must(second[1].body.rows.length === 1, `第二发只该带改动的那一行，实际 ${second[1].body.rows.length} 行`)
+  must(state(h) === "已保存", `补存之后应当是「已保存」，实际 ${JSON.stringify(state(h))}`)
+  must(h.probe.dirty.length === 0, "补存之后草稿没清干净")
+})
+
+/* ------------------- ⑧ 别人改过（409）：草稿必须留着 ------------------- */
+
+await check("被别人改过这一版（409）：草稿一行不丢，不自动重试，提示去重新读取", async () => {
+  const h = bootPage({
+    timers: makeFakeTimers(),
+    saveReply: () => ({ status: 409, body: { error: "表格版本冲突：别人刚改过这一版" } }),
+  })
+  await h.ready()
+  const tr = h.rowNo(10)
+  h.type(tr, "note", "冲突里保住的草稿")
+  h.advance(DELAY)
+  await h.ready()
+  const saves = h.posts("api/save")
+  must(saves.length === 1, `应当只发一发，实际 ${saves.length} 发`)
+  must(/草稿还在/.test(state(h)), `状态文字没说草稿还在：${JSON.stringify(state(h))}`)
+  must(stateBad(h), "冲突时状态文字没有标红")
+  must(h.probe.dirty.length === 1, `冲突后草稿丢了：${JSON.stringify(h.probe.dirty)}`)
+  h.advance(5000)
+  await h.ready()
+  must(h.posts("api/save").length === 1, "冲突后不该自动重试")
+  must(h.cellValue(10, "note") === "冲突里保住的草稿", `表格里显示的草稿不对：${JSON.stringify(h.cellValue(10, "note"))}`)
+})
+
+/* ------------------- ⑨ 存上了但刷新失败 ------------------- */
+
+await check("保存成功、随后刷新数据失败：如实说已保存，草稿清掉、不再重发", async () => {
+  let gets = 0
+  const h = bootPage({
+    timers: makeFakeTimers(),
+    dataFor: () => {
+      gets += 1
+      if (gets === 1) return makeData()
+      throw new Error("网络断了")
+    },
+  })
+  await h.ready()
+  const tr = h.rowNo(10)
+  h.type(tr, "note", "这次能存上")
+  h.advance(DELAY)
+  await h.ready()
+  must(h.posts("api/save").length === 1, "应当发过一发")
+  must(/已保存，但刷新页面数据失败/.test(state(h)), `状态文字不对：${JSON.stringify(state(h))}`)
+  must(stateBad(h), "刷新失败时状态文字没有标红")
+  must(h.probe.dirty.length === 0, `已经存上的改动不该留在草稿里：${JSON.stringify(h.probe.dirty)}`)
+  h.advance(3000)
+  await h.ready()
+  must(h.posts("api/save").length === 1, "不该因为刷新失败再发一发")
+})
+
+/* ------------------- ⑩ 回执带 rowMap：草稿跟着新行号走 ------------------- */
+
+await check("回执带 rowMap（10 → 11）：保存期间的新改动迁到新行号，下一发对着新行号", async () => {
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  let gets = 0
+  const h = bootPage({
+    timers: makeFakeTimers(),
+    saveGate: () => gate,
+    saveReply: () => ({ status: 200, body: { ok: true, version: "v2", savedAt: "刚刚", rowMap: { 10: 11 } } }),
+    dataFor: () => {
+      gets += 1
+      const data = makeData()
+      if (gets > 1) data.sheets[0].rows = data.sheets[0].rows.map(r => ({ ...r, row: r.row + 1 }))
+      return data
+    },
+  })
+  await h.ready()
+  const tr = h.rowNo(10)
+  h.type(tr, "note", "先存一版")
+  h.advance(DELAY)
+  await h.ready()
+  h.type(tr, "gameName", "迁移前才补的名字")
+  release()
+  await h.ready()
+  must(h.posts("api/save").length === 1, "应当只发一发")
+  must(h.probe.dirty.length === 1, `迁移后草稿应当还在，实际 ${JSON.stringify(h.probe.dirty)}`)
+  h.advance(900)
+  await h.ready()
+  const second = h.posts("api/save")
+  must(second.length === 2, `应当补发第二发，实际 ${second.length} 发`)
+  must(second[1].body.rows[0].row === 11, `第二发应当对着新行号 11，实际 ${JSON.stringify(second[1].body.rows[0].row)}`)
+  must(second[1].body.rows[0].values.gameName === "迁移前才补的名字", "迁移后的改动值丢了")
+})
+
 await finish()
