@@ -28,9 +28,6 @@
         --aq-abyss: #1b3a8f;
         --aq-abyss-deep: #13295f;
         --aq-abyss-tint: #eaf0fb;
-        --aq-gold: #8a6420;
-        --aq-gold-line: #b48c45;
-        --aq-gold-tint: #f7efe0;
         /* 圆角与投影：和编辑器同一组档位 */
         --aq-r-lg: 14px;
         --aq-r-md: 10px;
@@ -85,11 +82,11 @@
         font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;
         font-size: 14.5px;
         font-weight: 600;
-        color: var(--aq-gold);
+        color: var(--aq-ink-3);
         letter-spacing: 0.04em;
         white-space: nowrap;
       }
-      .title .count.status { color: var(--aq-gold); }
+      .title .count.status { color: var(--aq-ink-3); }
 
       /* ── 三个数字：拆成三张独立小卡（同编辑器 hero 里的指标块），不再是一条带竖线的数据带 ── */
       .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -100,7 +97,7 @@
         border-radius: var(--aq-r-lg);
         box-shadow: var(--aq-sh-1);
       }
-      .kpi .k { font-size: 13.5px; font-weight: 600; color: var(--aq-gold); letter-spacing: 0.1em; }
+      .kpi .k { font-size: 13.5px; font-weight: 600; color: var(--aq-ink-3); letter-spacing: 0.1em; }
       .kpi .v {
         margin-top: 4px;
         font-family: "Times New Roman", "GenshinNumber", "GenshinBody", sans-serif;
@@ -115,15 +112,15 @@
         font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;
         font-size: 14.5px;
         font-weight: 600;
-        color: var(--aq-gold);
+        color: var(--aq-ink-3);
       }
       .kpi .v .posfix {
         font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;
         font-size: 14.5px;
         font-weight: 600;
-        color: var(--aq-gold);
+        color: var(--aq-ink-3);
       }
-      .kpi .v .posbig { font-size: 40px; font-weight: bold; color: var(--aq-gold); }
+      .kpi .v .posbig { font-size: 40px; font-weight: bold; color: var(--aq-abyss); }
 
       /* ── 表格：白卡整块包住，去斑马纹；表头下沉浅底 + 暗金细线压底（和编辑器 .tr.hd 同一笔触）── */
       .table-wrap {
@@ -134,10 +131,10 @@
         overflow: hidden;
       }
       table { width: 100%; border-collapse: collapse; table-layout: auto; }
-      thead tr { background: var(--aq-gold-tint); border-bottom: 1px solid var(--aq-gold-line); }
+      thead tr { background: rgba(240, 244, 250, 0.92); border-bottom: 1px solid var(--aq-rule); }
       thead th {
         background: transparent;
-        color: var(--aq-gold);
+        color: var(--aq-ink-3);
         font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;
         font-size: 13.5px;
         font-weight: 600;
@@ -246,9 +243,9 @@
         line-height: 21px;
         font-weight: 600;
         white-space: nowrap;
-        color: var(--aq-gold);
-        background: var(--aq-gold-tint);
-        border: 1px solid #e6d3ad;
+        color: var(--aq-abyss);
+        background: var(--aq-abyss-tint);
+        border: 1px solid var(--aq-rule-2);
         border-radius: 999px;
       }
       .own .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -265,7 +262,7 @@
       /* 头一行贴着标题条，不再叠一道分隔线 */
       .own .fields > .f:nth-child(-n + 2) { border-top: 0; }
       .own .f:nth-child(odd) { border-right: 1px solid var(--aq-rule); }
-      .own .f .k { flex: 0 0 auto; min-width: 92px; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--aq-gold); }
+      .own .f .k { flex: 0 0 auto; min-width: 92px; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--aq-ink-3); }
       .own .f .v { flex: 1; min-width: 0; word-break: normal; overflow-wrap: anywhere; }
       .own .f.wide { grid-column: 1 / -1; border-right: none; }
       /* 字段数为奇数时，最后一个字段铺满两列：否则右半格没有元素，缺少那一截分隔线 */
@@ -302,7 +299,7 @@
         font-size: 13.5px;
         color: var(--aq-ink-3);
       }
-      .foot .hint { color: var(--aq-gold); font-weight: 600; }
+      .foot .hint { color: var(--aq-ink-3); font-weight: 600; }
       .ver {
         padding: 0 4px;
         font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;
@@ -332,19 +329,19 @@
         position: absolute;
         inset: 0;
         z-index: -1;
-        background: linear-gradient(180deg, rgba(255, 252, 248, 0.44), rgba(255, 252, 248, 0.24));
+        background: linear-gradient(180deg, rgba(246, 248, 251, 0.44), rgba(246, 248, 251, 0.24));
       }
       .kpi, .table-wrap, .own .block, .empty, .group, .sheet, .mine, .cmd, .anchor {
         background: rgba(255, 255, 255, 0.84);
         border-color: rgba(255, 255, 255, 0.78);
         backdrop-filter: blur(16px) saturate(1.1);
       }
-      thead tr { background: rgba(250, 244, 233, 0.9); }
+      thead tr { background: rgba(240, 244, 250, 0.9); }
     
       /* 画布上的小字（页头统计、分区标题、页脚、版本、说明）落在云雾上，比卡片内要深一档：
          实测底在 #ece8ef–#dad9e6，墨三只有 3.9:1、墨四 3.1:1 —— 这里换深墨与深金，全部回到 6:1 以上 */
       .title .count, .title .sub { color: var(--aq-ink-2); }
-      .title .count.status, .sec, .foot .hint { color: #6b4f16; }
+      .title .count, .title .count.status, .sec, .foot .hint { color: var(--aq-ink-2); }
       .foot, .ver, .note { color: #4a5466; }
       .sheet .st { color: var(--aq-ink-3); }
     </style>
