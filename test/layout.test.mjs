@@ -380,6 +380,27 @@ check("手机档填写页头竖排（榜名不被「上次保存」挤断）", (
     throw new Error("手机档「上次保存」还是右对齐：竖排后要贴左才跟榜名成一组")
 })
 
+/* 手机端密度（2026-12-03，用户反馈「信息密度较高」）：页签、指标、行距各收一档，
+   区块标题从「主播区」改成「主播列表」并去掉下面那行小字。 */
+check("手机端密度：主播列表标题去掉小字，页签与排队行各收一档", () => {
+  const html = read("editor/editor.html")
+  const css = cssOf(html)
+  const at = css.indexOf("@media (max-width:1100px)")
+  if (at < 0) throw new Error("找不到手机档（≤1100px）的样式块")
+  const mob = css.slice(at)
+  if (!/\.tab\s*\{[^}]*min-height:\s*46px/s.test(mob))
+    throw new Error("手机档页签没收到 46px：首屏留给排队表的空间不够")
+  if (!/\.kpi b\s*\{[^}]*font-size:\s*28px/s.test(mob))
+    throw new Error("手机档指标数字还是 34px：hero 卡太高")
+  if (!/\.tr\s*\{[^}]*gap:\s*6px/s.test(mob) || !/\.tr\s*\{[^}]*padding:\s*7px 4px/s.test(mob))
+    throw new Error("手机档排队行没收紧：7 行就要滚一屏")
+  const titles = html.match(/<div class="anchors-head"><h2>([^<]+)<\/h2>/g) ?? []
+  if (titles.length < 2 || !titles.every(t => t.includes("主播列表")))
+    throw new Error(`主播区块标题应统一叫「主播列表」（现在 ${JSON.stringify(titles)}）`)
+  if (/class="sub">本榜可用/.test(html)) throw new Error("主播区块还留着「本榜可用」那行小字")
+  if (/\.anchors-head \.sub\s*\{/.test(css)) throw new Error("「主播列表」小字已经删了，样式还留着")
+})
+
 check("填写页身份卡：桌面档固定在左下角，手机档不显示（不跟切页条叠在一起）", () => {
   const html = read("editor/editor.html")
   const css = cssOf(html)
