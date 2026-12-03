@@ -401,6 +401,34 @@ check("手机端密度：主播列表标题去掉小字，页签与排队行各�
   if (/\.anchors-head \.sub\s*\{/.test(css)) throw new Error("「主播列表」小字已经删了，样式还留着")
 })
 
+/* 2026-12-03：改动记录要按「当前行号」显示（清榜 / 插行 / 退队都会让整表挪动），
+   权限管理的成员列要吃到富余宽度，长昵称一行放得下。 */
+check("改动记录按当前行号显示，权限管理的长昵称一行放得下", () => {
+  const html = read("editor/editor.html")
+  const css = cssOf(html)
+  if (!/const nowRow = e\.current \?\? e\.row/.test(html))
+    throw new Error("改动记录还在用记录时的 row：整表挪过之后序号会对不上")
+  if (!/Array\.isArray\(e\.currentRows\) \? e\.currentRows : e\.rows/.test(html))
+    throw new Error("多行记录没优先用 currentRows")
+  const desk = css.match(/@media \(min-width:1101px\)\{([\s\S]*?)\n\}/)
+  if (!desk) throw new Error("找不到权限管理桌面档的样式块")
+  if (!/#p-admins \.vrow\{grid-template-columns:150px minmax\(220px,1fr\) 92px 150px 72px\}/.test(desk[1]))
+    throw new Error("权限管理成员列没吃到富余宽度（长昵称会被角色列挤成两行）")
+  const mob = css.slice(css.indexOf("@media (max-width:1100px)"))
+  if (!/#p-admins \.vrow\{grid-template-columns:minmax\(0,1fr\) auto auto/.test(mob))
+    throw new Error("手机档权限管理没有专门的排布（成员要独占一行）")
+  /** 主人已拥有一切权限：白名单里残留同一个 QQ 时不能再重复出行（前端兜一层）。 */
+  if (!html.includes("const ownerSet = new Set(owners.map(o => String(o.qq)))"))
+    throw new Error("前端没有按主人名单过滤白名单")
+  if (!html.includes("(d.admins || []).filter(qq => !ownerSet.has(String(qq)))"))
+    throw new Error("前端过滤白名单的写法变了")
+  const server = read("editor/http/server.js")
+  if (!server.includes("loadAdmins().filter(qq => !loadOwners().includes(qq))"))
+    throw new Error("服务端 /api/admins 没有先滤掉主人")
+  if (!server.includes("dupOwners"))
+    throw new Error("服务端没有拦「把主人加进白名单」")
+})
+
 check("填写页身份卡：桌面档固定在左下角，手机档不显示（不跟切页条叠在一起）", () => {
   const html = read("editor/editor.html")
   const css = cssOf(html)

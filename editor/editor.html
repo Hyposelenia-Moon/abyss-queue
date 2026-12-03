@@ -82,14 +82,14 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;opacity:.035;pointer-eve
 /* 头像图盖住金圆章；加载失败时 onerror 把 img 摘掉，底下那枚"昵称首字"就露出来了 */
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .me b{display:block;font-size:13px}
-.me small{display:block;font-size:10px;color:var(--muted);margin-top:1px}
+.me small{display:block;font-size:11px;color:#5f6a7d;margin-top:1px}
 
 /* ---------------- 主区 ---------------- */
 .main{position:relative;z-index:1;margin-left:var(--main-left);display:flex;flex-direction:column;gap:13px}
 .top{display:flex;align-items:center;gap:12px;padding:0 18px;height:60px;border-radius:14px}
 .crumb{font-size:var(--fs);color:#4b5668;display:flex;align-items:center;gap:7px}
 .crumb b{color:#1b2433;font-weight:600}
-.crumb span{color:#9aa3b2}
+.crumb span{color:#5f6a7d}
 .top .sp{margin-left:auto}
 .btn{font-family:var(--ui);font-size:13px;color:#3c4759;
   background:linear-gradient(155deg,rgba(255,255,255,.66),rgba(255,255,255,.4));
@@ -513,6 +513,10 @@ body.fillmode .fillwrap .tablefoot{padding-left:252px}
 #p-cycles .vrow.hd span:nth-child(5){text-align:right}
 /* 归属状态：第 2 格是「群昵称」（QQ 号右边那格），QQ 号只写数字所以给窄一点 */
 #p-ownership .vrow{grid-template-columns:110px 170px 150px minmax(0,1fr) 100px}
+/* 权限管理（桌面）：成员列吃掉富余、角色 / 来源固定窄列——长昵称一行放得下，不再被角色列挤成两行 */
+@media (min-width:1101px){
+  #p-admins .vrow{grid-template-columns:150px minmax(220px,1fr) 92px 150px 72px}
+}
 #p-ownership .vrow.hd span:nth-child(5){text-align:right}
 .addrow{display:flex;gap:9px;padding-top:14px;padding-bottom:4px;flex-wrap:wrap}
 .addrow input{flex:1;min-width:140px;height:38px;border:1px solid rgba(255,255,255,.9);border-radius:999px;
@@ -843,6 +847,15 @@ body.fillmode .fillwrap .tablefoot{padding-left:252px}
   #p-ownership .vrow>span:nth-child(2)::before{content:"群昵称 · ";color:#98a1b1}
   #p-ownership .vrow>span:nth-child(3){grid-column:1;grid-row:3}
   #p-ownership .vrow>span:nth-child(4){grid-column:2;grid-row:3;text-align:right}
+  /* 权限管理：成员一行放得下（左侧吃满），角色与「移除」贴右；QQ 与来源收到底下一行 */
+  #p-admins .vrow{grid-template-columns:minmax(0,1fr) auto auto;gap:3px 10px;padding:10px 6px}
+  #p-admins .vrow>span:nth-child(1){grid-column:2 / 4;grid-row:2;justify-self:end;font-size:12.5px}
+  #p-admins .vrow>span:nth-child(2){grid-column:1;grid-row:1;min-width:0}
+  #p-admins .vt{white-space:normal;overflow:visible}
+  #p-admins .vrow>span:nth-child(3){grid-column:2;grid-row:1;justify-self:end;white-space:nowrap}
+  #p-admins .vrow>span:nth-child(4){grid-column:1;grid-row:2;font-size:12.5px}
+  #p-admins .vrow>span:nth-child(5){grid-column:3;grid-row:1;justify-self:end}
+  #adminAdd{font-size:16px}
   .vrow>span:nth-child(1),.vrow>span:nth-child(3),.vrow>span:nth-child(4){grid-column:1}
   .vrow>span:nth-child(5){grid-column:2;grid-row:1;text-align:right}
   .vrow.hd{display:none}
@@ -1382,28 +1395,28 @@ html{-webkit-tap-highlight-color:transparent}
 
   <!-- 概览 -->
   <section class="page" id="p-overview">
-    <div class="pt"><h1>概览</h1><span id="ovSub">—</span></div>
+    <div class="pt"><h1>概览</h1></div>
     <div class="kpis">
       <div class="card kpi"><span>四榜总人数</span><b class="num" id="ovTotal">0</b><em id="ovTotalEm">—</em></div>
       <div class="card kpi"><span>排队中</span><b class="num" id="ovQueue">0</b><em id="ovQueueEm">—</em></div>
       <div class="card kpi"><span>本轮完成</span><b class="num" id="ovDone">0</b><em id="ovDoneEm">—</em></div>
     </div>
     <div class="work2">
-      <section class="card"><div class="ch"><h2>四榜进度</h2><span class="sub">按当前身份可读</span></div><div class="plist" id="ovProgress"></div></section>
+      <section class="card"><div class="ch"><h2>四榜进度</h2></div><div class="plist" id="ovProgress"></div></section>
       <section class="card">
-        <div class="ch"><h2>主播完成率</h2><span class="sub" id="ovRateSub">本轮完成 / 该榜排队</span>
+        <div class="ch"><h2>主播完成率</h2>
           <div class="tools" id="ovRateTabs"></div>
         </div>
         <div class="plist" id="ovRateList"></div>
       </section>
     </div>
-    <section class="card mt"><div class="ch"><h2>最近改动</h2><span class="sub">实时 · 可逐条退回</span></div><div id="ovChanges"></div></section>
+    <section class="card mt"><div class="ch"><h2>最近改动</h2></div><div id="ovChanges"></div></section>
   </section>
 
   <!-- 历史版本 -->
   <section class="page" id="p-versions">
     <section class="card">
-      <div class="ch"><h2>历史版本</h2><span class="sub" id="vSub">保留 —</span></div>
+      <div class="ch"><h2>历史版本</h2></div>
       <div id="vList"><div class="centered loading">加载中…</div></div>
       <div class="tfoot">回退会生成一个新版本，不会删掉旧的。顶栏「回退 / 前进」按版本序列走。</div>
     </section>
@@ -1416,7 +1429,7 @@ html{-webkit-tap-highlight-color:transparent}
   <!-- 改动记录 -->
   <section class="page" id="p-changes">
     <section class="card">
-      <div class="ch"><h2>改动记录</h2><span class="sub" id="cSub">最近改动</span></div>
+      <div class="ch"><h2>改动记录</h2></div>
       <div id="cList"><div class="centered loading">加载中…</div></div>
     </section>
   </section>
@@ -1450,10 +1463,9 @@ html{-webkit-tap-highlight-color:transparent}
   <!-- 清榜安排 -->
   <section class="page" id="p-cycles">
     <section class="card">
-      <div class="ch"><h2>清榜安排</h2><span class="sub" id="cySub">四榜的清榜时间</span></div>
+      <div class="ch"><h2>清榜安排</h2></div>
       <div class="vrow hd"><span>榜单</span><span>当前阶段</span><span>上次清榜</span><span>下次清榜</span><span>还剩</span></div>
       <div id="cyList"><div class="centered loading">加载中…</div></div>
-      <div class="tfoot">时间按服务器时钟算，清榜由机器人在群里执行；这里只是提前告诉你「还有几天」。</div>
     </section>
   </section>
 
@@ -3341,7 +3353,6 @@ window.addEventListener('error', ev => {
     $('ovDoneEm').textContent = total ? '占 ' + Math.round(doneAll / total * 100) + '%' : '—'
     $('ovTotalEm').textContent = per.map(x => x.title + ' ' + x.total).join(' · ') || '—'
     $('ovQueueEm').textContent = '等待开启 ' + waiting
-    $('ovSub').textContent = '四榜合计 ' + total + ' 人 · 版本 ' + String(st.meta.version || '').slice(0, 8)
     $('ovProgress').innerHTML = per.map(x =>
       `<div class="prow"><i class="dot ${x.dot}"></i><span class="pname">${esc(x.title)}</span>` +
       `<span class="pnum">${x.total}</span>` +
@@ -3383,7 +3394,6 @@ window.addEventListener('error', ev => {
     const anchors = (s.anchorRows || []).slice().sort((a, b) => (b.done || 0) - (a.done || 0))
     /** 色点用**这一榜**的颜色（与页签、四榜进度一致），不是给每个人各配一色 */
     const dot = DOT[ovRateSheet % 4]
-    $('ovRateSub').textContent = '本轮完成 / 该榜排队 ' + total + ' 人'
     list.innerHTML = anchors.map(a => {
       const done = a.done || 0
       const pct = total ? Math.round(done / total * 100) : 0
@@ -3406,7 +3416,6 @@ window.addEventListener('error', ev => {
     pageCache.set('versions', 1)
     try {
       const d = await api('api/versions')
-      $('vSub').textContent = '保留 ' + (d.keep || '—') + ' 份 · 回退生成新版本'
       $('vArcSub').textContent = '每日保留 ' + (d.archiveDays || '—') + ' 天 · 每月长期'
       const rows = (d.versions || []).map((v, i) =>
         `<div class="vrow"><span class="vnum">${esc(v.id)}</span>` +
@@ -3489,9 +3498,13 @@ window.addEventListener('error', ev => {
   }
   function changeRow(e) {
     const t = e.at ? new Date(e.at).toLocaleTimeString('zh-CN', { hour12:false, hour:'2-digit', minute:'2-digit' }) : ''
+    /** 行号用「当前」而不是记录时的：清榜 / 插行 / 退队都会整表上移或下移，
+     *  remap 已经把 current / currentRows 维护成现表行号，直接读它才跟真实表对得上。 */
+    const nowRow = e.current ?? e.row
+    const nowRows = Array.isArray(e.currentRows) ? e.currentRows : e.rows
     const where = e.sheet
       ? `<i class="dot ${dotOfSheet(e.sheet)}"></i>${esc(e.sheet)}` +
-        (e.row ? ' · 序号 ' + esc(String(e.row)) : (Array.isArray(e.rows) && e.rows.length ? ' · 序号 ' + esc(e.rows.join('、')) : ''))
+        (nowRow ? ' · 序号 ' + esc(String(nowRow)) : (Array.isArray(nowRows) && nowRows.length ? ' · 序号 ' + esc(nowRows.join('、')) : ''))
       : ''
     const kind = KIND_NAMES[e.kind] || e.kind || '改动'
     let body = ''
@@ -3530,7 +3543,6 @@ window.addEventListener('error', ev => {
     pageCache.set('changes', 1)
     try {
       const d = await api('api/changes')
-      $('cSub').textContent = '最近 ' + (d.keep || (d.entries || []).length) + ' 条 · 只读留痕'
       const rows = changesHTML((d.entries || []).slice(0, 200))
       $('cList').innerHTML = rows || '<div class="centered">还没有改动记录</div>'
     } catch (e) {
@@ -3547,7 +3559,9 @@ window.addEventListener('error', ev => {
       const d = await api('api/admins')
       const nicks = d.nicks || {}
       const owners = (d.owners || []).map(qq => ({ qq, role:'主人', from:'启动参数 / 配置' }))
-      const admins = (d.admins || []).map(qq => ({ qq, role:'管理员', from:'白名单文件' }))
+      /** 主人已经拥有一切权限：白名单文件里残留同一个 QQ 时不再重复出行，主人优先 */
+      const ownerSet = new Set(owners.map(o => String(o.qq)))
+      const admins = (d.admins || []).filter(qq => !ownerSet.has(String(qq))).map(qq => ({ qq, role:'管理员', from:'白名单文件' }))
       const rows = owners.concat(admins).map(a => {
         /** 白名单只存 QQ，昵称去群名单里查；查不到就留「—」，别把 QQ 冒充名字 */
         const nick = nicks[a.qq] || ''
@@ -3646,7 +3660,6 @@ window.addEventListener('error', ev => {
       const d = await api('api/data')
       st.meta = d; st.sheets = d.sheets || []
       const rows = d.cycles || []
-      $('cySub').textContent = rows.length ? rows.length + ' 个榜 · ' + nowText() : '四榜的清榜时间'
       $('cyList').innerHTML = rows.map(c => {
         const queued = c.phase === 'queued'
         return `<div class="vrow"><span class="vt">${esc(c.sheet)}</span>` +
@@ -3656,8 +3669,6 @@ window.addEventListener('error', ev => {
           `${c.note ? `<br><span class="vnote">${esc(c.note)}</span>` : ''}</span>` +
           `<span class="vact num" data-lb="还剩">${esc(untilText(c.nextClear))}</span></div>`
       }).join('') || '<div class="centered">还读不到清榜安排。</div>'
-      const rem = rows.map(c => c.reminder).filter(Boolean).sort()[0]
-      if (rem) $('cySub').textContent += ' · 最近提醒 ' + fmtTime(rem)
     } catch (e) {
       pageCache.delete('cycles')
       $('cyList').innerHTML = `<div class="centered">读取失败：${esc(e.message)}</div>`

@@ -616,7 +616,7 @@ export const createHandler = deps => {
       for (const qq of qqList) nicks[qq] = await nickOf(qq)
       const payload = {
         ok: true,
-        admins: loadAdmins(),
+        admins: loadAdmins().filter(qq => !loadOwners().includes(qq)),
         owners: loadOwners(),
         env: ENV_ADMINS,
         file: fromFile,
@@ -628,6 +628,11 @@ export const createHandler = deps => {
       const body = await readBody(req)
       const add = Array.isArray(body?.add) ? body.add : []
       const remove = Array.isArray(body?.remove) ? body.remove : []
+      /* 主人本来就有一切权限：白名单里再出现同一个人只会让列表重复，直接拦下 */
+      const ownerSet = new Set(loadOwners())
+      const dupOwners = [...new Set(add.map(s => aclQq(String(s).trim())).filter(qq => qq && ownerSet.has(qq)))]
+      if (dupOwners.length)
+        return json(res, 400, { ok: false, error: `「${dupOwners.join("、")}」已经在主人名单里，不用再加白名单` })
       const bad = add.map(s => String(s).trim()).filter(s => s && !aclQq(s))
       if (bad.length) {
         const fresh = {}
