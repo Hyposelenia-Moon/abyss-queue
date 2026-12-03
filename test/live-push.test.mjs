@@ -173,10 +173,17 @@ console.log("【3】注册到 LinkFlow 的追加点")
     assert.equal(off(), undefined)
   })
 
-  await check("queue 的 tick 每次都会补绑一次：LinkFlow 晚加载也能接上", () => {
+  await check("queue 的 tick 每次都会补绑一次：LinkFlow 晚加载 / 热重载都能接上", () => {
     const source = fs.readFileSync(path.resolve(import.meta.dirname, "../apps/queue.js"), "utf8")
-    assert.match(source, /const boundBefore = liveSource\.pushBound/)
     assert.match(source, /liveSource\.sync\(\)/)
+    assert.doesNotMatch(
+      source,
+      /const boundBefore = liveSource\.pushBound/,
+      "绑没绑由 sync 自己判断，tick 不再自己记状态",
+    )
+    const bridge = fs.readFileSync(path.resolve(import.meta.dirname, "../model/live-source.js"), "utf8")
+    assert.match(bridge, /#boundBridge = null/, "要记住绑到的是哪个 LinkFlow 实例")
+    assert.match(bridge, /this\.#boundBridge !== bridge/, "换实例时要重绑")
   })
 }
 

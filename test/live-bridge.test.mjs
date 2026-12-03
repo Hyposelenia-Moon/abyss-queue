@@ -163,6 +163,40 @@ console.log("【1】数据源：只读 api:1 快照，缺的入口交还自己�
     assert.equal(got.length, 1)
     assert.equal(pushes.length, 1)
   })
+
+  await check("LinkFlow 重载换实例后自动重绑，旧标记不会让钩子留在旧实例上", async () => {
+    let bridge = makeBridge()
+    const source = new LiveSource({ mode: () => "auto", bridge: () => bridge, warn: () => {} })
+    const pushes = []
+    source.onPush(ctx => pushes.push(ctx))
+    assert.equal(source.pushBound, true, "启动时绑上")
+    assert.equal(bridge.pushCount(), 1)
+    /* 热重载：globalThis.LinkFlowLive 换成新对象，旧实例的注册随之作废 */
+    const reloaded = makeBridge()
+    bridge = reloaded
+    assert.equal(source.sync(), true)
+    assert.equal(source.pushBound, true)
+    assert.equal(reloaded.pushCount(), 1, "换实例后必须重绑到新对象")
+    reloaded.emitPush({ phase: "start", roomId: 2002 })
+    assert.equal(pushes.length, 1, "重绑之后新实例的推送能到钩子")
+    assert.equal(source.sync(), true)
+    assert.equal(reloaded.pushCount(), 1, "同一实例不重复绑")
+  })
+
+  await check("桥接没有 onLivePush 时给出提示，换成带钩子的实例后补绑", async () => {
+    const warns = []
+    let bridge = { ...makeBridge(), onLivePush: undefined }
+    const source = new LiveSource({ mode: () => "auto", bridge: () => bridge, warn: message => warns.push(message) })
+    source.onPush(() => {})
+    assert.equal(source.pushBound, false, "没有 onLivePush 时不算绑上")
+    assert.ok(
+      warns.some(text => text.includes("没有 onLivePush")),
+      "要提示升级 LinkFlow",
+    )
+    bridge = makeBridge()
+    source.sync()
+    assert.equal(source.pushBound, true, "换成带 onLivePush 的桥接后补绑")
+  })
 }
 
 console.log("【2】LiveStatus：桥接供数，指纹事件记 0→1")

@@ -355,10 +355,8 @@ export class AbyssQueueQuery extends AppBase {
    */
   async tick(now = new Date(), kind = "all") {
     const at = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date()
-    /* LinkFlow 可能比本插件晚加载：每次 tick 都补一次绑定，绑上后这条只记一次 */
-    const boundBefore = liveSource.pushBound
+    /* LinkFlow 可能比本插件晚加载：每次 tick 都补一次绑定（绑定 / 重绑的日志由 sync 自己打） */
     liveSource.sync()
-    if (!boundBefore && liveSource.pushBound) log("info", "[abyss-queue] 已接上 LinkFlow 的开播推送：排队卡片与 @ 生效")
     const wantAll = kind === "all"
     const wantProgress = wantAll || kind === "progress"
     const wantDaily = wantAll || kind === "daily"

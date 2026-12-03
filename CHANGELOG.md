@@ -2,6 +2,14 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.25.0
+
+修复 LinkFlow 热重载后开播推送只剩原始格式、没有卡片图与 @ 的问题。
+
+- 绑定改为按**实例身份**判断：LinkFlow 重载会换掉 `globalThis.LinkFlowLive`，旧实例上的注册随之作废；只记「绑过」的布尔标记会让钩子永远留在旧实例上。
+- 绑定成功打一条 info（首次 / 重绑分开说明）；桥接没有 `onLivePush` 时打一条 warn 提示升级 LinkFlow。
+- `test/live-bridge.test.mjs` 18 → 20 条（换实例后自动重绑、缺 `onLivePush` 的提示与补绑），两处均先红后绿。
+
 ## 4.24.0
 
 五张图按帮助图的冷色层级统一，暖金退场。

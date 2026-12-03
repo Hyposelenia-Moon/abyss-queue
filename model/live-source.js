@@ -75,6 +75,9 @@ export class LiveSource {
 
   #boundPush = null
 
+  /** 当前绑到的是哪个 LinkFlow 实例：热重载换对象后要重绑 */
+  #boundBridge = null
+
   constructor({ mode = sourceMode, bridge = () => globalThis.LinkFlowLive ?? null, now = () => Date.now(), warn = message => log("warn", message) } = {}) {
     this.mode = mode
     this.bridge = bridge
@@ -172,6 +175,18 @@ export class LiveSource {
   sync() {
     const bridge = this.#usable()
     if (!bridge) return false
+    /*
+     * LinkFlow 热重载会重新执行一遍 index.js：globalThis.LinkFlowLive 换成新对象，
+     * 旧实例上的 onLiveStart / onLivePush 注册随旧实例一起作废。这里按对象身份判断，
+     * 换过就重新绑；只记「绑过」的布尔标记会让钩子永远留在旧实例上
+     * （2026-12-03「推送只有原始格式、没有卡片和 @」就是这么坏的）。
+     */
+    const reloaded = Boolean(this.#boundBridge) && this.#boundBridge !== bridge
+    if (reloaded) {
+      this.#boundStart = null
+      this.#boundPush = null
+    }
+    this.#boundBridge = bridge
     if (this.#onStart && !this.#boundStart) {
       try {
         const off = bridge.onLiveStart(info => {
@@ -186,12 +201,22 @@ export class LiveSource {
         this.#throttledWarn(`[abyss-queue] 订阅 LinkFlow 开播事件失败：${err?.message ?? err}`)
       }
     }
-    if (this.#onPush && !this.#boundPush && typeof bridge.onLivePush === "function") {
-      try {
-        const off = bridge.onLivePush(ctx => this.#onPush?.(ctx))
-        this.#boundPush = typeof off === "function" ? off : () => {}
-      } catch (err) {
-        this.#throttledWarn(`[abyss-queue] 注册 LinkFlow 推送追加失败：${err?.message ?? err}`)
+    if (this.#onPush && !this.#boundPush) {
+      if (typeof bridge.onLivePush !== "function") {
+        this.#throttledWarn(
+          "[abyss-queue] LinkFlow 桥接没有 onLivePush：开播卡片与 @ 不会生效（升级 LinkFlow 到 3.4.1 以上）",
+        )
+      } else {
+        try {
+          const off = bridge.onLivePush(ctx => this.#onPush?.(ctx))
+          this.#boundPush = typeof off === "function" ? off : () => {}
+          log(
+            "info",
+            `[abyss-queue] ${reloaded ? "LinkFlow 重载后已重新接上" : "已接上"}开播推送：排队卡片与 @ 生效`,
+          )
+        } catch (err) {
+          this.#throttledWarn(`[abyss-queue] 注册 LinkFlow 推送追加失败：${err?.message ?? err}`)
+        }
       }
     }
     return Boolean(this.#onStart || this.#onPush)
