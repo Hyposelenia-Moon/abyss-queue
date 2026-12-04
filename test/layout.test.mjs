@@ -231,6 +231,8 @@ check("单榜「你的报名信息」与总览本人卡同一套字段（含开�
   const oh = (html.match(/<div class="oh">([\s\S]*?)<\/div>/) ?? [])[1] ?? ""
   if (!oh.includes("我的报名信息") || /<span class="pos">/.test(oh) || /第 \{\{own\.seq\}\} 位/.test(oh))
     throw new Error("本人卡标题行还写着「第 N 位」——位置信息只放在「我的位置」指标里")
+  if (/·\s*\{\{name\}\}/.test(oh))
+    throw new Error("本人卡标题行还带着「· 榜名」——只写「我的报名信息」")
   if (/class="pos"/.test(oh) || /\.own \.pos\s*\{/.test(css))
     throw new Error("本人卡还保留位置胶囊样式/标记，右侧文字应清空")
   if ((oh.match(/class="badge/g) ?? []).length)
