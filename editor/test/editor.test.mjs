@@ -1595,6 +1595,11 @@ try {
     const promoted = await api("/api/data", null, { who: { qq: tempAdminQq, nick: "临时管理员" } })
     if (promoted.json.perm.role !== "admin") throw new Error(`新加的人 role=${promoted.json.perm.role}`)
   })
+  const refuseOwner = await api("/api/admins", { remove: [OWNER] }, { who: ownerWho })
+  await check("主人：从白名单里移除主人会被拒绝，而不是假成功", () => {
+    if (refuseOwner.status !== 400) throw new Error(`应回 400，实际 ${refuseOwner.status}`)
+    if (!String(refuseOwner.json.error || "").includes("主人")) throw new Error(`提示不对：${refuseOwner.json.error}`)
+  })
   await check("主人：写回白名单不会把文件里的 owner 名单抹掉", () => {
     const raw = JSON.parse(fs.readFileSync(ADMINS_FILE, "utf8"))
     if (!Array.isArray(raw.owner) || !raw.owner.includes(FILE_OWNER)) throw new Error(`文件里的 owner 被改坏了：${JSON.stringify(raw)}`)

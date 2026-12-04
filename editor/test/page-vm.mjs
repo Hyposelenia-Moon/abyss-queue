@@ -158,6 +158,7 @@ export function makeFakeTimers() {
  * @param {(n:number, body:object) => {status:number, body:object}} [opts.restoreReply] 第 n 次 POST /api/restore 该怎么回
  * @param {(url:string) => {status:number, body:object}} [opts.linkCodeReply] GET /api/link-code 该怎么回（页面 boot 的短码兑换）
  * @param {(n:number, body:object) => {status:number, body:object}} [opts.adminsReply] 第 n 次 /api/admins 该怎么回
+ * @param {() => {status?:number, body?:object}} [opts.changesReply] GET /api/changes 该怎么回
  * @param {(url:string) => {status?:number, body?:object}} [opts.gameNamesReply] GET /api/game-names 该怎么回
  * @param {(n:number, body:object) => {status:number, body:object}} [opts.ownershipReply] 第 n 次 POST /api/ownership 该怎么回
  * @param {() => {status?:number, body?:object}} [opts.ownershipGetReply] GET `/api/ownership` 该怎么回
@@ -179,6 +180,7 @@ export function bootPage({
   restoreReply = null,
   linkCodeReply = null,
   adminsReply = null,
+  changesReply = null,
   gameNamesReply = null,
   ownershipReply = null,
   ownershipGetReply = null,
@@ -278,7 +280,11 @@ export function bootPage({
       return jsonRes({ ok: true, version: "v1", footer: "", versionsKeep: 20 })
     }
     if (u.includes("api/version")) return jsonRes({ ok: true, version: "v1" })
-    if (u.includes("api/changes")) return jsonRes({ ok: true, all: false, keep: 2000, entries: [] })
+    if (u.includes("api/changes")) {
+      const reply = changesReply?.()
+      if (reply) return resOf(reply.status ?? 200, reply.body ?? reply)
+      return jsonRes({ ok: true, all: false, keep: 2000, entries: [] })
+    }
     if (u.includes("api/call") || u.includes("api/anchor-call")) {
       const isAnchor = u.includes("api/anchor-call")
       const reply = (isAnchor ? anchorReply : callReply)?.(body)

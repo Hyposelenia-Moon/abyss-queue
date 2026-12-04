@@ -3523,6 +3523,13 @@ window.addEventListener('error', ev => {
       `<span class="old">${esc(cell(from))}</span><span class="arr">→</span>` +
       `<span class="new">${esc(cell(to))}</span></div>`
   }
+  /** 改动记录的定位：表内序号（排队序号）+ 表格行号都给，照哪一列都能找到那一行 */
+  function rowWhereOf(sheetName, row) {
+    const s = st.sheets.find(x => x.name === sheetName)
+    const r = s && s.rows.find(x => Number(x.row) === Number(row))
+    const seq = String(r?.seq ?? '').trim()
+    return seq ? '序号 ' + seq + '（表格第 ' + row + ' 行）' : '表格第 ' + row + ' 行'
+  }
   function changeRow(e) {
     const t = e.at ? new Date(e.at).toLocaleTimeString('zh-CN', { hour12:false, hour:'2-digit', minute:'2-digit' }) : ''
     /** 行号用「当前」而不是记录时的：清榜 / 插行 / 退队都会整表上移或下移，
@@ -3531,7 +3538,7 @@ window.addEventListener('error', ev => {
     const nowRows = Array.isArray(e.currentRows) ? e.currentRows : e.rows
     const where = e.sheet
       ? `<i class="dot ${dotOfSheet(e.sheet)}"></i>${esc(e.sheet)}` +
-        (nowRow ? ' · 序号 ' + esc(String(nowRow)) : (Array.isArray(nowRows) && nowRows.length ? ' · 序号 ' + esc(nowRows.join('、')) : ''))
+        (nowRow ? ' · ' + esc(rowWhereOf(e.sheet, nowRow)) : (Array.isArray(nowRows) && nowRows.length ? ' · ' + esc(nowRows.map(r => rowWhereOf(e.sheet, r)).join('、')) : ''))
       : ''
     const kind = KIND_NAMES[e.kind] || e.kind || '改动'
     let body = ''
@@ -3597,7 +3604,7 @@ window.addEventListener('error', ev => {
           `<span class="vt">${esc(nick || '—')}</span>` +
           `<span class="vw">${esc(a.role)}</span>` +
           `<span class="vm">${esc(a.from)}</span>` +
-          `<span class="vact"><b data-remove="${esc(a.qq)}">移除</b></span></div>`
+          `<span class="vact">${a.role === '主人' ? '<i class="vnote">配置项</i>' : '<b data-remove="' + esc(a.qq) + '">移除</b>'}</span></div>`
       }).join('')
       $('aList').innerHTML = rows || '<div class="centered">还没有配置管理员</div>'
       $('aList').querySelectorAll('[data-remove]').forEach(b => b.onclick = () => adminChange('remove', b.dataset.remove))

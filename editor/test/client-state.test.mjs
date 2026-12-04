@@ -989,4 +989,31 @@ await check("手机三榜：排队状态收进表头，行里不再有状态胶�
   must(h.rowNo(10).querySelector(".statcell") !== null, "转桌面后状态胶囊没长回来")
 })
 
+await check("改动记录写「序号 M（表格第 N 行）」，主人行不能在这里移除", async () => {
+  const h = boot({
+    dataFor: () => makeData(),
+    changesReply: () => ({ entries: [{ at: Date.now(), sheet: "幻想真境剧诗", row: 10, seq: 1, kind: "save", changes: { nickname: ["", "甲"] } }] }),
+    adminsReply: () => ({
+      status: 200,
+      body: {
+        admins: ["100000002"], owners: ["100000001"],
+        nicks: { 100000001: "主人甲", 100000002: "管理员乙" },
+        env: [], file: [], ignored: [], suggestions: {},
+      },
+    }),
+  })
+  await settle(h)
+  h.nav("changes")
+  for (let i = 0; i < 8; i++) await h.ready()
+  const changes = h.el("cList").innerHTML
+  must(changes.includes("序号 1（表格第 10 行）"), `改动记录没写表内序号与行号：${changes.slice(0, 160)}`)
+  must(!/序号 10(?!（)/.test(changes), `改动记录还在把表格行号当序号：${changes.slice(0, 160)}`)
+  h.nav("admins")
+  for (let i = 0; i < 8; i++) await h.ready()
+  const admins = h.el("aList").innerHTML
+  must(admins.includes("配置项"), `主人行没写「配置项」：${admins.slice(0, 160)}`)
+  must(!admins.includes('data-remove="100000001"'), "主人行还渲染了「移除」")
+  must(admins.includes('data-remove="100000002"'), "管理员行丢了「移除」")
+})
+
 await finish()

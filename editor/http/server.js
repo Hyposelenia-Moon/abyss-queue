@@ -633,6 +633,12 @@ export const createHandler = deps => {
       const dupOwners = [...new Set(add.map(s => aclQq(String(s).trim())).filter(qq => qq && ownerSet.has(qq)))]
       if (dupOwners.length)
         return json(res, 400, { ok: false, error: `「${dupOwners.join("、")}」已经在主人名单里，不用再加白名单` })
+      const removeOwners = [...new Set(remove.map(s => aclQq(String(s).trim())).filter(qq => qq && ownerSet.has(qq)))]
+      if (removeOwners.length)
+        return json(res, 400, {
+          ok: false,
+          error: `「${removeOwners.join("、")}」是主人（启动参数或配置文件里定的），不能在这里移除；要改主人请改启动参数或白名单文件的 owner`,
+        })
       const bad = add.map(s => String(s).trim()).filter(s => s && !aclQq(s))
       if (bad.length) {
         const fresh = {}
