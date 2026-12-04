@@ -978,4 +978,15 @@ await check("群昵称停手半秒就带出游戏名（自动保存重绘后也�
   must(String(h.el("saveState").textContent).includes("已按群昵称填入"), `没有回显：${h.el("saveState").textContent}`)
 })
 
+await check("手机三榜：排队状态收进表头，行里不再有状态胶囊；转桌面又长回来", async () => {
+  const h = boot({ narrow: true })
+  await h.ready()
+  must(h.el("queueSub").textContent === "排队中 1 人", `表头没汇总状态：${h.el("queueSub").textContent}`)
+  must(h.rowNo(10).querySelectorAll(".statcell").length === 0, "手机行里还留着状态胶囊")
+  h.setNarrow(false)
+  h.fireWindow("resize", { target: {} })
+  must(h.el("queueSub").textContent === "1 人", `转桌面后表头没回人数：${h.el("queueSub").textContent}`)
+  must(h.rowNo(10).querySelector(".statcell") !== null, "转桌面后状态胶囊没长回来")
+})
+
 await finish()

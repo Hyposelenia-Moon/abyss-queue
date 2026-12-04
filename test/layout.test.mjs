@@ -401,6 +401,23 @@ check("手机端密度：主播列表标题去掉小字，页签与排队行各�
   if (/\.anchors-head \.sub\s*\{/.test(css)) throw new Error("「主播列表」小字已经删了，样式还留着")
 })
 
+/* 手机三榜（2026-12-04）：行里的排队状态收进表头，编辑抽屉不变；卡片标题四榜统一叫「排队区」。 */
+check("手机三榜把排队状态收进表头，攻炼仍显示在行里；卡片标题统一排队区", () => {
+  const html = read("editor/editor.html")
+  const css = cssOf(html)
+  const mob = css.slice(css.indexOf("@media (max-width:1100px)"))
+  if (!mob.includes("body:not(.attack-sheet) .tr>span.statcell{display:none}"))
+    throw new Error("手机三榜还在行里显示排队状态胶囊")
+  if (!mob.includes('body:not(.attack-sheet) .tr{grid-template-columns:auto minmax(88px,1fr) auto;grid-template-areas:"seq nick call"}'))
+    throw new Error("手机三榜的行网格没给「序号 / 昵称 / 呼叫」三列")
+  if (!html.includes("function isAttackSheet()") || !html.includes("const hideStatus = isNarrow() && !isAttackSheet()"))
+    throw new Error("没有按「三榜收进表头、攻炼照旧」来渲染")
+  if (!/function queueSubText\(rows\)/.test(html) || !html.includes("return parts.length ? parts.join(' · ') : total"))
+    throw new Error("表头副标题没有汇总排队状态")
+  if ((html.split("<h2>排队区</h2>").length - 1) !== 2) throw new Error("排队卡标题没有统一改成「排队区」")
+  if (/<h2>排队中<\/h2>/.test(html)) throw new Error("还留着「排队中」的卡片标题")
+})
+
 /* 2026-12-03：改动记录要按「当前行号」显示（清榜 / 插行 / 退队都会让整表挪动），
    权限管理的成员列要吃到富余宽度，长昵称一行放得下。 */
 check("改动记录按当前行号显示，权限管理的长昵称一行放得下", () => {

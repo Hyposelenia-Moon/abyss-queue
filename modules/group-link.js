@@ -6,7 +6,7 @@ import { messageHandlesOf, messageIdsOf, messageIdOf } from "../components/messa
  * 群内链接消息的存活时间（写死，不做配置键）。
  * 管理员 / 主人拿的是私聊链接，真落到群里也不排这个定时器（`keep: true`）。
  */
-export const AUTO_RECALL_MS = 30 * 1000
+export const AUTO_RECALL_MS = 60 * 1000
 
 const lastByGroup = new Map()
 /** handle 键 → 定时器；点别处撤回、被新消息顶掉、`resetGroupLinks()` 都要能清掉 */

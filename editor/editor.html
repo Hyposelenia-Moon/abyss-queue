@@ -817,6 +817,9 @@ body.fillmode .fillwrap .tablefoot{padding-left:252px}
      状态另起一行靠右，昵称和呼叫各回各的宽度 */
   body.attack-sheet .tr{grid-template-areas:"seq nick call call" ". stat stat stat";row-gap:6px}
   body.attack-sheet .tr>span.statcell{grid-area:stat;justify-self:end;max-width:none}
+  /* 手机三榜（剧诗 / 危战 / 螺旋）：排队状态收进表头，行里不再放状态胶囊；攻炼仍按多段展示 */
+  body:not(.attack-sheet) .tr{grid-template-columns:auto minmax(88px,1fr) auto;grid-template-areas:"seq nick call"}
+  body:not(.attack-sheet) .tr>span.statcell{display:none}
   /* 手机行里点单元格就进编辑，单独那颗「编辑」换成收在昵称右端的方形小按钮 */
   .medit{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;
     min-width:34px;min-height:34px;padding:0 8px;border:1px solid rgba(27,58,143,.18);
@@ -1310,7 +1313,7 @@ html{-webkit-tap-highlight-color:transparent}
     <div class="work">
       <section class="card tablecard">
         <div class="ch">
-          <h2>排队中</h2><span class="sub" id="queueSub"></span>
+          <h2>排队区</h2><span class="sub" id="queueSub"></span>
           <div class="tools">
             <button class="chipbtn" id="alertBtn" type="button" aria-pressed="false" title="这个榜里你选的主播开播时 @ 你（需在排队中）">开播提醒</button>
             <button class="chipbtn" id="tidyBtn" type="button">整理本榜</button>
@@ -1365,7 +1368,7 @@ html{-webkit-tap-highlight-color:transparent}
       </section>
       <div class="fillgrid">
         <section class="card tablecard">
-          <div class="ch"><h2>排队中</h2><span class="sub" id="fillSub"></span>
+          <div class="ch"><h2>排队区</h2><span class="sub" id="fillSub"></span>
             <div class="tools">
               <button class="chipbtn" id="alertBtnFill" type="button" aria-pressed="false" title="这个榜里你选的主播开播时 @ 你（需在排队中）">开播提醒</button>
             </div>
@@ -1912,12 +1915,35 @@ window.addEventListener('error', ev => {
     }
     return Number(window.innerWidth || 0) <= 1100
   }
+  /** 当前榜是不是绝境攻炼：它的状态是「7.2排队中 7.3等待开启」这类复合值，手机上也照常放在行里 */
+  function isAttackSheet() {
+    return String(sheet()?.name || '').includes('攻炼')
+  }
+  /**
+   * 表头副标题：手机上三榜把行里的排队状态汇总到这里（如「排队中 6 · 等待开启 2」），
+   * 桌面与攻炼仍显示人数——行里状态胶囊还在，重复一遍反而挤。
+   */
+  function queueSubText(rows) {
+    const total = rows.length + ' 人'
+    if (!isNarrow() || isAttackSheet()) return total
+    const counts = new Map()
+    for (const r of rows) {
+      const words = String(value(r, 'status') || '').trim().split(/\s+/).filter(Boolean)
+      for (const word of (words.length ? words : ['排队中'])) {
+        counts.set(word, (counts.get(word) || 0) + 1)
+      }
+    }
+    const parts = [...counts.entries()].map(([word, n]) => word + ' ' + n + ' 人')
+    return parts.length ? parts.join(' · ') : total
+  }
   function rowHTML(r, i) {
     const dv = k => value(r, k)
     const ro = st.readonly ? 'disabled' : ''
     /** 昵称格在手机上只读（见 `isNarrow`）；其它格照旧 */
     const nickRo = (st.readonly || isNarrow()) ? 'disabled' : ''
     const st_ = dv('status')
+    /** 手机三榜：排队状态收进表头，行里不再渲染状态胶囊（编辑抽屉里的状态选择不变） */
+    const hideStatus = isNarrow() && !isAttackSheet()
     const stateCls = rowStateClass(r.row)
     return `<div class="tr${stateCls ? ' ' + stateCls : ''}" data-row="${r.row}">` +
       `<span class="seqcell num" title="${esc(seqTitle(r))}">${esc(r.__new ? '新' : i + 1)}</span>` +
@@ -1927,7 +1953,7 @@ window.addEventListener('error', ev => {
       `<span class="pick ${st.readonly ? 'ro' : ''}" data-pick="anchor"><span class="pktext">${esc(dv('anchor') || '选择主播')}</span><em class="caret">▾</em></span>` +
       `<span class="pick goal goalcell ${st.readonly ? 'ro' : ''}" data-pick="goal">${goalCellHTML(dv('goal'))}</span>` +
       `<span><textarea class="cellinput" rows="1" data-edit="note" placeholder="备注" ${ro}>${esc(dv('note'))}</textarea></span>` +
-      `<span class="statcell pick ${st.readonly ? 'ro' : ''}" data-pick="status">${statusChipsHTML(st_)}</span>` +
+      (hideStatus ? '' : `<span class="statcell pick ${st.readonly ? 'ro' : ''}" data-pick="status">${statusChipsHTML(st_)}</span>`) +
       `<span class="callcell"><button class="callbtn" ${r.callable ? '' : 'disabled'} title="${esc(r.callReason || '')}" data-call="${r.row}" type="button">呼叫</button></span>` +
       `</div>`
   }
@@ -1947,8 +1973,9 @@ window.addEventListener('error', ev => {
       growAll(host)
     }
     syncDeleteBtn()
-    $('queueSub').textContent = rows.length + ' 人'
-    $('fillSub').textContent = rows.length + ' 人'
+    const sub = queueSubText(rows)
+    $('queueSub').textContent = sub
+    $('fillSub').textContent = sub
     $('navQueue').textContent = rows.length || ''
   }
   function autoGrow(t) {
@@ -3788,6 +3815,13 @@ window.addEventListener('error', ev => {
   const regrow = () => document.querySelectorAll('#grid,#fillGrid').forEach(growAll)
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(regrow)
   window.addEventListener('resize', regrow)
+  /* 跨过 1100px 断点时重画：手机三榜行里没有状态胶囊，转回桌面要立刻长回来 */
+  let narrowNow = isNarrow()
+  window.addEventListener('resize', () => {
+    if (isNarrow() === narrowNow) return
+    narrowNow = isNarrow()
+    renderTable()
+  })
   window.addEventListener('load', regrow)
   window.addEventListener('hashchange', () => {
     /**

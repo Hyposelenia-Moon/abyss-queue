@@ -169,7 +169,7 @@ console.log("【7】适配器的群对象没有 recallMsg 时退回 bot 级撤�
   check("没有 recallMsg 的适配器不再刷 warn", () => assert.equal(warns.length, 0))
 }
 
-console.log("【8】带链接的那条 30 秒后自动撤回（管理员 / 主人不撤）")
+console.log("【8】带链接的那条 60 秒后自动撤回（管理员 / 主人不撤）")
 {
   resetGroupLinks()
   recalls.length = 0
@@ -178,7 +178,7 @@ console.log("【8】带链接的那条 30 秒后自动撤回（管理员 / 主�
   const timers = new Map()
   const cleared = []
   let seq = 0
-  // 30 秒是写死的产品口径，测试把定时器换成可手动触发的假货
+  // 60 秒是写死的产品口径（2026-12-04 从 30 秒放宽到 1 分钟），测试把定时器换成可手动触发的假货
   globalThis.setTimeout = (fn, ms) => {
     const id = ++seq
     timers.set(id, { fn, ms })
@@ -192,8 +192,8 @@ console.log("【8】带链接的那条 30 秒后自动撤回（管理员 / 主�
   }
   try {
     await replaceGroupLink(GROUP, "auto1")
-    check("普通成员：排了一个 30 秒的撤回", () =>
-      assert.deepEqual([...timers.values()].map(t => t.ms), [30000]))
+    check("普通成员：排了一个 60 秒的撤回", () =>
+      assert.deepEqual([...timers.values()].map(t => t.ms), [60000]))
     const first = [...timers.values()][0]
     timers.clear()
     await first.fn()
@@ -213,7 +213,7 @@ console.log("【8】带链接的那条 30 秒后自动撤回（管理员 / 主�
     await replaceGroupLink(GROUP, "new1")
     check("被新消息顶掉：撤销旧定时器，只留新的那个", () => {
       assert.deepEqual(cleared, [oldTimerId])
-      assert.deepEqual([...timers.values()].map(t => t.ms), [30000])
+      assert.deepEqual([...timers.values()].map(t => t.ms), [60000])
     })
     cleared.length = 0
     resetGroupLinks()
