@@ -174,7 +174,7 @@ check("主播图与开播卡片同一套冷色：分区短线、卡片头线、�
 })
 
 check("页头装饰字：只给两张图的大标题用 miao 的 NZBZ，正文与小字不碰", () => {
-  for (const file of ["queue/queue", "queue/help"]) {
+  for (const file of ["queue/queue", "queue/menu", "queue/help"]) {
     const html = read(`resources/${file}.html`)
     const css = cssOf(html)
     if (!html.includes('font-family: "GenshinDisplay"; src: url("{{fontDisplay}}")'))
@@ -228,6 +228,13 @@ check("单榜「你的报名信息」与总览本人卡同一套字段（含开�
     throw new Error("本人卡字段数为奇数时，最后一个字段没有铺满两列，会缺一截虚线分隔")
   if (!/<div class="f"><span class="k">备注<\/span>/.test(html))
     throw new Error("本人卡没有固定渲染备注行，备注为空时整行会被吞掉")
+  const oh = (html.match(/<div class="oh">([\s\S]*?)<\/div>/) ?? [])[1] ?? ""
+  if (!oh.includes("我的报名信息") || /<span class="pos">/.test(oh) || /第 \{\{own\.seq\}\} 位/.test(oh))
+    throw new Error("本人卡标题行还写着「第 N 位」——位置信息只放在「我的位置」指标里")
+  if (/class="pos"/.test(oh) || /\.own \.pos\s*\{/.test(css))
+    throw new Error("本人卡还保留位置胶囊样式/标记，右侧文字应清空")
+  if ((oh.match(/class="badge/g) ?? []).length)
+    throw new Error("本人卡标题行还有状态徽标——完成情况在下面独立一行，不要重复")
   const label = css.match(/\.own \.f \.k\s*\{([^}]*)\}/s)
   const labelMin = label?.[1].match(/min-width:\s*(\d+)px/)
   if (!label || !/flex:\s*0 0 auto/.test(label[1]) || !labelMin || Number(labelMin[1]) < 88)

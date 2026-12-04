@@ -237,17 +237,6 @@
         font-weight: bold;
         color: var(--aq-ink);
       }
-      .own .pos {
-        padding: 2px 12px;
-        font-size: 14.5px;
-        line-height: 21px;
-        font-weight: 600;
-        white-space: nowrap;
-        color: var(--aq-abyss);
-        background: var(--aq-abyss-tint);
-        border: 1px solid var(--aq-rule-2);
-        border-radius: 999px;
-      }
       .own .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .own .f {
         display: flex;
@@ -404,8 +393,6 @@
         <div class="block">
           <div class="oh">
             <span class="nm">我的报名信息 · {{name}}</span>
-            <span class="pos">第 {{own.seq}} 位</span>
-            <span class="badge {{own.statusTone}}">{{own.status}}</span>
           </div>
           <div class="fields">
             <div class="f"><span class="k">游戏名</span><span class="v">{{own.gameName}}</span></div>

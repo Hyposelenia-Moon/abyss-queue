@@ -7,6 +7,7 @@
       @font-face { font-family: "GenshinTitle"; src: url("{{fontTitle}}") format("truetype"); font-weight: normal; font-style: normal; }
       @font-face { font-family: "GenshinBody"; src: url("{{fontBody}}") format("truetype"); font-weight: normal; font-style: normal; }
       @font-face { font-family: "GenshinNumber"; src: url("{{fontNumber}}") format("truetype"); font-weight: normal; font-style: normal; }
+      @font-face { font-family: "GenshinDisplay"; src: url("{{fontDisplay}}") format("woff"); font-weight: normal; font-style: normal; }
 
       /* ── 统一设计 token：与编辑器 editor/editor.html 末尾「统一材质」段同一套取值，改一处要两边一起改 ── */
       :root {
@@ -69,11 +70,11 @@
         padding: 2px 4px 12px;
         border-bottom: 1px solid var(--aq-rule);
         color: var(--aq-ink);
-        font-family: "Times New Roman", "GenshinTitle", "Microsoft YaHei", sans-serif;
-        font-size: 30px;
-        font-weight: bold;
+        font-family: "GenshinNumber", "GenshinDisplay", "GenshinTitle", "Microsoft YaHei", sans-serif;
+        font-size: 36px;
+        font-weight: 400;
         line-height: 1.25;
-        letter-spacing: 0.5px;
+        letter-spacing: 1.5px;
       }
       .title .count, .title .sub {
         font-family: "Times New Roman", "GenshinBody", "Microsoft YaHei", sans-serif;

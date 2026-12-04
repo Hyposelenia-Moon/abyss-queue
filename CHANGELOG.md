@@ -2,6 +2,15 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)
 
+## 4.27.2
+
+总表与分榜页头统一成同一套装饰字，分榜本人卡标题行不再重复位置与状态。
+
+- `resources/queue/menu.html` 的页头换成 `GenshinNumber / GenshinDisplay` 字体栈、36px、`font-weight: 400`、1.5px 字距，并补 `@font-face GenshinDisplay`（`fontDisplay` 由 `themeData()` 下发）——与 `#排队 <榜>` 的页头逐项一致。
+- `resources/queue/queue.html` 的本人卡标题行只留「我的报名信息 · 名字」：删掉「第 N 位」胶囊和重复的状态徽标（位置看「我的位置」指标、状态看下面「完成情况」），`.own .pos` 样式一并删除。
+- `test/layout.test.mjs` 的页头装饰字检查扩到总表，并新增本人卡标题行三条约束（共 33 条断言）。
+- 渲染 5/5 正常；全量 71 通过 / 1 跳过，`doc-check` 绿。
+
 ## 4.27.1
 
 改动记录的定位说清「表内序号」与「表格行号」，主人行不再出现假成功的「移除」。
