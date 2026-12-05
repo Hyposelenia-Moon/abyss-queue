@@ -37,6 +37,7 @@ import {
   SHEET_DRAMA,
   SHEET_STYGIAN,
 } from "../components/cycle.js"
+import { SHEETS } from "../components/constants.js"
 import { AUTOSAVE_SNAPSHOT_MS, createVersions, resolveStoredFile, RE_VERSION } from "./versions.js"
 import { bindView, bindDel, bindSet, createOwnership, dropBindsAt, rebuildOwnership, renameLock } from "./ownership.js"
 import { createAuth } from "./http/auth.js"
@@ -356,7 +357,8 @@ const cyclePlan = (now = new Date()) => {
       note: "只清已完成 · 前一天 12:00 提醒",
     })
   }
-  return rows
+  /* 按榜单固定顺序（剧诗 → 危战 → 深境螺旋 → 攻炼）排，别按计算先后 */
+  return rows.sort((a, b) => SHEETS.indexOf(a.sheet) - SHEETS.indexOf(b.sheet))
 }
 
 const recordChanges = list => (Array.isArray(list) && list.length ? changes.append(list) : 0)
