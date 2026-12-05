@@ -314,6 +314,7 @@ await (async () => {
   {
     const leaveCalls = []
     const tidyCalls = []
+    let tidyFail = false
     const mountLeave = (outcome = "removed") =>
       registerEditorService({
         moveRow: async (caller, body) => ({ ok: true, moved: true, from: body.row, to: 1 }),
@@ -323,6 +324,7 @@ await (async () => {
         },
         tidy: async (caller, body) => {
           tidyCalls.push(body)
+          if (tidyFail) throw new Error("模拟：整理失败")
           return { ok: true, moved: 0, tidied: [] }
         },
       })
@@ -372,6 +374,28 @@ await (async () => {
     check("#退队 不带榜：回用法、不调编辑器", () => {
       assert.ok(said(bad).includes("用法"), said(bad))
       assert.equal(leaveCalls.length, usageBefore)
+    })
+    mountLeave("removed")
+    /** 不带空格也进处理器（不少人这么打），别静默吞掉；带两个榜名才回用法 */
+    const tightBefore = leaveCalls.length
+    const tight = await say("#退队幽境危战", { user_id: "434343", card: "甲" })
+    check("#退队不带空格：同样进处理器并退那一个榜", () => {
+      assert.equal(tight.fnc, "leave", JSON.stringify(tight.fnc))
+      assert.equal(leaveCalls.length, tightBefore + 1, JSON.stringify(leaveCalls))
+      assert.equal(leaveCalls.at(-1).sheet, "幽境危战", JSON.stringify(leaveCalls.at(-1)))
+      assert.ok(said(tight).includes("已退出"), said(tight))
+    })
+    const two = await say("#退队 剧诗 危战", { user_id: "434343", card: "甲" })
+    check("#退队 两个榜名：回用法、不猜", () => {
+      assert.ok(said(two).includes("用法"), said(two))
+      assert.equal(leaveCalls.length, tightBefore + 1)
+    })
+    /** 整理失败是附加动作，不能把「已经退出」的结果吞掉 */
+    tidyFail = true
+    const tidyBroken = await say("#退队 幽境危战", { user_id: "434343", card: "甲" })
+    tidyFail = false
+    check("整理失败也照样回执", () => {
+      assert.ok(said(tidyBroken).includes("已退出"), said(tidyBroken))
     })
     resetEditorService()
     registerEditorService({

@@ -391,6 +391,17 @@ check("手机档填写页头竖排（榜名不被「上次保存」挤断）", (
 
 /* 手机端密度（2026-12-03，用户反馈「信息密度较高」）：页签、指标、行距各收一档，
    区块标题从「主播区」改成「主播列表」并去掉下面那行小字。 */
+check("「当前选中」卡的名字与状态并排，一行放不下时状态自动落到下一行", () => {
+  const src = read("editor/editor.html")
+  const selwho = [...src.matchAll(/\.selcard \.selwho\{([^}]*)\}/g)].map(m => m[1]).join("")
+  if (!/display:\s*flex/.test(selwho)) throw new Error("选中卡的名字与状态没有并排")
+  if (!/flex-wrap:\s*wrap/.test(selwho)) throw new Error("放不下时要允许换行，不能溢出卡片")
+  const nm = [...src.matchAll(/\.selcard \.selwho \.selnm\{([^}]*)\}/g)].map(m => m[1]).join("")
+  if (!/overflow-wrap:\s*anywhere/.test(nm)) throw new Error("超长名字要能折行")
+  if (!src.includes('<div class="selwho"><b class="selnm">')) throw new Error("标记还在用两行结构（.who + .selst）")
+  if (/<div class="selst">/.test(src)) throw new Error("旧的 .selst 还留着")
+})
+
 check("手机端密度：主播列表标题去掉小字，页签与排队行各收一档", () => {
   const html = read("editor/editor.html")
   const css = cssOf(html)

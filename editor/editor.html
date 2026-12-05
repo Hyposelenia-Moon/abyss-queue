@@ -343,9 +343,9 @@ body.attack-sheet .statcell .chip{font-size:max(13px, calc(var(--fs) - 3px));lin
 .rail{display:flex;flex-direction:column;gap:10px}
 .selcard,.dones{padding:14px}
 .selcard{padding:12px 14px 15px;min-height:150px}
-.selcard .who{font-size:calc(var(--fs) + 4px);margin:0 0 8px;display:block;line-height:1.3}
-.selcard .who b{font-weight:600;overflow-wrap:anywhere}
-.selcard .selst{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 11px}
+/* 名字与状态同一行：放得下就并排，名字太长（一行放不下）时状态自然落到下一行 */
+.selcard .selwho{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0 0 11px;line-height:1.3}
+.selcard .selwho .selnm{font-size:calc(var(--fs) + 4px);font-weight:600;overflow-wrap:anywhere}
 .kv{display:grid;grid-template-columns:5.4em minmax(0,1fr);align-items:baseline;gap:3px 11px;
   font-size:var(--fs);padding:7px 0;border-bottom:1px dashed rgba(28,40,66,.08)}
 .kv span{color:var(--muted);white-space:nowrap}
@@ -2084,8 +2084,7 @@ window.addEventListener('error', ev => {
     }
     const st_ = dv('status') || '排队中'
     const html =
-      `<div class="who"><b>${esc(dv('nickname') || '（未命名）')}</b></div>` +
-      `<div class="selst">${statusChipsHTML(st_)}</div>` +
+      `<div class="selwho"><b class="selnm">${esc(dv('nickname') || '（未命名）')}</b>${statusChipsHTML(st_)}</div>` +
       `<div class="kv"><span>游戏名</span><b>${esc(dv('gameName') || '—')}</b></div>` +
       `<div class="kv"><span>选择主播</span><b>${esc(dv('anchor') || '—')}</b></div>` +
       `<div class="kv"><span>难度及目标</span><b class="goalv">${goalChipHTML(dv('goal'))}</b></div>` +

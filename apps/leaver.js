@@ -16,7 +16,7 @@ export class AbyssQueueLeave extends AppBase {
       priority: 4000,
       rule: [
         {
-          reg: /^#退队(?:\s|$)/,
+          reg: /^#退队/, /** 不带空格的「#退队剧诗」也进来说明用法，不能静默吞掉 */
           fnc: "leave",
           permission: "all",
           log: true,
@@ -26,7 +26,7 @@ export class AbyssQueueLeave extends AppBase {
   }
   async leave() {
     return this.safe(async () => {
-      const rest = String(this.e?.msg ?? "").replace(/^#退队\s*/, "").trim()
+      const rest = String(this.e?.msg ?? "").replace(/^#退队/, "").replace(/^\s+/, "").trim()
       if (!rest || /\s/.test(rest)) return this.reply(USAGE)
       const models = await this.models({ force: true })
       const all = rest === "全部"

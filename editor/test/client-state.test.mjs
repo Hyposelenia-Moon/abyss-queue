@@ -596,6 +596,18 @@ await check("只读身份：可编辑格全禁用、新增与回退都藏起来�
   must(h.posts("api/save").length === 0, "只读身份居然发了保存请求")
 })
 
+/* ------------------- ⑦a 「当前选中」卡 ------------------- */
+
+await check("「当前选中」卡把名字和状态放进同一行，超长时靠 flex 自动换行", async () => {
+  const h = boot({})
+  await h.ready()
+  h.selectRow(10)
+  const html = String(h.el("selBody").innerHTML || "")
+  must(/class="selwho"/.test(html), "选中卡还是两行结构（.who + .selst）：" + html.slice(0, 160))
+  must(/<div class="selwho"><b class="selnm">[^<]*<\/b><i class="chip/.test(html), "名字和状态没排进同一个容器：" + html.slice(0, 160))
+  must(!/class="selst"/.test(html), "旧的 .selst 容器还在")
+})
+
 /* ------------------- ⑦ 手机抽屉 ------------------- */
 
 await check("手机抽屉：改一格的输入会进草稿并落到保存请求里", async () => {

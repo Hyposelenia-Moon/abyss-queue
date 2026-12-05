@@ -104,7 +104,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `write.test.mjs`、`compact.test.mjs`、`member-row-area.test.mjs` | 整理与写队列（段内分区、行号与序号不动、幂等不写）；删行后立刻压紧、锁与绑定跟搬；成员保存的业务行范围 |
 | `cycle.test.mjs`、`comma-status.test.mjs`、`attack-status-scope.test.mjs` | 周期清榜与完成情况；逗号分隔的状态词；攻炼状态只作用于该榜 |
 | `auto-anchor.test.mjs`、`anchors.test.mjs` | 自动主播收窄（`statusLabels` 与生产同源）；主播区排序与新增主播 |
-| `autosave.test.mjs`、`reload-drafts.test.mjs`、`client-state.test.mjs` | 自动保存与草稿（保存期间又改一格会补发、409 不丢草稿、重读失败如实说、`rowMap` 搬草稿）；重读与回退语义、撞号挪行；前端草稿状态、群昵称候选浮层、手机端只读与浮层 15 秒自动收 |
+| `autosave.test.mjs`、`reload-drafts.test.mjs`、`client-state.test.mjs` | 自动保存与草稿（保存期间又改一格会补发、409 不丢草稿、重读失败如实说、`rowMap` 搬草稿）；重读与回退语义、撞号挪行；前端草稿状态、群昵称候选浮层、手机端只读与浮层 15 秒自动收、「当前选中」卡名字与状态并排 |
 | `game-names.test.mjs` | 跨插件只读：stoken 解析（只认 region / region_name）、只返回有原神资料缓存的账号、未绑定 / 坏文件 / 同名去重 |
 | `leave.test.mjs` | 退队归属：写锁里本人绑定行优先；没有绑定才按昵称，且必须唯一、无人占用；同名两行都无主 → 不回退 |
 | `roster-stale.test.mjs` | 群名单对账按**当前绑定**删行：缓存行号与实际绑定错位时，删的是被退群那一位 |
