@@ -24,16 +24,21 @@ export const sameNick = (a, b) => {
  */
 const goalLoose = value => String(value ?? "").replace(/[｜|\s]/g, "")
 
-const DONE_STATUS = "已完成"
-
 /**
  * 深境螺旋允许同一个人的「等待开启」与「已完成」两行并存：
  * 上一轮已完成、下一轮又排上了，是正常情况，不算重复。
+ * 「完成情况」这一列的值可能是完成人的名字（主播名 / 群昵称），不只是字面「已完成」，
+ * 所以把「等待开启 / 排队中」以外的非空值都视作"已完成那一侧"。
  * 其它组合（含再出现一行「排队中」）与其它榜仍按唯一昵称校验。
  */
+const isWaitingStatus = value => String(value ?? "").trim() === WAITING_STATUS
+const isDoneSide = value => {
+  const text = String(value ?? "").trim()
+  return Boolean(text) && text !== WAITING_STATUS && text !== PENDING_STATUS
+}
 const dupPairAllowed = (model, a, b) =>
   /深境螺旋/.test(String(model.name ?? "")) &&
-  [a, b].sort().join("|") === [WAITING_STATUS, DONE_STATUS].sort().join("|")
+  ((isWaitingStatus(a) && isDoneSide(b)) || (isDoneSide(a) && isWaitingStatus(b)))
 
 export const validateRows = (model, rows) => {
   const problems = []

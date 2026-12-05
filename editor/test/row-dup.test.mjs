@@ -33,6 +33,12 @@ await check("深境螺旋：已完成 + 等待开启 两行同名放行", async 
   must(dupProblems("深境螺旋", "等待开启", "已完成").length === 0, "反过来（等待开启 + 已完成）也被拦下了")
 })
 
+await check("深境螺旋：完成情况写的是人（主播名 / 群昵称）也算已完成那一侧", async () => {
+  must(dupProblems("深境螺旋", "云舟", "等待开启").length === 0, "完成人写成名字时被误当成重复")
+  must(dupProblems("深境螺旋", "等待开启", "群友甲").length === 0, "反过来（等待开启 + 完成人昵称）也被拦下了")
+  must(dupProblems("深境螺旋", "等待开启", "等待开启").length === 1, "两行都等待开启却放行了")
+})
+
 await check("深境螺旋：再出现排队中仍算重复", async () => {
   must(dupProblems("深境螺旋", "已完成", "排队中").length === 1, "排队中与已完成同名没有被拦")
 })
