@@ -723,13 +723,16 @@ check("清榜安排的规则说明写清谁清、清什么、什么时候提醒"
   const notes = [...src.matchAll(/note: "([^"]+)"/g)].map(m => m[1])
   if (notes.length !== 4) throw new Error(`清榜说明应有 4 条，现在是 ${notes.length} 条`)
   for (const note of notes) {
-    if (!/清空|清已完成|只清已完成/.test(note)) throw new Error(`说明没写清什么：${note}`)
-    if (!/提醒/.test(note)) throw new Error(`说明没写什么时候提醒：${note}`)
+    if (!/清/.test(note)) throw new Error(`说明没写清什么：${note}`)
+    if (!/前一天 12:00 提醒/.test(note)) throw new Error(`说明没写什么时候提醒：${note}`)
+    if (note.length > 34) throw new Error(`说明太长（${note.length} 字）：${note}`)
   }
-  const abyss = notes.find(note => /16 日 04:00/.test(note))
-  if (!abyss || !/归档/.test(abyss)) throw new Error(`螺旋没写「已完成随归档保留」：${abyss}`)
-  const stygian = notes.find(note => /42 天/.test(note))
-  if (!stygian || !/第 42 天|下一轮/.test(stygian)) throw new Error(`危战没写什么时候开下一轮：${stygian}`)
+  const page = read("editor/editor.html")
+  if (!/#p-cycles .cynote\{grid-column:1 \/ -1/.test(page)) throw new Error("说明没有整行另起")
+  if (!/<span class="cynote">/.test(page)) throw new Error("说明没有渲染成整行")
+  if (/<br><span class="vnote">/.test(page)) throw new Error("说明还挤在「下次清榜」格子里")
+  const abyss = notes.filter(note => note === "清空全部成员 · 前一天 12:00 提醒")
+  if (abyss.length !== 2) throw new Error("剧诗与螺旋都应是清空全部成员")
 })
 
 await finish()
