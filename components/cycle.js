@@ -74,10 +74,7 @@ export function abyssCycle(now = new Date()) {
 export function phaseOf(sheet, now = new Date()) {
   const at = new Date(now)
   if (sheet === SHEET_DRAMA) return "queued"
-  if (sheet === SHEET_ABYSS) {
-    const c = abyssCycle(at)
-    return at.getTime() >= c.clear.getTime() ? "queued" : "waiting"
-  }
+  if (sheet === SHEET_ABYSS) return "queued"
   if (sheet === SHEET_STYGIAN) {
     const c = stygianCycle(at)
     if (at.getTime() >= c.start.getTime() && at.getTime() < c.clear.getTime()) return "queued"

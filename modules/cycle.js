@@ -188,7 +188,7 @@ async function sendReminder(event, models, { store } = {}) {
 const writeForEvent = event => {
   if (event.type === "start") return { sheet: event.sheet, mode: "promote", promote: "all" }
   if (event.sheet === SHEET_DRAMA) return { sheet: event.sheet, mode: "all" }
-  if (event.sheet === SHEET_ABYSS) return { sheet: event.sheet, mode: "queued-done", promote: "all" }
+  if (event.sheet === SHEET_ABYSS) return { sheet: event.sheet, mode: "all" }
   if (event.sheet === SHEET_STYGIAN) return { sheet: event.sheet, mode: "queued-done" }
   if (event.sheet === SHEET_ATTACK) return { sheet: event.sheet, mode: "done", promote: "future-real" }
   throw new Error(`不认识的榜：${event.sheet}`)

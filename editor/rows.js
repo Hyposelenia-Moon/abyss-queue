@@ -1,7 +1,7 @@
 /** 行的校验、差异与冲突判定 */
 import crypto from "node:crypto"
 
-import { APPEND_ROWS_MAX, EXCLUSIVE_VALUES, FIELDS, PENDING_STATUS, WAITING_STATUS, blank } from "./defs.js"
+import { APPEND_ROWS_MAX, EXCLUSIVE_VALUES, FIELDS, PENDING_STATUS, blank } from "./defs.js"
 import { attackStatusParts, parseAttackGoal } from "../components/attack.js"
 import { canonicalAnchor, compileAliases } from "../components/aliases.js"
 import { matchOption } from "../modules/queue.js"
@@ -24,25 +24,10 @@ export const sameNick = (a, b) => {
  */
 const goalLoose = value => String(value ?? "").replace(/[｜|\s]/g, "")
 
-/**
- * 深境螺旋允许同一个人的「等待开启」与「已完成」两行并存：
- * 上一轮已完成、下一轮又排上了，是正常情况，不算重复。
- * 「完成情况」这一列的值可能是完成人的名字（主播名 / 群昵称），不只是字面「已完成」，
- * 所以把「等待开启 / 排队中」以外的非空值都视作"已完成那一侧"。
- * 其它组合（含再出现一行「排队中」）与其它榜仍按唯一昵称校验。
- */
-const isWaitingStatus = value => String(value ?? "").trim() === WAITING_STATUS
-const isDoneSide = value => {
-  const text = String(value ?? "").trim()
-  return Boolean(text) && text !== WAITING_STATUS && text !== PENDING_STATUS
-}
-const dupPairAllowed = (model, a, b) =>
-  /深境螺旋/.test(String(model.name ?? "")) &&
-  ((isWaitingStatus(a) && isDoneSide(b)) || (isDoneSide(a) && isWaitingStatus(b)))
 
 export const validateRows = (model, rows) => {
   const problems = []
-  /** 昵称 → [{ row, status }]：同名的历史行可能不止一行（深境螺旋） */
+  /** 昵称 → 行号：整表内昵称唯一（深境螺旋也按这条，不再放行同名） */
   const seen = new Map()
   const options = effectiveOptions(model)
   const nicknames = new Set(model.rows.map(r => String(r.nickname ?? "").trim()).filter(Boolean))
@@ -50,10 +35,7 @@ export const validateRows = (model, rows) => {
   for (const r of model.rows) {
     if (touched.has(r.row)) continue
     if (blank(r.nickname)) continue
-    const nick = String(r.nickname).trim()
-    const list = seen.get(nick) ?? []
-    list.push({ row: r.row, status: String(r.status ?? "").trim() })
-    seen.set(nick, list)
+    seen.set(String(r.nickname).trim(), r.row)
   }
   for (const r of rows) {
     const v = r?.values ?? {}
@@ -64,12 +46,9 @@ export const validateRows = (model, rows) => {
       if (blank(v[f.key])) problems.push(`${who}：${f.label}不能为空`)
     const nick = String(v.nickname ?? "").trim()
     if (nick) {
-      const status = String(v.status ?? "").trim()
-      const prior = seen.get(nick) ?? []
-      const bad = prior.find(p => !dupPairAllowed(model, p.status, status))
-      if (bad) problems.push(`${who}：昵称与表格第 ${bad.row} 行重复`)
-      prior.push({ row: r.row, status })
-      seen.set(nick, prior)
+      const prior = seen.get(nick)
+      if (prior) problems.push(`${who}：昵称与表格第 ${prior} 行重复`)
+      seen.set(nick, r.row)
     }
     for (const f of FIELDS.filter(x => x.option)) {
       const val = String(v[f.key] ?? "").trim()

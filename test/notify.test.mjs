@@ -180,10 +180,11 @@ console.log("\n【5】开榜时间判定（与编辑器的同名口径一致）"
     assert.equal(defaultStatusOf("幻想真境剧诗", new Date(2026, 9, 3, 2, 0, 0)), QUEUED)
     assert.equal(defaultStatusOf("幻想真境剧诗", new Date(2026, 9, 28, 23, 0, 0)), QUEUED)
   })
-  check("螺旋：16 号 4 点前「等待开启」，到点后「排队中」", () => {
-    assert.equal(defaultStatusOf("深境螺旋", new Date(2026, 9, 16, 3, 59, 0)), WAITING)
+  check("螺旋：跟剧诗一样没有「等待开启」，清榜周期只看 16 号 4 点", () => {
+    assert.equal(defaultStatusOf("深境螺旋", new Date(2026, 9, 16, 3, 59, 0)), QUEUED)
     assert.equal(defaultStatusOf("深境螺旋", new Date(2026, 9, 16, 4, 0, 0)), QUEUED)
     assert.equal(defaultStatusOf("深境螺旋", new Date(2026, 9, 20, 0, 0, 0)), QUEUED)
+    assert.equal(defaultStatusOf("深境螺旋", new Date(2026, 9, 1, 0, 0, 0)), QUEUED)
   })
   check("危战：按 42 天周期（开放期排队中，等待期等待开启）", () => {
     assert.equal(defaultStatusOf("幽境危战", new Date(2026, 9, 20, 12, 0, 0)), QUEUED)

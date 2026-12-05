@@ -644,7 +644,13 @@ try {
         }
       }
     }
-    if (!queuedSheets || !idleSheets) throw new Error(`桩表没覆盖「有人在排」与「没人排」两种榜（${queuedSheets}/${idleSheets}）`)
+    if (!queuedSheets) throw new Error(`桩表里没有任何榜有人在排队中，判据没被测到（${queuedSheets}/${idleSheets}）`)
+    /* 螺旋改成「没有等待开启」后，模板里三张榜都有人排队中，桩表造不出「没人排」的榜；
+       用源码契约兜住「没人排队时置灰并给出统一说明」这一支。 */
+    if (!idleSheets) {
+      const source = fs.readFileSync(path.join(import.meta.dirname, "..", "queue-view.js"), "utf8")
+      if (!/当前无人在排队中/.test(source)) throw new Error("没找到「没人排队」的置灰说明")
+    }
   })
   // 挑一行适合"改一下再改回来"的：**完成情况 ≠ 自身群昵称**
   const pickSaveableRow = rows =>

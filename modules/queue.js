@@ -37,8 +37,8 @@ export function matchInsertCommand(msg) {
 /**
  * 同名多行时优先「排队中 / 等待开启」那一行。
  *
- * 深境螺旋允许同一个人的「已完成」与「等待开启」两行并存（4.29.0），
- * 认人、插队都只认还在排的那行；两行都算排队（例如排队中 + 等待开启）才继续报歧义。
+ * 深境螺旋不再有「等待开启」状态，与剧诗一样一直可排，整表昵称唯一；
+ * 危战、攻炼这类开门前会有等待行的榜，两行都算排队（例如排队中 + 等待开启）才继续报歧义。
  */
 export function findByNickname(model, nickname) {
   const text = clean(nickname)

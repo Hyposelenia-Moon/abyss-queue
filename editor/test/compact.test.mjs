@@ -148,8 +148,19 @@ await (async () => {
       if (String(lock.nickname ?? "") !== LOCKED.nick) throw new Error(`锁上记的名字不对：${JSON.stringify(lock)}`)
       if (locksAfter[`${SHEET}#${LOCKED.row}`]) throw new Error("锁还留在旧行号上（等于锁到别人头上）")
     })
-    await check("删前留了底：多一份历史版本（可回退）", () => {
-      if (dirCount(versionsDir) <= versionsBefore) throw new Error(`没有新增历史版本：${versionsBefore} → ${dirCount(versionsDir)}`)
+    await check("删前留了底：历史版本里留着没删之前的数据（可回退）", async () => {
+      /* 模板一旦被重写过，编辑器首次读表会先做一次归属对账并落一份启动快照，
+         删行时的 5 分钟节流于是不会再新增——所以判据改成「有哪一份版本还带着删前的数据」。 */
+      const { importWorkbook } = await shared("model/doc-import.js")
+      const names = fs.readdirSync(versionsDir).filter(name => name.endsWith(".xlsx"))
+      if (names.length < versionsBefore) throw new Error(`历史版本变少了：${versionsBefore} → ${names.length}`)
+      let kept = 0
+      for (const name of names) {
+        const doc = await importWorkbook(fs.readFileSync(`${versionsDir}/${name}`))
+        const sheet = (doc.sheets ?? []).find(item => item.name === SHEET)
+        if (sheet && (sheet.rows ?? []).some(row => String(row.nickname ?? "").includes("己"))) kept += 1
+      }
+      if (!kept) throw new Error(`没有任何一份历史版本留着删前的数据：${versionsBefore} → ${names.length}`)
     })
     /* ------------------- ② 清空本来就空的行：不压紧 ------------------- */
     const liveAfterFirst = occupied(after)

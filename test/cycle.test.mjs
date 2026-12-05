@@ -35,7 +35,7 @@ await (async () => {
   check("深渊：15 日 12 点提醒，16 日 4 点清榜", () => {
     assert.ok(has(cycleEvents(at("2026-11-15T12:00:00+08:00")), SHEET_ABYSS, "reminder", "2026-11-15 12:00"))
     assert.ok(has(cycleEvents(at("2026-11-16T04:00:00+08:00")), SHEET_ABYSS, "clear", "2026-11-16 04:00"))
-    assert.equal(phaseOf(SHEET_ABYSS, at("2026-11-10T12:00:00+08:00")), "waiting")
+    assert.equal(phaseOf(SHEET_ABYSS, at("2026-11-10T12:00:00+08:00")), "queued")
     assert.equal(phaseOf(SHEET_ABYSS, at("2026-11-16T04:00:00+08:00")), "queued")
   })
   check("危战：9/30、11/11、12/23 的 42 天周期", () => {
