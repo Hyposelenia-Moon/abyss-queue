@@ -12,6 +12,7 @@ import { openWorkbook, parseSheet, setCellText, setValidationList } from "../mod
 import { Table } from "../model/table.js"
 import { buildModel } from "../model/schema.js"
 import { findByNickname, firstEmptyRow, listQueue, locateSelf, matchOption, myRowOf } from "../modules/queue.js"
+import { mineView } from "../components/render.js"
 import { isPending } from "../modules/progress.js"
 import { resolveSheet } from "../modules/router.js"
 import { DEFAULT_CONFIG } from "../components/config.js"
@@ -737,6 +738,17 @@ async function main() {
     assert.equal(hit.stale, undefined)
     assert.equal(hit.row, EMPTY)
     assert.equal(hit.source, "bind")
+  })
+  check("旧名片也能认回表里那一行（改名后第一次 #排队）", () => {
+    /** 表里那行还写着旧名片；机器人候选里带上旧名片时才认得出（不带就是 0，见下一条） */
+    const view = mineView(new Map([[SHEET, model4]]), { get: () => null, qqsOf: () => [] }, "123456789", "新名片", {
+      moreNames: ["重名测试"],
+    })
+    assert.equal(view.total, 1)
+    assert.equal(view.active[0].row, EMPTY)
+    assert.equal(view.active[0].nickname, "重名测试")
+    const alone = mineView(new Map([[SHEET, model4]]), { get: () => null, qqsOf: () => [] }, "123456789", "新名片")
+    assert.equal(alone.total, 0)
   })
   check("按 QQ 定位：昵称与绑定都没有 → 0", () => {
     const empty = { get: () => null, qqsOf: () => [] }

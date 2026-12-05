@@ -2,7 +2,7 @@
 import { ValidationError } from "../modules/router.js"
 import { readTable } from "../model/local.js"
 import { getStore } from "../model/store.js"
-import { cachedRoster } from "../model/roster.js"
+import { cachedRoster, previousNicksOf } from "../model/roster.js"
 import { config } from "./config.js"
 import { log } from "./logger.js"
 
@@ -23,6 +23,7 @@ export class AppBase extends plugin {
     const group = String(config.roster?.group ?? "").trim()
     const qq = String(this.e?.user_id ?? "").trim()
     if (group && qq) push(cachedRoster(group)?.members?.find(m => String(m?.qq ?? "").trim() === qq)?.nick)
+    for (const old of previousNicksOf(qq)) push(old)
     push(this.e?.sender?.nickname)
     return out
   }

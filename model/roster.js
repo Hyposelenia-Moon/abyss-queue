@@ -118,7 +118,8 @@ export async function collectMembers(groupId, Bot = globalThis.Bot) {
   return out
 }
 
-let LAST_ROSTER = { group: "", at: 0, members: [] }
+const PREVIOUS_MAX = 3
+let LAST_ROSTER = { group: "", at: 0, members: [], previous: {} }
 
 let rosterLoaded = false
 
@@ -130,20 +131,54 @@ const normMembers = members =>
       avatar: String(m?.avatar ?? "").trim(),
     }))
     .filter(m => m.qq)
+/** 上一版群名片：QQ → 最近几次改名前用的名字（最多 PREVIOUS_MAX 个，最近的在前）。
+ * 表里还写着旧名、又没绑定的行只能靠它认回来；不存这个名字，改一次名就要人家重发一次 #排队。 */
+const normPrevious = raw => {
+  const out = {}
+  for (const [qq, list] of Object.entries(raw && typeof raw === "object" ? raw : {})) {
+    const id = String(qq ?? "").trim()
+    const names = (Array.isArray(list) ? list : [])
+      .map(n => String(n ?? "").trim())
+      .filter(Boolean)
+      .filter((n, i, a) => a.indexOf(n) === i)
+      .slice(0, PREVIOUS_MAX)
+    if (id && names.length) out[id] = names
+  }
+  return out
+}
 const loadRosterFromDisk = () => {
   if (rosterLoaded) return LAST_ROSTER
   rosterLoaded = true
   const raw = readJson(config.rosterPath)
   const list = normMembers(raw?.members)
   if (!list.length) return LAST_ROSTER
-  LAST_ROSTER = { group: String(raw?.group ?? "").trim(), at: Number(raw?.at) || 0, members: list }
+  LAST_ROSTER = {
+    group: String(raw?.group ?? "").trim(),
+    at: Number(raw?.at) || 0,
+    members: list,
+    previous: normPrevious(raw?.previous),
+  }
   return LAST_ROSTER
 }
 
 export const rememberRoster = (groupId, members = []) => {
   const list = normMembers(members)
   if (!list.length) return LAST_ROSTER
-  LAST_ROSTER = { group: String(groupId ?? "").trim(), at: Date.now(), members: list }
+  const before = LAST_ROSTER.members.length ? LAST_ROSTER : loadRosterFromDisk()
+  const previous = { ...(before.previous ?? {}) }
+  const oldOf = new Map((before.members ?? []).map(m => [m.qq, m.nick]))
+  for (const member of list) {
+    const old = String(oldOf.get(member.qq) ?? "").trim()
+    if (!old || old === member.nick) continue
+    const kept = (previous[member.qq] ?? []).filter(n => n !== member.nick && n !== old)
+    previous[member.qq] = [old, ...kept].slice(0, PREVIOUS_MAX)
+  }
+  LAST_ROSTER = {
+    group: String(groupId ?? "").trim(),
+    at: Date.now(),
+    members: list,
+    previous,
+  }
   rosterLoaded = true
   writeJson(config.rosterPath, LAST_ROSTER)
   return LAST_ROSTER
@@ -157,12 +192,20 @@ export const cachedRoster = groupId => {
 }
 
 export const forgetRoster = () => {
-  LAST_ROSTER = { group: "", at: 0, members: [] }
+  LAST_ROSTER = { group: "", at: 0, members: [], previous: {} }
   rosterLoaded = true
 }
 
+/** 这个 QQ 改名前的群名片（最近的在前）；没记过就是空数组 */
+export const previousNicksOf = qq => {
+  const id = String(qq ?? "").trim()
+  if (!id) return []
+  if (!rosterLoaded && !LAST_ROSTER.members.length) loadRosterFromDisk()
+  return (LAST_ROSTER.previous?.[id] ?? []).slice()
+}
+
 export const reloadRosterFromDisk = () => {
-  LAST_ROSTER = { group: "", at: 0, members: [] }
+  LAST_ROSTER = { group: "", at: 0, members: [], previous: {} }
   rosterLoaded = false
 }
 

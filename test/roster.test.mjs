@@ -22,7 +22,8 @@ process.env.ABYSS_QUEUE_ROSTER_FILE = path.join(dir, "roster.json")
 
 const { config, reloadConfig } = await import("../components/config.js")
 reloadConfig()
-const { pushRoster, collectMembers, rosterScanSource, ROSTER_QQ, cachedRoster, forgetRoster, reloadRosterFromDisk, ROSTER_MIN_INTERVAL_MS } =
+const { pushRoster, collectMembers, rosterScanSource, ROSTER_QQ, cachedRoster, forgetRoster, reloadRosterFromDisk, ROSTER_MIN_INTERVAL_MS,
+  rememberRoster, previousNicksOf } =
   await import("../model/roster.js")
 
 /** 名单缓存落点（断言直接读这个文件） */
@@ -265,6 +266,47 @@ check("没配群号就不推", async () => {
   const out = await pushRoster({ force: true })
   if (out.ok || !out.skipped) throw new Error(JSON.stringify(out))
   if (calls.length !== before) throw new Error("没配群号也调编辑器了")
+})
+
+console.log("\n【9】改名后记住上一版群名片")
+check("换名会把旧名片记下来，最多记 3 个（最近的在前）", () => {
+  forgetRoster()
+  rememberRoster("999888", [{ qq: "10001", nick: "旧名片" }])
+  rememberRoster("999888", [{ qq: "10001", nick: "新名片" }])
+  if (JSON.stringify(previousNicksOf("10001")) !== JSON.stringify(["旧名片"])) {
+    throw new Error("换名后没记住旧名片：" + JSON.stringify(previousNicksOf("10001")))
+  }
+  /** 同一个名字连推两次，不能攒一串重复的 */
+  rememberRoster("999888", [{ qq: "10001", nick: "新名片" }])
+  if (previousNicksOf("10001").length !== 1) throw new Error("同一个旧名被记了多次：" + JSON.stringify(previousNicksOf("10001")))
+  rememberRoster("999888", [{ qq: "10001", nick: "第三个名字" }])
+  rememberRoster("999888", [{ qq: "10001", nick: "第四个名字" }])
+  const got = previousNicksOf("10001")
+  if (JSON.stringify(got) !== JSON.stringify(["第三个名字", "新名片", "旧名片"])) {
+    throw new Error("最多该留 3 个、最近的在前：" + JSON.stringify(got))
+  }
+  /** 没换过名的人不该有旧名 */
+  rememberRoster("999888", [{ qq: "10002", nick: "一直叫这个" }])
+  if (previousNicksOf("10002").length) throw new Error("没换名也记了旧名：" + JSON.stringify(previousNicksOf("10002")))
+})
+
+check("旧名片落盘，重启后还在；forgetRoster 才清掉", () => {
+  const raw = JSON.parse(fs.readFileSync(config.rosterPath, "utf8"))
+  if (!Array.isArray(raw?.previous?.["10001"]) || raw.previous["10001"][0] !== "第三个名字") {
+    throw new Error("缓存文件里没有 previous：" + JSON.stringify(raw?.previous))
+  }
+  reloadRosterFromDisk()
+  if (JSON.stringify(previousNicksOf("10001")) !== JSON.stringify(["第三个名字", "新名片", "旧名片"])) {
+    throw new Error("重启读回后旧名片丢了：" + JSON.stringify(previousNicksOf("10001")))
+  }
+  forgetRoster()
+  if (previousNicksOf("10001").length) throw new Error("forgetRoster 之后还留着旧名片")
+})
+
+check("认人候选里带上旧名片（base.js 的 nicknames 接线）", () => {
+  const src = fs.readFileSync(path.join(process.cwd(), "components/base.js"), "utf8")
+  if (!src.includes("previousNicksOf(qq)")) throw new Error("base.js 的 nicknames() 没把旧名片塞进候选")
+  if (!src.includes("import { cachedRoster, previousNicksOf }")) throw new Error("base.js 没从 roster.js 引入 previousNicksOf")
 })
 
 /** 注册表是进程级单例：收掉，别把假 service 留给别的套件 */
