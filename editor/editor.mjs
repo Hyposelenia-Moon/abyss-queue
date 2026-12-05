@@ -313,7 +313,7 @@ const cyclePlan = (now = new Date()) => {
       lastClear: iso(c.lastClear),
       nextClear: iso(c.nextClear),
       reminder: iso(c.reminder),
-      note: "每月 1 日 04:00 清空",
+      note: "每月 1 日 04:00 清空全部成员；上月最后一天 12:00 在群里提醒",
     })
   }
   {
@@ -328,7 +328,7 @@ const cyclePlan = (now = new Date()) => {
       lastClear: iso(lastClear),
       nextClear: iso(nextClear),
       reminder: iso(reminderOf(nextClear)),
-      note: "每月 16 日 04:00 清空，15 日 12:00 提醒",
+      note: "每月 16 日 04:00 清空全部成员（已完成随归档保留）；15 日 12:00 提醒",
     })
   }
   {
@@ -342,7 +342,7 @@ const cyclePlan = (now = new Date()) => {
       lastClear: iso(lastClear),
       nextClear: iso(nextClear),
       reminder: iso(reminderOf(nextClear)),
-      note: "42 天一轮，第 34 天 04:00 清空",
+      note: "42 天一轮：第 34 天 04:00 清空排队 / 已完成；第 42 天 10:00 开启下一轮；清榜前一日 12:00 提醒",
     })
   }
   {
@@ -353,7 +353,7 @@ const cyclePlan = (now = new Date()) => {
       lastClear: iso(c.lastStart),
       nextClear: iso(c.nextStart),
       reminder: iso(c.reminder),
-      note: "长期开放，版更日 10:00 只清已完成",
+      note: "长期开放：版更日 10:00 只清已完成（排队中 / 等待开启保留）；版更前一日 12:00 提醒",
     })
   }
   return rows

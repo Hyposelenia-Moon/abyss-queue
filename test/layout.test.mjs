@@ -718,5 +718,19 @@ check("自动保存只摘掉已经存上的字段，保存期间的编辑接着�
   if (!/保存了一部分，还有改动待存/.test(html)) throw new Error("还有改动待补发时状态栏没提示")
 })
 
+check("清榜安排的规则说明写清谁清、清什么、什么时候提醒", () => {
+  const src = read("editor/editor.mjs")
+  const notes = [...src.matchAll(/note: "([^"]+)"/g)].map(m => m[1])
+  if (notes.length !== 4) throw new Error(`清榜说明应有 4 条，现在是 ${notes.length} 条`)
+  for (const note of notes) {
+    if (!/清空|清已完成|只清已完成/.test(note)) throw new Error(`说明没写清什么：${note}`)
+    if (!/提醒/.test(note)) throw new Error(`说明没写什么时候提醒：${note}`)
+  }
+  const abyss = notes.find(note => /16 日 04:00/.test(note))
+  if (!abyss || !/归档/.test(abyss)) throw new Error(`螺旋没写「已完成随归档保留」：${abyss}`)
+  const stygian = notes.find(note => /42 天/.test(note))
+  if (!stygian || !/第 42 天|下一轮/.test(stygian)) throw new Error(`危战没写什么时候开下一轮：${stygian}`)
+})
+
 await finish()
 /* 收尾后不强制退出：Windows + Node 24 上 process.exit 可能在 undici 句柄收尾途中触发 libuv 断言崩溃 */
