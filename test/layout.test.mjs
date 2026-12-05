@@ -402,6 +402,21 @@ check("「当前选中」卡的名字与状态并排，一行放不下时状态�
   if (/<div class="selst">/.test(src)) throw new Error("旧的 .selst 还留着")
 })
 
+check("主播列表右上角有 +/−（只给管理身份），删除态在卡片上出 ×", () => {
+  const src = read("editor/editor.html")
+  const heads = [...src.matchAll(/<div class="anchors-head">[\s\S]*?<\/div>/g)].map(m => m[0])
+  if (heads.length !== 2) throw new Error(`主播列表标题有 ${heads.length} 处，期望 2（排队表 / 填写页）`)
+  for (const h of heads) {
+    if (!h.includes('class="anchors-tools adminonly"')) throw new Error("主播列表标题里少了 adminonly 的工具区")
+    if (!h.includes('data-anatool="add"') || !h.includes('data-anatool="del"')) throw new Error("工具区里没有 +/− 两个按钮")
+  }
+  const css = [...src.matchAll(/\.anatool\{([^}]*)\}/g)].map(m => m[1]).join("")
+  if (!/width:\s*26px/.test(css)) throw new Error("+/− 按钮尺寸没定义")
+  if (!src.includes("data-adel=")) throw new Error("删除态没有在卡片上渲染 ×")
+  if (!src.includes("async function removeAnchor(")) throw new Error("没有 removeAnchor 提交逻辑")
+  if (!src.includes("removed: [row]")) throw new Error("删除请求里没带 removed")
+})
+
 check("手机端密度：主播列表标题去掉小字，页签与排队行各收一档", () => {
   const html = read("editor/editor.html")
   const css = cssOf(html)

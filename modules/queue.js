@@ -3,6 +3,10 @@ import { DATA_COLUMNS } from "../model/schema.js"
 
 const clean = s => String(s ?? "").trim()
 
+/** 还在排的状态（modules 层不 import editor/defs，避免分层依赖） */
+const PENDING_WORDS = ["排队中", "等待开启"]
+const pendingRow = row => PENDING_WORDS.some(w => String(row?.status ?? "").includes(w))
+
 export function matchOption(input, options = []) {
   const text = clean(input)
   if (!text || !options.length) return null
@@ -30,9 +34,18 @@ export function matchInsertCommand(msg) {
   return { rest: String(m[1] ?? "").trim() }
 }
 
+/**
+ * 同名多行时优先「排队中 / 等待开启」那一行。
+ *
+ * 深境螺旋允许同一个人的「已完成」与「等待开启」两行并存（4.29.0），
+ * 认人、插队都只认还在排的那行；两行都算排队（例如排队中 + 等待开启）才继续报歧义。
+ */
 export function findByNickname(model, nickname) {
   const text = clean(nickname)
-  return model.rows.filter(i => clean(i.nickname) === text)
+  const rows = model.rows.filter(i => clean(i.nickname) === text)
+  if (rows.length < 2) return rows
+  const pending = rows.filter(pendingRow)
+  return pending.length === 1 ? pending : rows
 }
 
 export function insertTargetRow(model, store, sheet, qq, nick, selfNick = "", { ignoreBind = false } = {}) {
@@ -77,7 +90,7 @@ const otherOwners = (model, store, sheet, row, qq) => {
 }
 
 const claimableRow = (model, store, sheet, qq, nick) => {
-  const hit = model.rows.filter(r => clean(r.nickname) === nick)
+  const hit = findByNickname(model, nick)
   if (hit.length !== 1) return null
   const row = hit[0]
   return otherOwners(model, store, sheet, row.row, qq).length === 0 ? row : null

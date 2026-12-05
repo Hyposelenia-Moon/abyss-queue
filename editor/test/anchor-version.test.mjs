@@ -56,6 +56,26 @@ const { check, finish } = createSoftChecker("主播列表版本冲突验证")
           must(saved.json.ok, `带着自己刚读到的版本保存主播列表被拒了（HTTP ${saved.status}）：${JSON.stringify(saved.json)}`)
           must((await anchorOf())?.skills === values.skills, "保存成功了，表里却没写进去")
         })
+        await check("端到端：新增主播后能删除（清空那一行），主播行数回到原样", async () => {
+          const before = (await load()).sheets.find(s => s.name === SHEET)
+          const added = await editor.request("/api/anchors", {
+            who: OWNER,
+            body: { sheet: SHEET, rows: [], added: [{ values: { name: "临时删除测试", recommend: "可选" } }], version: (await load()).version },
+          })
+          must(added.json.ok, `新增主播被拒：HTTP ${added.status} ${JSON.stringify(added.json)}`)
+          const afterAdd = (await load()).sheets.find(s => s.name === SHEET)
+          const fresh = (afterAdd.anchorRows || []).find(a => a.name === "临时删除测试")
+          must(fresh, "新增的主播没出现在 /api/data 里")
+          must((afterAdd.anchorRows || []).length === (before.anchorRows || []).length + 1, "新增后主播行数没变")
+          const removed = await editor.request("/api/anchors", {
+            who: OWNER,
+            body: { sheet: SHEET, rows: [], removed: [fresh.row], version: afterAdd.version },
+          })
+          must(removed.json.ok && removed.json.removed === 1, `删除主播被拒：HTTP ${removed.status} ${JSON.stringify(removed.json)}`)
+          const afterDel = (await load()).sheets.find(s => s.name === SHEET)
+          must(!(afterDel.anchorRows || []).some(a => a.name === "临时删除测试"), "删掉的主播还在 /api/data 里")
+          must((afterDel.anchorRows || []).length === (before.anchorRows || []).length, "删除后主播行数没回到原样")
+        })
         await check("端到端：别人先提交主播列表，我手里这版被 409 拒掉，一个字都不落表", async () => {
           const mine = (await load()).version
           /** 另一个窗口：请求里不带版本号先写进去（页面还没跟着升级的那种） */

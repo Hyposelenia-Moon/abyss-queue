@@ -1,7 +1,7 @@
 /** 行的校验、差异与冲突判定 */
 import crypto from "node:crypto"
 
-import { APPEND_ROWS_MAX, EXCLUSIVE_VALUES, FIELDS, PENDING_STATUS, blank } from "./defs.js"
+import { APPEND_ROWS_MAX, EXCLUSIVE_VALUES, FIELDS, PENDING_STATUS, WAITING_STATUS, blank } from "./defs.js"
 import { attackStatusParts, parseAttackGoal } from "../components/attack.js"
 import { canonicalAnchor, compileAliases } from "../components/aliases.js"
 import { matchOption } from "../modules/queue.js"
@@ -24,15 +24,31 @@ export const sameNick = (a, b) => {
  */
 const goalLoose = value => String(value ?? "").replace(/[｜|\s]/g, "")
 
+const DONE_STATUS = "已完成"
+
+/**
+ * 深境螺旋允许同一个人的「等待开启」与「已完成」两行并存：
+ * 上一轮已完成、下一轮又排上了，是正常情况，不算重复。
+ * 其它组合（含再出现一行「排队中」）与其它榜仍按唯一昵称校验。
+ */
+const dupPairAllowed = (model, a, b) =>
+  /深境螺旋/.test(String(model.name ?? "")) &&
+  [a, b].sort().join("|") === [WAITING_STATUS, DONE_STATUS].sort().join("|")
+
 export const validateRows = (model, rows) => {
   const problems = []
+  /** 昵称 → [{ row, status }]：同名的历史行可能不止一行（深境螺旋） */
   const seen = new Map()
   const options = effectiveOptions(model)
   const nicknames = new Set(model.rows.map(r => String(r.nickname ?? "").trim()).filter(Boolean))
   const touched = new Set(rows.map(r => Number(r?.row)).filter(Boolean))
   for (const r of model.rows) {
     if (touched.has(r.row)) continue
-    if (!blank(r.nickname)) seen.set(String(r.nickname).trim(), r.row)
+    if (blank(r.nickname)) continue
+    const nick = String(r.nickname).trim()
+    const list = seen.get(nick) ?? []
+    list.push({ row: r.row, status: String(r.status ?? "").trim() })
+    seen.set(nick, list)
   }
   for (const r of rows) {
     const v = r?.values ?? {}
@@ -43,8 +59,12 @@ export const validateRows = (model, rows) => {
       if (blank(v[f.key])) problems.push(`${who}：${f.label}不能为空`)
     const nick = String(v.nickname ?? "").trim()
     if (nick) {
-      if (seen.has(nick)) problems.push(`${who}：昵称与表格第 ${seen.get(nick)} 行重复`)
-      seen.set(nick, r.row)
+      const status = String(v.status ?? "").trim()
+      const prior = seen.get(nick) ?? []
+      const bad = prior.find(p => !dupPairAllowed(model, p.status, status))
+      if (bad) problems.push(`${who}：昵称与表格第 ${bad.row} 行重复`)
+      prior.push({ row: r.row, status })
+      seen.set(nick, prior)
     }
     for (const f of FIELDS.filter(x => x.option)) {
       const val = String(v[f.key] ?? "").trim()

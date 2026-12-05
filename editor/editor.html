@@ -134,6 +134,11 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;opacity:.035;pointer-eve
 .anchors{display:flex;flex-direction:column;gap:10px}
 .anchors-head{display:flex;align-items:baseline;gap:10px;padding:0 4px}
 .anchors-head h2{font-family:var(--ui);font-size:20px;font-weight:600;color:#1f2a3a}
+.anchors-tools{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.anatool{width:26px;height:26px;padding:0;border-radius:8px;border:1px solid var(--aq-rule-2);background:var(--aq-paper);color:var(--aq-ink-2);font-size:16px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.anatool:hover{border-color:var(--aq-abyss);color:var(--aq-abyss)}
+.anatool.on{background:var(--aq-abyss);border-color:var(--aq-abyss);color:#fff}
+.acard .adel{width:24px;height:24px;margin-left:auto;padding:0;border-radius:50%;border:1px solid rgba(154,42,32,.35);background:#fbeae7;color:#9a2a20;font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 
 .acards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .acard{padding:13px 15px;border-radius:14px;
@@ -1307,7 +1312,7 @@ html{-webkit-tap-highlight-color:transparent}
     <div class="tabs" id="tabs"></div>
     <div class="tip" id="permTip"></div>
     <section class="anchors">
-      <div class="anchors-head"><h2>主播列表</h2></div>
+      <div class="anchors-head"><h2>主播列表</h2><span class="anchors-tools adminonly"><button class="anatool" data-anatool="add" type="button" title="新增主播">+</button><button class="anatool" data-anatool="del" type="button" title="删除主播（清空该行，排队行不动）">−</button></span></div>
       <div class="acards" id="acards"></div>
     </section>
     <div class="work">
@@ -1363,7 +1368,7 @@ html{-webkit-tap-highlight-color:transparent}
         <button class="cta" id="fillCta" type="button">查看我的报名</button>
       </section>
       <section class="anchors">
-        <div class="anchors-head"><h2>主播列表</h2></div>
+        <div class="anchors-head"><h2>主播列表</h2><span class="anchors-tools adminonly"><button class="anatool" data-anatool="add" type="button" title="新增主播">+</button><button class="anatool" data-anatool="del" type="button" title="删除主播（清空该行，排队行不动）">−</button></span></div>
         <div class="acards" id="fillAcards"></div>
       </section>
       <div class="fillgrid">
@@ -1851,16 +1856,22 @@ window.addEventListener('error', ev => {
     // 公共队列不设档位，右上角留空（用户口径：别给它编个级别）
     const stars = a.isPublic ? '' : recChipHTML(a.recommend)
     const canEdit = !a.isPublic && !!st.meta && !!(st.meta.perm && st.meta.perm.manage)
+    const del = canEdit && delAnchorRow ? `<button class="adel" data-adel="${a.row}" type="button" title="删除「${esc(a.name)}」">×</button>` : ''
     const edit = a.isPublic ? ''
       : `<button class="aedit" ${canEdit ? '' : 'disabled'} title="${canEdit ? '编辑主播资料' : '只有白名单管理员可以改主播列表'}" data-aedit="${a.row}" type="button">编辑</button>`
     const call = a.isPublic ? ''
       : `<button class="acall" ${a.callable ? '' : 'disabled'} title="${esc(a.callReason || '')}" data-acall="${a.row}" type="button">呼叫</button>`
     return `<div class="acard ${a.isPublic ? 'pub' : ''}">` +
-      `<div class="atop"><b>${esc(a.name)}</b>${stars}</div>` +
+      `<div class="atop"><b>${esc(a.name)}</b>${stars}${del}</div>` +
       `<div class="ameta">${esc(a.skills || a.duty || '—')}</div>` +
       `<div class="abottom"><span class="aq">排队 <b>${a.queued || 0}</b> · 完成 <b>${a.done || 0}</b></span>` +
       `<span class="aacts">${edit}${call}</span></div>` +
       `</div>`
+  }
+  /** 删除态：标题栏「−」打开后，每张卡右上角出现 × */
+  let delAnchorRow = false
+  function syncAnchorTools() {
+    document.querySelectorAll('[data-anatool="del"]').forEach(b => b.classList.toggle('on', delAnchorRow))
   }
   function renderAnchors() {
     const s = sheet()
@@ -1870,6 +1881,12 @@ window.addEventListener('error', ev => {
       host.innerHTML = html
       host.querySelectorAll('[data-acall]').forEach(b => b.onclick = e => { e.stopPropagation(); callAnchor(Number(b.dataset.acall), b) })
       host.querySelectorAll('[data-aedit]').forEach(b => b.onclick = e => { e.stopPropagation(); openAnchorEdit(Number(b.dataset.aedit)) })
+      host.querySelectorAll('[data-adel]').forEach(b => b.onclick = e => {
+        e.stopPropagation()
+        const row = Number(b.dataset.adel)
+        const a = (sheet()?.anchorRows || []).find(x => x.row === row)
+        void removeAnchor(row, a ? a.name : '')
+      })
     }
   }
   function anchorListHTML(s) {
@@ -3219,17 +3236,12 @@ window.addEventListener('error', ev => {
       recTiers().map((t, i) => `<button type="button" class="recchip ${REC_TONE[i]}${v === t ? ' on' : ''}" data-rec="${esc(t)}">${esc(t)}</button>`).join('') +
       `</div>`
   }
-  function openAnchorEdit(row) {
-    const s = sheet(); if (!s) return
-    const a = (s.anchorRows || []).find(x => x.row === row)
-    if (!a || a.isPublic) return
-    aeRow = row
-    $('aeTitle').textContent = '编辑主播 · ' + a.name
-    $('aeHint').textContent = ''
-    $('aeBody').innerHTML = AE_FIELDS.map(f => {
-      if (f.chips) return `<div class="aerow"><label>${esc(f.label)}</label>${recPickerHTML(a[f.key])}</div>`
-      // 专职：手填过就用手填的；没填过就默认当前榜名，省得每次都手打
-      const raw = f.key === 'duty' ? (a.duty || s.name) : a[f.key]
+  let aeNew = false
+  /** 模态里的字段；新增时 seed 为空对象，专职默认当前榜名 */
+  function aeBodyHTML(seed, sheetName) {
+    return AE_FIELDS.map(f => {
+      if (f.chips) return `<div class="aerow"><label>${esc(f.label)}</label>${recPickerHTML(seed[f.key])}</div>`
+      const raw = f.key === 'duty' ? (seed.duty || sheetName) : seed[f.key]
       const v = esc(raw || '')
       const ph = f.hint ? ` placeholder="${esc(f.hint)}"` : ''
       const ctl = f.multiline
@@ -3237,30 +3249,68 @@ window.addEventListener('error', ev => {
         : `<input data-ae="${f.key}" value="${v}"${ph}>`
       return `<div class="aerow"><label>${esc(f.label)}${f.required ? ' *' : ''}</label>${ctl}</div>`
     }).join('')
+  }
+  function openAnchorEdit(row) {
+    const s = sheet(); if (!s) return
+    if (row == null) {
+      aeRow = null; aeNew = true
+      $('aeTitle').textContent = '新增主播'
+      $('aeHint').textContent = ''
+      $('aeBody').innerHTML = aeBodyHTML({}, s.name)
+      $('anchorEdit').classList.add('on')
+      const first = $('aeBody').querySelector('[data-ae="name"]')
+      if (first) first.focus()
+      return
+    }
+    const a = (s.anchorRows || []).find(x => x.row === row)
+    if (!a || a.isPublic) return
+    aeRow = row; aeNew = false
+    $('aeTitle').textContent = '编辑主播 · ' + a.name
+    $('aeHint').textContent = ''
+    $('aeBody').innerHTML = aeBodyHTML(a, s.name)
     $('anchorEdit').classList.add('on')
     const first = $('aeBody').querySelector('[data-ae="name"]')
     if (first) first.focus()
   }
-  function closeAnchorEdit() { aeRow = null; $('anchorEdit').classList.remove('on') }
+  function closeAnchorEdit() { aeRow = null; aeNew = false; $('anchorEdit').classList.remove('on') }
+  /** 主播资料改动后重取整份数据（页面缓存也清掉） */
+  async function refreshData() {
+    pageCache.clear()
+    const data = await api('api/data')
+    st.meta = data; st.sheets = data.sheets; st.readonly = !!(data.perm && data.perm.readonly)
+    renderAll(); refreshPage()
+  }
   async function saveAnchorEdit() {
-    const s = sheet(); if (!s || aeRow == null) return
+    const s = sheet(); if (!s) return
+    if (!aeNew && aeRow == null) return
     const values = {}
     $('aeBody').querySelectorAll('[data-ae]').forEach(el => { values[el.dataset.ae] = el.value })
     if (!String(values.name || '').trim()) { toast('主播名不能为空'); return }
     $('aeSave').disabled = true; $('aeHint').textContent = '保存中…'
     try {
-      await api('api/anchors', { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sheet: s.name, rows: [{ row: aeRow, values }], version: st.meta.version }) })
-      toast('已保存主播资料')
+      const body = aeNew
+        ? { sheet: s.name, rows: [], added: [{ values }], version: st.meta.version }
+        : { sheet: s.name, rows: [{ row: aeRow, values }], version: st.meta.version }
+      await api('api/anchors', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      toast(aeNew ? '已新增主播' : '已保存主播资料')
       closeAnchorEdit()
-      pageCache.clear()
-      const data = await api('api/data')
-      st.meta = data; st.sheets = data.sheets; st.readonly = !!(data.perm && data.perm.readonly)
-      renderAll(); refreshPage()
+      await refreshData()
     } catch (e) {
       $('aeHint').textContent = '保存失败：' + e.message
       toast('保存失败：' + e.message)
     } finally { $('aeSave').disabled = false }
+  }
+  /** 删除主播：清空主播区那一行（服务端兜底拦「还有人在排」与别名正名） */
+  async function removeAnchor(row, name) {
+    const s = sheet(); if (!s) return
+    if (!confirm(`删除主播「${name}」？\n只清空这张表里的这一行，排队区不动。`)) return
+    try {
+      await api('api/anchors', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sheet: s.name, rows: [], removed: [row], version: st.meta.version }) })
+      toast(`已删除主播「${name}」`)
+      delAnchorRow = false; syncAnchorTools()
+      await refreshData()
+    } catch (e) { toast('删除失败：' + e.message) }
   }
 
   /* ---------------- 手机抽屉 ---------------- */
@@ -3789,6 +3839,10 @@ window.addEventListener('error', ev => {
   $('aeClose').onclick = closeAnchorEdit
   $('aeCancel').onclick = closeAnchorEdit
   $('aeSave').onclick = saveAnchorEdit
+  document.querySelectorAll('[data-anatool="add"]').forEach(b => { b.onclick = () => openAnchorEdit(null) })
+  document.querySelectorAll('[data-anatool="del"]').forEach(b => {
+    b.onclick = () => { delAnchorRow = !delAnchorRow; syncAnchorTools(); renderAnchors() }
+  })
   $('anchorEdit').onclick = e => { if (e.target === $('anchorEdit')) closeAnchorEdit() }
   // 档位胶囊：点一下换档，写回隐藏字段
   $('aeBody').onclick = e => {

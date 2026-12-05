@@ -5,7 +5,7 @@ import { compileAliases, canonicalAnchor } from "../components/aliases.js"
 import { ATTACK_TARGET_NAMES, attackModeNames, attackVersions } from "../components/attack.js"
 import { mergeStatusOptions } from "./cycle-ledger.js"
 import { ctx as services } from "./ctx.js"
-import { ANCHOR_FIELDS, ANY_ANCHOR } from "./defs.js"
+import { ANCHOR_FIELDS, ANY_ANCHOR, PENDING_STATUS } from "./defs.js"
 
 export const effectiveOptions = model => {
   const known = compileAliases(services.config?.anchor_aliases)
@@ -71,6 +71,26 @@ export const anchorBaseOf = a =>
     : null
 export const anchorNameOf = values => (values.recommend ? `${values.name}【${values.recommend}】` : values.name)
 
+/** 清掉某几行的绑定与写锁（删除主播用；行本身不挪动） */
+export const dropRowsOf = ({ binds, locks }, sheet, rows) => {
+  const set = new Set(rows.map(Number).filter(Boolean))
+  if (!set.size) return { binds, locks }
+  const nextBinds = {}
+  for (const [name, list] of Object.entries(binds ?? {})) {
+    nextBinds[name] = {}
+    for (const [qq, info] of Object.entries(list ?? {})) {
+      if (name === sheet && set.has(Number(info?.row))) continue
+      nextBinds[name][qq] = info
+    }
+  }
+  const nextLocks = {}
+  for (const [key, lock] of Object.entries(locks ?? {})) {
+    if (lockSheetOf(key) === sheet && set.has(lockRowOf(key))) continue
+    nextLocks[key] = lock
+  }
+  return { binds: nextBinds, locks: nextLocks }
+}
+
 export const shiftRowsOf = ({ binds, locks }, sheet, from, count) => {
   if (!count) return { binds, locks }
   const nextBinds = {}
@@ -116,11 +136,13 @@ export const aliasCanonicalNames = () => {
   return out
 }
 
-export const applyAnchors = async (caller, { sheet, rows, added, version }) => {
+export const applyAnchors = async (caller, { sheet, rows, added, removed, version }) => {
   if (caller.role !== "admin") throw new Error("只有白名单管理员可以改主播列表")
   if (!sheet || !Array.isArray(rows)) throw new Error("请求格式不对：需要 { sheet, rows }")
   const fresh = Array.isArray(added) ? added : []
-  if (rows.length + fresh.length > 100) throw new Error("一次提交的主播行数过多（>100）")
+  /** 删除主播 = 清空主播区那一行的单元格（detectAnchors 遇到空 A 列就跳过），不动物理行号 */
+  const dropped = [...new Set((Array.isArray(removed) ? removed : []).map(Number).filter(n => n > 0))]
+  if (rows.length + fresh.length + dropped.length > 100) throw new Error("一次提交的主播行数过多（>100）")
   let plan = null
   let insertShift = null
   const out = await services.table().mutate(
@@ -129,6 +151,29 @@ export const applyAnchors = async (caller, { sheet, rows, added, version }) => {
       const known = new Map(model.anchors.map(a => [a.row, a]))
       const normalized = []
       const aliasNames = aliasCanonicalNames()
+      const aliasMap = compileAliases(services.config?.anchor_aliases)
+      /** 排队区还有人在排这位主播时不能删：删了下拉与 @ 都会指向不存在的主播 */
+      const droppedAnchors = dropped.map(row => {
+        const before = known.get(row)
+        if (!before) throw new Error(`第 ${row} 行不是主播列表里的行，不能删`)
+        if (aliasNames.has(String(before.name ?? "").trim()))
+          throw new Error(
+            `「${before.name}」是 config/services.config.yaml 里 anchor_aliases 的正名（别名都挂在它下面），` +
+              `不能直接从表里删。要停用请先把 anchor_aliases 里的这一组删掉`,
+          )
+        const canonical = canonicalAnchor(before.name, aliasMap)
+        const busy = model.rows.filter(r =>
+          PENDING_STATUS.some(s => String(r.status ?? "").includes(s)) &&
+          String(r.anchor ?? "")
+            .split(/[,，]/)
+            .map(s => s.trim())
+            .filter(Boolean)
+            .some(part => canonicalAnchor(part, aliasMap) === canonical),
+        )
+        if (busy.length)
+          throw new Error(`「${before.name}」还有 ${busy.length} 人在排队区（排队中 / 等待开启），先把这些行处理掉再删`)
+        return before
+      })
       for (const r of rows) {
         const row = Number(r?.row) || 0
         const before = known.get(row)
@@ -168,7 +213,9 @@ export const applyAnchors = async (caller, { sheet, rows, added, version }) => {
           }
         })
       }
-      const names = model.anchors.map(a => ({ row: a.row, name: a.name }))
+      const names = model.anchors
+        .filter(x => !dropped.includes(x.row))
+        .map(a => ({ row: a.row, name: a.name }))
       for (const n of normalized) {
         const hit = names.find(x => x.row === n.row)
         if (hit) hit.name = n.values.name
@@ -183,11 +230,17 @@ export const applyAnchors = async (caller, { sheet, rows, added, version }) => {
           ctx.setRef(sheet, `${f.col}${row}`, f.key === "name" ? anchorNameOf(values) : values[f.key])
         }
       }
+      for (const before of droppedAnchors) {
+        for (const f of ANCHOR_FIELDS) {
+          if (!f.col) continue
+          ctx.setRef(sheet, `${f.col}${before.row}`, "")
+        }
+      }
       writeValidationPlan(ctx, sheet, listPlan, { single: false })
       const state = await services.ownershipIn(ctx, await services.store())
       const moved = shiftRowsOf(state, sheet, insertedAt, addedValues.length)
-      plan = { binds: moved.binds, locks: moved.locks }
-      return { written: normalized.length + addedValues.length, inserted: addedValues.length, options: options.length }
+      plan = dropRowsOf(moved, sheet, dropped)
+      return { written: normalized.length + addedValues.length, inserted: addedValues.length, removed: dropped.length, options: options.length }
     },
     { expect: version, afterCommit: info => services.persistState(info, plan) },
   )
