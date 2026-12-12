@@ -517,11 +517,48 @@ try {
   })
   check("主播列表：完成数按完成人算，本人完成不记给所选主播", () => {
     const s = guest.json.sheets.find(x => x.name === "幻想真境剧诗")
-    const axiu = s?.anchorRows?.find(a => a.name === "云舟")
-    if (!axiu) throw new Error("样本里没有云舟")
-    /** 样本中真正写成主播名的两行；本人完成那一行（样本甲）不能再算给小云 */
-    const expected = (s.rows ?? []).filter(r => String(r.status ?? "").trim() === "云舟").length
-    if (axiu.done !== expected) throw new Error(`云舟.done=${axiu.done}，应为 ${expected}`)
+    /** 主播名从**这份表**里取：写死某个名字只有拿到某一份表才成立 */
+    const doneAnchors = (s?.anchorRows ?? []).filter(a => !a.isPublic && a.done > 0)
+    if (!doneAnchors.length) {
+      console.log("     ⏭ 剧诗没有「完成情况记在某位主播名下」的行，这一支没得验")
+      return
+    }
+    /**
+     * 行归类（照业务口径复述一遍，**不 import 被测实现**，否则等于拿实现验自己）：
+     * 有「排队中」就是排队中，否则有「等待开启」就是等待开启，其余非空即完成。
+     */
+    const kindOf = status => {
+      const parts = String(status ?? "")
+        .split(/[,，]/)
+        .map(x => x.trim())
+        .filter(Boolean)
+      if (!parts.length) return ""
+      if (parts.includes("排队中")) return "queued"
+      if (parts.includes("等待开启")) return "waiting"
+      return "done"
+    }
+    /**
+     * 只认「完成」行里写着这位主播名字的那些格：
+     * 写成自己群昵称的（本人已完成，payload 里已换成昵称）不算给任何人；
+     * 选择主播是「公共队列」的行整行归公共队列，也不记给个人。
+     */
+    const expectedOf = name =>
+      (s.rows ?? []).filter(r => {
+        if (kindOf(r.status) !== "done") return false
+        const selected = String(r.anchor ?? "")
+          .split(/[,，、]/)
+          .map(x => x.trim())
+        if (selected.includes("公共队列")) return false
+        const nick = String(r.nickname ?? "").trim()
+        return String(r.status ?? "")
+          .split(/[,，]/)
+          .map(x => x.trim())
+          .some(part => part === name && part !== nick)
+      }).length
+    for (const a of doneAnchors) {
+      const want = expectedOf(a.name)
+      if (a.done !== want) throw new Error(`${a.name}.done=${a.done}，应为 ${want}`)
+    }
   })
   // 完成情况的候选只该有：状态词（等待开启 / 排队中 / 本人已完成）∪ 本榜主播 ∪ 手动「＋ 收录新名字」
   {
@@ -1320,8 +1357,33 @@ try {
   check("主播列表：公共队列挂在表头，不独立成行，计数分颗下发", () => {
     if (sheetAnchors.some(a => a.isPublic)) throw new Error("公共队列不应该再独立成行")
     if (realAnchors.some(a => a.name === "公共队列")) throw new Error("「公共队列」不应该混进真实主播行")
+    /**
+     * 表头有没有 `publicQueue` 取决于**这份表里有没有人走公共队列**
+     * （`queue-view.js` 只在那位名下有人排队中/等待开启时才下发）。
+     * 所以先看表里实际有没有：有就必须下发，没有就该是 null——两种都验，不靠跳过。
+     */
+    const usesPublic = (sheetData.rows ?? []).some(r => {
+      const selected = String(r.anchor ?? "")
+        .split(/[,，、]/)
+        .map(x => x.trim())
+      if (!selected.includes("公共队列")) return false
+      const parts = String(r.status ?? "")
+        .split(/[,，]/)
+        .map(x => x.trim())
+        .filter(Boolean)
+      /** 只有「排队中 / 等待开启」这类未完成的行才进计数；已完成的不算 */
+      return !parts.length || parts.includes("排队中") || parts.includes("等待开启")
+    })
     const pub = sheetData.publicQueue
-    if (!pub) throw new Error("表头没有 publicQueue")
+    if (!usesPublic) {
+      if (pub) throw new Error(`表里没人走公共队列，却下发了 publicQueue：${JSON.stringify(pub)}`)
+      for (const a of sheetAnchors) {
+        if (!Array.isArray(a.queuePills) || !a.queuePills.length) throw new Error(`主播行缺少 queuePills：${a.name}`)
+        if (!("done" in a)) throw new Error(`主播行缺少 done：${a.name}`)
+      }
+      return
+    }
+    if (!pub) throw new Error("表里有人走公共队列，表头却没有 publicQueue")
     if (pub.name !== "公共队列") throw new Error(`公共队列名称=${pub.name}`)
     if (!Array.isArray(pub.queuePills) || !pub.queuePills.length) throw new Error("公共队列缺少 queuePills")
     if (pub.queuePills.some(p => /已完成/.test(String(p.label ?? ""))))
@@ -1333,22 +1395,38 @@ try {
   })
   await check("完成情况是别的主播时，选择主播自动收窄到实际完成人", async () => {
     const drama = await sheetNow("幻想真境剧诗")
+    /**
+     * 完成人取**这份表**里的主播名：写死某个名字只有拿到某一份表才成立。
+     * 要验的是「主播选 A、完成情况写 B ⇒ 收窄成 B」，所以 B 必须是主播区里的人，
+     * 且不是这一行本人的昵称（写成自己就是「本人已完成」，走的是公共队列那一支）。
+     */
+    const anchorNames = (drama.anchorRows ?? []).filter(a => !a.isPublic).map(a => a.name).filter(Boolean)
+    if (anchorNames.length < 2) {
+      console.log("     ⏭ 剧诗主播区不足两位，收窄这一支没得验")
+      return
+    }
     const target = (drama.rows ?? []).find(r => {
       const nick = String(r.nickname ?? "").trim()
-      return nick && !["云舟", "竹风"].includes(nick) && String(r.status ?? "").trim()
+      return nick && String(r.status ?? "").trim() && !anchorNames.includes(nick)
     })
-    if (!target) throw new Error("样本里没有可改的剧诗行")
+    if (!target) {
+      console.log("     ⏭ 剧诗没有「昵称不是主播名」的可改行，收窄这一支没得验")
+      return
+    }
+    /** 完成人取第二位主播、原选择主播取第一位：两者不同，才验得出「收窄」 */
+    const [, completer] = anchorNames
+    const stale = anchorNames[0]
     const before = { anchor: String(target.anchor ?? "").trim(), status: String(target.status ?? "").trim() }
     const saved = await api(
       "/api/save",
-      { sheet: "幻想真境剧诗", rows: [{ row: target.row, values: { anchor: "竹风", status: "云舟" } }] },
+      { sheet: "幻想真境剧诗", rows: [{ row: target.row, values: { anchor: stale, status: completer } }] },
       { a: ADMIN_TOKEN },
     )
     if (!saved.json.ok) throw new Error(saved.json.error || "保存失败")
     const after = await sheetNow("幻想真境剧诗")
     const got = after.rows.find(r => String(r.nickname ?? "").trim() === String(target.nickname ?? "").trim())
-    if (!String(got?.anchor ?? "").includes("云舟"))
-      throw new Error(`主播没有改成完成人：${got?.anchor}`)
+    if (!String(got?.anchor ?? "").includes(completer))
+      throw new Error(`完成人写「${completer}」，选择主播却是「${got?.anchor}」`)
     await api(
       "/api/save",
       { sheet: "幻想真境剧诗", rows: [{ row: got.row, values: { anchor: before.anchor || "公共队列", status: before.status } }] },
@@ -1482,8 +1560,13 @@ try {
       platform: a.platform || "",
       link: a.link || "",
     })
+    /**
+     * 正名从**本进程真正写给编辑器的别名表**（`aliasMap`）里取，不写死某个名字：
+     * 写死「雪见」时，只有拿到合成样本（模板主播区里有她）这条才成立。
+     */
+    const canonicalKeys = Object.keys(aliasMap)
     /** 正例在前：不在别名表里的名字照常能改（改完立刻改回来，不干扰后面的用例） */
-    const plain = realAnchors.find(a => a.name !== SAMPLE_ALIAS.canonical)
+    const plain = realAnchors.find(a => !canonicalKeys.includes(a.name))
     if (!plain) throw new Error(`「${sheet}」的主播区里没有可用的正例主播`)
     const renamed = await api(
       "/api/anchors",
@@ -1494,8 +1577,12 @@ try {
     const back = await api("/api/anchors", { sheet, rows: [{ row: plain.row, values: valuesOf(plain) }] }, { a: ADMIN_TOKEN })
     if (!back.json.ok) throw new Error(`改回原名失败：${back.json.error}`)
     /** 反例：旧名正是 `anchor_aliases` 的键 → 400，且表里的名字一个字都不能动 */
-    const keyed = realAnchors.find(a => a.name === SAMPLE_ALIAS.canonical)
-    if (!keyed) throw new Error(`「${sheet}」的主播区里没有「${SAMPLE_ALIAS.canonical}」，这条断言没法验`)
+    const keyed = realAnchors.find(a => canonicalKeys.includes(a.name))
+    if (!keyed) {
+      /** 这份表的榜里没有「别名表正名」这一位：反例这一半没得验，正例已经跑过了 */
+      console.log(`     ⏭ 「${sheet}」的主播区里没有别名表正名（${canonicalKeys.join("/") || "表为空"}），反例没得验`)
+      return
+    }
     const blocked = await api(
       "/api/anchors",
       { sheet, rows: [{ row: keyed.row, values: { ...valuesOf(keyed), name: "改掉的正名" } }] },

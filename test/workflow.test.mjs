@@ -22,8 +22,10 @@ const ENV = await ensureEnv({
   extra: {
     /** 通知群：唯一那条定时任务（进度 @ / 开启提醒 / 月末催办）都发到这里 */
     notify: { enable: true, groups: [20000] },
-    /** 别名：让 #主播 小云 也能查到 云舟 */
-    anchor_aliases: { 云舟: ["小云"] },
+    /**
+     * 别名不在这里写死：正名必须是**这份表**的主播区里真实存在的那一位，
+     * 而"哪一位"要读过表才知道（见下方 `FIRST_ANCHOR` 处）。
+     */
   },
 })
 const fixture = ENV.fixture
@@ -149,6 +151,17 @@ const FIRST_NICK = BASE.rows[0]?.nickname ?? ""
 // 主播区的基线：第一位主播的名字与总数
 const BASE_ANCHORS = BASE.anchors.map(a => a.name)
 const FIRST_ANCHOR = BASE_ANCHORS[0] ?? ""
+
+/**
+ * 别名：正名必须是**这份表**里真实存在的那一位，别名随便取一个表里没有的名字。
+ *
+ * 为什么不写死在 `ensureEnv` 的配置里：写死「云舟 ← 小云」时只有拿到合成样本才成立
+ * （模板主播区里有云舟）；本机真实表里的主播叫别的名字，`#主播 小云` 自然查不到，
+ * 断言会红，但那不是代码错了。
+ * 这里在**读到表之后**才登记，`apps/anchors.js` 的 `aliases()` 每次调用现读配置，所以立刻生效。
+ */
+const ALIAS = { canonical: FIRST_ANCHOR, value: "样本别名甲" }
+if (FIRST_ANCHOR) config.anchor_aliases = { ...(config.anchor_aliases ?? {}), [ALIAS.canonical]: [ALIAS.value] }
 
 console.log(`源表格：${SOURCE}\n测试副本：${fixture}\n`)
 
@@ -279,12 +292,24 @@ console.log("【1】规则分发（只剩查询类指令）")
     assert.equal(rNobody.fnc, "anchors")
     assert.ok(last(rNobody).includes("没找到"), last(rNobody))
   })
-  const rAlias = await say("#主播 小云")
-  check("#主播 <别名>：小云 也能查到正名", () => {
-    assert.equal(rAlias.fnc, "anchors")
-    assert.ok(hasImage(rAlias), "别名也要出卡片图")
-    assert.ok(!msgText(last(rAlias)).includes("没找到"), msgText(last(rAlias)))
-  })
+  /**
+   * 别名解析：别名必须由**本套件的配置**给出（`anchor_aliases: { 云舟: ["小云"] }`），
+   * 而正名必须真的在**这份表**的主播区里——写死「小云 / 云舟」时，
+   * 只有拿到合成样本才成立，本机真实表里的主播叫别的名字。
+   */
+  const aliasOfFirst = (config.anchor_aliases?.[FIRST_ANCHOR] ?? [])[0]
+  if (!aliasOfFirst) {
+    check("#主播 <别名>：小云 也能查到正名", () => {
+      throw new Error(`配置里没有「${FIRST_ANCHOR}」的别名，这条断言的前提没了`)
+    })
+  } else {
+    const rAlias = await say(`#主播 ${aliasOfFirst}`)
+    check("#主播 <别名>：小云 也能查到正名", () => {
+      assert.equal(rAlias.fnc, "anchors")
+      assert.ok(hasImage(rAlias), "别名也要出卡片图")
+      assert.ok(!msgText(last(rAlias)).includes("没找到"), msgText(last(rAlias)))
+    })
+  }
   const rHelp = await say("#排队帮助")
   check("#排队帮助 命中 help 并走帮助图", () => {
     assert.equal(rHelp.fnc, "help")
