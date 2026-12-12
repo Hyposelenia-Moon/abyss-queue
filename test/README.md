@@ -23,6 +23,24 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 
 独立检出先运行 `npm install` 和 `npm install --no-save yaml`。框架提供 `yaml`，插件自身依赖 `jszip`。宿主测试使用 Node 内置 HTTP 服务。
 
+## e2e 场景（`test/e2e/`）
+
+`test/e2e/*.e2e.mjs` 是**另一层**：跑在真 TRSS + 真 Redis + 真 OneBot v11 里，由
+[Yunzai-Plugin-CI](https://github.com/AxiuCN/Yunzai-Plugin-CI) 的公共 workflow 驱动。
+**它们不进 `pnpm test`**——`test/run.mjs` 只认 `*.test.mjs`，两层互不干扰。
+
+| 文件 | 验什么 |
+|---|---|
+| `01-smoke.e2e.mjs` | 插件被框架加载、`#排队帮助` 出图（渲染器可用） |
+| `02-permission.e2e.mjs` | `#排队同步名单` 对普通成员拒绝、对主人放行 |
+| `03-follow.e2e.mjs` | `#关注` / `#爱播` / `#取关` 的登记与拒绝分支不留副作用 |
+| `04-read-table.e2e.mjs` | 落起始表后 `#排队 <榜>` / `#排队` / `#排队 1` 能读到表 |
+
+写新场景时必读 `docs/测试.md` 的「e2e 场景的边界」，四条硬约束都在那儿（`match` 只吃文本段、
+`#排队 <不存在的榜>` 不命中规则、插件不会自动生成起始表、场景共享 bot 进程且按文件名排序）。
+公共设施在 `test/e2e/_helper.mjs`：断言工具 + `ensureStartTable()` + 固定身份常量。
+
+
 ## 套件
 
 ### 表格层与存储（`test/`）

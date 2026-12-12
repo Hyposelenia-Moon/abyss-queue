@@ -1,5 +1,13 @@
 ## 4.30.3
 
+## 4.33.0 · 2026-12-13
+
+- 接入 [Yunzai-Plugin-CI](https://github.com/AxiuCN/Yunzai-Plugin-CI)：新增 `ci/profile.mjs`（schema 1）与 `test/e2e/` 四个场景，CI 多出一个「真 TRSS + 真 Redis + 真 OneBot v11」的完整框架作业（Linux + Windows × Node 24/26）。
+- e2e 场景覆盖：帮助命令出图（插件装载 + 渲染器可用）、主人专属命令的权限闸、关注链路、落起始表后的读表链路。它们**不进 `pnpm test`**（`run.mjs` 只认 `*.test.mjs`）。
+- CI 增加 `doc-check` job（`tools/doc-check.mjs` 原本只在本地手动跑）。
+- 保留 `test-xlsx` job：公共侧的 `pnpm test` 走内存合成样本，「从磁盘读工作簿 → 按行号写回」那条链路只有它能覆盖。
+- 文档：`docs/测试.md` 改写成「三个 job + e2e 场景的边界」（四条硬约束：`match` 只吃文本段、`#排队 <不存在的榜>` 不命中规则、插件不自动生成起始表、场景共享 bot 进程），`test/README.md` 增 e2e 清单，`AGENTS.md` 补一句分层说明。
+
 ## 4.32.1 · 2026-12-12
 
 - 修正 5 条「只在维护者本机真实表上才红」的假失败：这些断言把主播名写死成了合成样本里的名字（`云舟` / `竹风` / `雪见` / `小云`），而真实表里的主播叫别的名字，于是本机全量 72/74、CI 全绿。现在名字一律从当前这份表里取，两种口径都是 74/74。

@@ -18,35 +18,25 @@ env:
   TZ: Asia/Shanghai
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      ABYSS_TEST_SYNTHETIC: "1"
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-
-      # 仓库不提交锁文件（.gitignore 的约定：插件目录的依赖由 bot 根统一管），
-      # 所以这里不开 actions/setup-node 的 cache，直接按 package.json 解析。
-      - run: npm install --no-audit --no-fund
-
-      # 测试专用：yaml 由 Yunzai 框架提供，本仓库不声明，
-      # 独立 checkout 里跑套件前临时装，避免和框架重复安装。
-      - run: npm install --no-save --no-audit --no-fund yaml
-
-      # 全量套件：宿主测试使用隔离合成表，缺少必测套件按失败计。
-      - run: node test/run.mjs
-
-  # 上一条是**合成口径**：`ABYSS_TEST_SYNTHETIC=1` 让 `requireSource()` 直接返回内存样本，
-  # 于是「从磁盘读一份真实工作簿、按行号写回、保留条件格式」那一整条链路在 CI 上一条都没跑。
-  # 这里把样本落成一份磁盘文件，用 `XLSX_PATH` 指过去，走 `sourcePath()` 的"显式指定"分支。
+  # ── 完整框架作业（公共侧）────────────────────────────────────────────
+  # 真 TRSS + 真 Redis + 真 OneBot v11：装框架、起 bot、注入消息、收回复。
+  # 公共侧先跑 `pnpm test`（合成口径单测），再跑 `test/e2e/*.e2e.mjs`。
+  # 默认矩阵 Linux + Windows × Node 24/26；macOS 是 opt-in，这里不跑。
   #
-  # 为什么用样本而不是真表：CI 上没有维护者那份历史表（`../2026年10月三路深渊排队.xlsx`），
-  # 仓库也不该塞进真实群数据。样本里三榜、表头、下拉选项、主播区都是齐的，足够覆盖读写；
+  # 为什么不缩减平台：Windows 的路径分隔符、CRLF、字体差异都是本插件的真实风险面
+  # （表是 xlsx、编辑器读盘、出图靠 puppeteer），少跑一个平台就等于少测一半。
+  #
+  # 契约：https://github.com/AxiuCN/Yunzai-Plugin-CI/blob/main/docs/契约.md
+  ci:
+    uses: AxiuCN/Yunzai-Plugin-CI/.github/workflows/plugin-ci.yml@main
+
+  # ── 磁盘读表口径（本仓库自有）─────────────────────────────────────────
+  # 公共侧的 `pnpm test` 走 `ABYSS_TEST_SYNTHETIC=1`（内存样本），
+  # 于是「从磁盘读一份真实工作簿 → 按行号写回 → 保留条件格式」这条链路一步都没走。
+  # 这里把样本落成磁盘文件、用 `XLSX_PATH` 指过去，把那条链路补上。
+  #
+  # 为什么用样本而不是真表：CI 上没有维护者那份历史表，仓库也不该塞进真实群数据。
+  # 样本里三榜、表头、下拉选项、主播区都是齐的，足够覆盖读写；
   # 空模板逐格检查奇偶行样式，同时用这份样本核对有数据的行和同色空行。
   test-xlsx:
     runs-on: ubuntu-latest
@@ -74,3 +64,18 @@ jobs:
         env:
           XLSX_PATH: ${{ runner.temp }}/ci-table.xlsx
         run: node test/run.mjs
+
+  # ── 文档一致性（本仓库自有）───────────────────────────────────────────
+  # `doc-check` 不进 `pnpm test`（只有改文档才需要跑），所以单独一档：
+  # 路径、命令、套件数、已下线名字、CSS 选择器这五类客观校验。
+  doc-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - run: node tools/doc-check.mjs

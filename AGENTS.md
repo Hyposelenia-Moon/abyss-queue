@@ -25,7 +25,12 @@ node tools/doc-check.mjs             # 文档校验
 ```
 
 每套 120 秒上限（`ABYSS_TEST_TIMEOUT_MS`），超时杀**整棵进程树**；缺前置打印「跳过」并 `exit 0`——
-**跳过是结论，不是通过**。子进程时区固定 `Asia/Shanghai`。## 3 红线
+**跳过是结论，不是通过**。子进程时区固定 `Asia/Shanghai`。
+
+`test/e2e/*.e2e.mjs` 是**另一层**（真 TRSS + 真 OneBot，由
+[Yunzai-Plugin-CI](https://github.com/AxiuCN/Yunzai-Plugin-CI) 公共 workflow 驱动），
+**不进 `pnpm test`**（`run.mjs` 只认 `*.test.mjs`）。接入档案在 `ci/profile.mjs`；
+写场景前读 [`docs/测试.md`](docs/测试.md) 的「e2e 场景的边界」。## 3 红线
 
 1. **一次授权 = 一步**：做完立刻停下汇报；「定方案」≠「开始执行」，「你看着办」不是批量授权。
 2. **禁止执行 git 操作**；**不先落盘后请示**，越界就停下报告，不自行回退或补做。
