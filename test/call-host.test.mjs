@@ -99,7 +99,12 @@ await check("排队区呼叫：身份取自链接（QQ / 群昵称 → 表内名
   assert.ok(src.includes("anchorNamesOf(callerQq)"), "没按 QQ 反查表内名")
   assert.ok(src.includes("rosterNickOfQq(callerQq)"), "别名表查不到时没有回落到群名单昵称")
   assert.ok(src.includes("linkNick"), "没有按链接里的群昵称兜底")
-  assert.ok(src.includes('import { cleanNickValue, normNick, rosterQqOfNick, rosterNickOfQq'), "没从 queue-view.js 引入反查函数")
+  /* 只校验反查函数的来源模块确实被引入；不锁 import 里的字面清单——那里多一个没用的
+     符号不算错，但少一个会让运行时报 ReferenceError，真正该防的是后者。 */
+  const queueViewImport = src.match(/^import\s*\{([^}]*)\}\s*from\s*"\.\/queue-view\.js"/m)
+  assert.ok(queueViewImport, "没从 queue-view.js 引入反查函数")
+  for (const fn of ["rosterQqOfNick", "rosterNickOfQq", "anchorQqOf", "callTargetOf"])
+    assert.ok(queueViewImport[1].includes(fn), `queue-view.js 没引入 ${fn}`)
   assert.ok(src.includes("found.anchors.includes(n)"), "没有优先取当前榜主播区里的名字")
   assert.ok(src.includes("memberCallText({ actor, short: sheetShortOf(name) })"), "文案没走公共函数")
 })

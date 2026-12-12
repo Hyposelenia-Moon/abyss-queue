@@ -35,7 +35,7 @@
 | `config.js` / `cli.js` / `plugin-root.js` / `util.js` / `audit.js` / `roster.js` | 启动配置与 fail-closed / argv / 插件根与 `shared()` / JSON 与日期工具 / 审计 / 群名单 |
 | `http/respond.js` · `auth.js` · `session.js` · `link-guard.js` · `pages.js` | 收发与限额 / 鉴权 / 管理员会话 / 短码防枚举 / 提示页与页脚 |
 | `editor.html` | 前端（保留单文件以便每次响应统一注入 CSP nonce，部署无需构建工具） |
-| `test/` | 本目录的回归套件（38 个：会写表的起编辑器进程打 HTTP，页面状态类的走 node:vm 假 DOM） |
+| `test/` | 本目录的回归套件（39 个：会写表的起编辑器进程打 HTTP，页面状态类的走 node:vm 假 DOM） |
 
 ## 怎么起（两种模式，同一份代码）
 
@@ -127,7 +127,7 @@ node editor.mjs --file "<Yunzai>/plugins/abyss-queue/data/queue.xlsx" --port 778
 
 ## 测试
 
-在插件根目录 `node test/run.mjs` 会一起跑两侧全部套件（73 套）；编辑器自己的 38 个在 `editor/test/`，
+在插件根目录 `node test/run.mjs` 会一起跑两侧全部套件（74 套）；编辑器自己的 39 个在 `editor/test/`，
 清单与口径**只在 [`../test/README.md`](../test/README.md) 维护**。会起编辑器进程的套件都显式设
 `ABYSS_EDITOR_TEST_PATHS=1`；「生产口径只认插件内的 data」由 `editor/test/data-confinement.test.mjs` 钉住。
 

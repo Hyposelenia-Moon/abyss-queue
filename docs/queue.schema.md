@@ -124,7 +124,7 @@ node tools/verify.mjs "D:\…\queue.xlsx" --doc "D:\…\data\queue.json" --expor
 - `test`：`ABYSS_TEST_SYNTHETIC=1` 跑 `node test/run.mjs`（合成口径，快）；
 - `test-xlsx` 通过 `XLSX_PATH` 从磁盘副本读写。历史样式比较只在有适用工作簿时执行。
 
-全量 73 套（`test/` 35 + `editor/test/` 38）。宿主测试始终使用合成表，预期 73 套通过。
+全量 74 套（`test/` 35 + `editor/test/` 39）。宿主测试始终使用合成表，预期 74 套通过。
 
 ## 9. 表格要求（手工维护 xlsx 时）
 

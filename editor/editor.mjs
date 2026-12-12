@@ -9,22 +9,19 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { createConfig } from "./config.js"
 import { injectedBoolFlag, injectedFlag, injectedGroupCall, injectedLog, injectedOwnerAlert, isHostMode } from "./injected.js"
 import { makeAuditLog, oneLine } from "./audit.js"
-import { aclQq, createAcl, lockKey, lockRowOf, lockSheetOf } from "./acl.js"
+import { aclQq, createAcl, lockKey } from "./acl.js"
 import { createRoster } from "./roster.js"
 import { createChanges } from "./changes.js"
 import { createQuota } from "./quota.js"
 import { createAlerts } from "./alert.js"
-import { readJson } from "./util.js"
 import { liveAlertOf, setLiveAlert } from "../model/live-alerts.js"
 import {
   ATTACK_SHEET,
-  ATTACK_TARGET_NAMES,
   attackCompletedStatus,
   attackPendingStatus,
-  attackModeNames,
   attackStatusParts,
   attackVersions,
-  parseAttackGoal,
+  parseAttackGoal
 } from "../components/attack.js"
 import {
   attackCycle,
@@ -35,42 +32,32 @@ import {
   SHEET_ABYSS,
   SHEET_ATTACK,
   SHEET_DRAMA,
-  SHEET_STYGIAN,
+  SHEET_STYGIAN
 } from "../components/cycle.js"
 import { SHEETS } from "../components/constants.js"
 import { AUTOSAVE_SNAPSHOT_MS, createVersions, resolveStoredFile, RE_VERSION } from "./versions.js"
-import { bindView, bindDel, bindSet, createOwnership, dropBindsAt, rebuildOwnership, renameLock } from "./ownership.js"
+import { bindView, bindDel, bindSet, createOwnership, dropBindsAt, renameLock } from "./ownership.js"
 import { createAuth } from "./http/auth.js"
 import { createLinkGuard, clientIpOf } from "./http/link-guard.js"
 import { createPages } from "./http/pages.js"
 import { createSession } from "./http/session.js"
-import { tidyOrder } from "./reorder.js"
 import { autoAnchorOfStatus } from "./status-anchor.js"
 import { createActions } from "./actions.js"
-import { catchUpOpenStatus, compactClearedRows, compactSheet, dropRowsAndMigrate, moveCell, replaceTable, tidySheetsCore, validateReplacement } from "./table-ops.js"
+import { catchUpOpenStatus, compactClearedRows, dropRowsAndMigrate, moveCell, replaceTable, tidySheetsCore } from "./table-ops.js"
 import { createHandler } from "./http/server.js"
-import { aliasCanonicalNames, anchorBaseOf, anchorNameOf, anchorValuesOf, applyAnchors, archiveOptions, effectiveOptions, remapRowsOf, shiftRowsOf, validationPlan, writeValidationPlan } from "./anchors.js"
+import { applyAnchors, archiveOptions, remapRowsOf, validationPlan, writeValidationPlan } from "./anchors.js"
 import {
   ANCHOR_CALL_COOLDOWN_MS,
-  ANCHOR_FIELDS,
-  ANCHOR_FIRST_ROW,
-  ANY_ANCHOR,
-  APPEND_ROWS_MAX,
   blank,
   CYCLE_PROTOCOL,
-  EXCLUSIVE_VALUES,
   FIELDS,
   MOVE_COLUMN_KEYS,
-  OPEN_RULES,
   PENDING_STATUS,
   PUBLIC_ANCHOR,
-  PUBLIC_QUEUE_NAME,
   QUEUED_STATUS,
-  REPLACE_REQUIRED_COLUMNS,
   SELF_DONE,
-  SHEET_SHORT,
   sheetShortOf,
-  WAITING_STATUS,
+  WAITING_STATUS
 } from "./defs.js"
 import {
   assertMemberRows,
@@ -83,31 +70,34 @@ import {
   rowFingerprint,
   rowNumbersOf,
   sameNick,
-  validateRows,
+  validateRows
 } from "./rows.js"
 import { ctx, installCtx } from "./ctx.js"
-import { afterSaveFollowUp, missingCandidates, nicknameCheckNow, pruneMissingRows, reconcileRoster } from "./roster-sync.js"
+import { afterSaveFollowUp, missingCandidates, pruneMissingRows, reconcileRoster } from "./roster-sync.js"
 import { memberCallText } from "./call-text.js"
-import { cleanNickValue, normNick, rosterQqOfNick, rosterNickOfQq, anchorQqOf, anchorQueueCounts, queueTextOf, queuePillsOf, buildPayload, memberStateOf, callTargetOf } from "./queue-view.js"
+import { cleanNickValue, rosterQqOfNick, rosterNickOfQq, anchorQqOf, buildPayload, memberStateOf, callTargetOf } from "./queue-view.js"
 import { defaultStatusOf, statusWithSelfDone, statusTokens, statusLabels, statusRenamePlan, isDoneStatus, attackDisplayStatus, cycleDisplayStatus } from "./status.js"
 import {
   addExtraName,
   createCycleIntent,
   cycleExclusive,
   ensureExtraNames,
-  extraNamesOf,
   initCycleLedger,
-  intentKey,
-  intentPath,
   loadCycleLedger,
-  mergeStatusOptions,
-  monthKey,
-  extraKeyOf,
   readCycleIntent,
   removeCycleIntent,
-  saveCycleLedger,
-  writeJsonSynced,
+  saveCycleLedger
 } from "./cycle-ledger.js"
+
+/** 清榜提醒在清榜前多久：前一天 12:00 相对当天 04:00，正好 16 小时 */
+const REMINDER_BEFORE_CLEAR_MS = 16 * 60 * 60 * 1000
+/**
+ * 深境螺旋「本月清榜点」前后挪一个月用的跨度
+ *
+ * 不能用 `setMonth(getMonth() - 1)`：那是本机时区的日历运算，宿主不在东八区时会整体偏。
+ * 32 天落在 (31, 59] 区间内，跨任意月份都能稳稳落到相邻的那个 16 日（`abyssCycle` 只认月与日）。
+ */
+const ABYSS_SHIFT_MS = 32 * 24 * 60 * 60 * 1000
 
 if (!isHostMode()) {
   process.on("exit", code => console.log(`[editor] 进程退出，code=${code}`))
@@ -128,8 +118,8 @@ if (!isHostMode()) {
 export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
   const { cfg, internal, envOwners: ENV_OWNERS, envAdmins: ENV_ADMINS } = await createConfig({
     flag: injectedFlag,
-    boolFlag: injectedBoolFlag,
-  })
+    boolFlag: injectedBoolFlag
+})
   const {
     pluginDir: PLUGIN_DIR,
     dataDir: DATA_DIR,
@@ -164,8 +154,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     versionsKeep: VERSIONS_KEEP,
     archivesDir: ARCHIVES_DIR,
     archiveDays: ARCHIVE_DAYS,
-    archivesKeep: ARCHIVES_KEEP,
-  } = cfg
+    archivesKeep: ARCHIVES_KEEP
+} = cfg
 
   const { config } = internal
 
@@ -184,8 +174,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     signIdentity,
     verifyIdentity,
     signWindow,
-    verifyWindow,
-  } = await shared("model/identity.js")
+    verifyWindow
+} = await shared("model/identity.js")
   const { openWorkbook } = await shared("model/xlsx.js")
 
   const innerPath = pathname => {
@@ -256,8 +246,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     file: QUOTA_FILE,
     maxPerSave: QUOTA_MAX_PER_SAVE,
     windowMs: QUOTA_WINDOW_MS,
-    maxPerWindow: QUOTA_MAX_PER_WINDOW,
-  })
+    maxPerWindow: QUOTA_MAX_PER_WINDOW
+})
 
   const alerts = createAlerts({
     send: payload => {
@@ -265,8 +255,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
       if (!hook) return null
       return hook({ ...payload, owners: loadOwners() })
     },
-    log: (level, line) => (injectedLog() ? injectedLog()(line) : console.log(line)),
-  })
+    log: (level, line) => (injectedLog() ? injectedLog()(line) : console.log(line))
+})
 
   const alertOwner = (caller, { kind, text, force = false }) =>
     alerts.alert({ qq: caller?.identity?.qq ?? "", nick: caller?.identity?.nick ?? "", kind, text, force })
@@ -286,8 +276,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
       force: true,
       text:
         `群成员名单已经 ${Math.round(age / 3_600_000)} 小时没更新了` +
-        "：编辑器现在**不放权也不拒人**（群友只能改自己那一行、也看不到整张表）。请发一次 #排队同步名单。",
-    })
+        "：编辑器现在**不放权也不拒人**（群友只能改自己那一行、也看不到整张表）。请发一次 #排队同步名单。"
+})
   }
 
   const acl = createAcl({
@@ -295,8 +285,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     locksFile: LOCKS_FILE,
     envAdmins: ENV_ADMINS,
     envOwners: ENV_OWNERS,
-    rosterQqOfNick,
-  })
+    rosterQqOfNick
+})
   const { loadAdmins, loadOwners, aclAudit, saveAdmins, loadLocks, saveLocks, adminFileList } = acl
 
   const versions = createVersions({
@@ -305,21 +295,29 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     xlsxPath,
     versionsKeep: VERSIONS_KEEP,
     archiveDays: ARCHIVE_DAYS,
-    archivesKeep: ARCHIVES_KEEP,
-  })
+    archivesKeep: ARCHIVES_KEEP
+})
   const { listVersions, listArchives, snapshotBeforeWrite } = versions
 
   const ownership = createOwnership({ store, table, loadLocks, saveLocks, loadRoster, locateSelf })
   const { ownershipIn, persistState, alignOwnership, ownershipAudit, rebuildOwnershipNow, mineRows } = ownership
 
+  /**
+   * 清榜安排（下发给页面「清榜安排」那一页）
+   *
+   * **全部按北京时间算**：四个榜期的日历字段一律取 `components/cycle.js` 的口径
+   * （那边是「日历字段用东八区偏移、返回的 Date 仍表示真实时刻」），本函数不再自己用
+   * `setHours` / `getFullYear` 之类的本机时区 API——宿主不在东八区时那会整体错位。
+   *
+   * 深境螺旋要单独补两处：`abyssCycle()` 只给**本月**的 `clear`，而页面要「上次 / 下次」两个时刻，
+   * 所以按本月清榜点前后各挪一个月取。`lastClear` 必须是**已经过去**的那一次：
+   * 本月清榜点还没到时它是上月 16 日，到了之后才是本月 16 日。
+   */
   const cyclePlan = (now = new Date()) => {
     const at = new Date(now)
     const iso = d => (d instanceof Date && !Number.isNaN(d.getTime()) ? d.toISOString() : null)
-    const reminderOf = clear => {
-      const r = new Date(clear.getTime() - 24 * 60 * 60 * 1000)
-      r.setHours(12, 0, 0, 0)
-      return r
-    }
+    /* 提醒一律是「清榜前一天 12:00（北京）」，与 `cycle.js` 的 reminder 同口径 */
+    const reminderOf = clear => new Date(clear.getTime() - REMINDER_BEFORE_CLEAR_MS)
     const rows = []
     {
       const c = dramaCycle(at)
@@ -329,23 +327,23 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
         lastClear: iso(c.lastClear),
         nextClear: iso(c.nextClear),
         reminder: iso(c.reminder),
-        note: "清空全部成员 · 前一天 12:00 提醒",
-      })
+        note: "清空全部成员 · 前一天 12:00 提醒"
+})
     }
     {
       const c = abyssCycle(at)
       const past = at.getTime() >= c.clear.getTime()
-      const lastClear = new Date(c.clear)
-      if (past) lastClear.setMonth(lastClear.getMonth() - 1)
-      const nextClear = past ? new Date(at.getFullYear(), at.getMonth() + 1, 16, 4) : c.clear
+      /* 前后各取一个月：未到本月清榜点时，「上次」是上月的清榜点 */
+      const lastClear = past ? c.clear : abyssCycle(new Date(c.clear.getTime() - ABYSS_SHIFT_MS)).clear
+      const nextClear = past ? abyssCycle(new Date(c.clear.getTime() + ABYSS_SHIFT_MS)).clear : c.clear
       rows.push({
         sheet: SHEET_ABYSS,
         phase: cyclePhaseOf(SHEET_ABYSS, at),
         lastClear: iso(lastClear),
         nextClear: iso(nextClear),
         reminder: iso(reminderOf(nextClear)),
-        note: "清空全部成员 · 前一天 12:00 提醒",
-      })
+        note: "清空全部成员 · 前一天 12:00 提醒"
+})
     }
     {
       const c = stygianCycle(at)
@@ -358,8 +356,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
         lastClear: iso(lastClear),
         nextClear: iso(nextClear),
         reminder: iso(reminderOf(nextClear)),
-        note: "清空排队与已完成 · 前一天 12:00 提醒",
-      })
+        note: "清空排队与已完成 · 前一天 12:00 提醒"
+})
     }
     {
       const c = attackCycle(at)
@@ -369,8 +367,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
         lastClear: iso(c.lastStart),
         nextClear: iso(c.nextStart),
         reminder: iso(c.reminder),
-        note: "只清已完成 · 前一天 12:00 提醒",
-      })
+        note: "只清已完成 · 前一天 12:00 提醒"
+})
     }
     /* 按榜单固定顺序（剧诗 → 危战 → 深境螺旋 → 攻炼）排，别按计算先后 */
     return rows.sort((a, b) => SHEETS.indexOf(a.sheet) - SHEETS.indexOf(b.sheet))
@@ -394,8 +392,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
             nickname: String(r.nickname ?? "").trim(),
             goal: String(r.goal ?? "").trim(),
             status: String(r.status ?? "").trim(),
-            anchors: (model?.anchors ?? []).map(a => String(a.name ?? "").trim()).filter(Boolean),
-          }
+            anchors: (model?.anchors ?? []).map(a => String(a.name ?? "").trim()).filter(Boolean)
+}
         : null
     })
     if (!found) throw new Error("这一行已经不在表里了，刷新后再试")
@@ -431,8 +429,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
       sheet: name,
       row: rowNum,
       nickname: found.nickname,
-      text: memberCallText({ actor, short: sheetShortOf(name) }),
-    })
+      text: memberCallText({ actor, short: sheetShortOf(name) })
+})
     return { ok: true, group: Number(out?.group) || 0 }
   }
 
@@ -471,8 +469,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
       sheet: name,
       row: rowNum,
       nickname: found.name,
-      text: ` 快开播打${sheetShortOf(name)}了`,
-    })
+      text: ` 快开播打${sheetShortOf(name)}了`
+})
     if (caller.role !== "admin") anchorCallCooldown.set(cooldownKey, Date.now() + ANCHOR_CALL_COOLDOWN_MS)
     return { ok: true, group: Number(out?.group) || 0 }
   }
@@ -494,8 +492,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
         const view = bindView(binds)
         const actions = [...ctx.models.values()].map(model => ({
           model,
-          hit: locateSelf(model, view, model.name, qq, nick),
-        }))
+          hit: locateSelf(model, view, model.name, qq, nick)
+}))
         renamedRows = actions.filter(a => a.hit.renamedFrom !== undefined && a.hit.row && !blank(a.hit.nick))
         for (const { model, hit } of renamedRows) {
           const plan = statusRenamePlan(ctx.model(model.name), { row: hit.row, from: hit.renamedFrom, to: hit.nick, qq, binds: view })
@@ -565,8 +563,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     lockIsLive,
     statePath: STATE_PATH,
     xlsxPath,
-    cfg,
-  })
+    cfg
+})
 
   const { applySecurityHeaders, cspForPage, json, sendText, paramOf, readBody, readRawBody, drainRequest, FEATURES, BodyTooLarge } =
     await import("./http/respond.js")
@@ -643,8 +641,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     writeValidationPlan: (ctx, sheet, plan, opts) => writeValidationPlan(ctx, sheet, plan, opts),
     version: pluginVersion,
     mount: MOUNT,
-    log: line => console.log(line),
-  })
+    log: line => console.log(line)
+})
 
   const service = { syncAttackStatuses, moveRow: applyMoveRow, tidy: applyTidy, roster: applyRoster, save: applySave, leave: applyLeave, checkDone: applyCheckDone, cycleStatus: applyCycleStatus, cycle: applyCycle, linkCode: applyLinkCode, health: applyHealth }
 
@@ -661,8 +659,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     compactClearedRows,
     linkByCode,
     rememberQueueFront,
-    lockWorthy,
-  })
+    lockWorthy
+})
 
   const { authorized, callerOf, canManageAdmins, roleOf } = createAuth({
     token: TOKEN,
@@ -670,8 +668,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     signKey: SIGN_KEY,
     loadAdmins,
     loadOwners,
-    verifyIdentity,
-  })
+    verifyIdentity
+})
 
   const linkGuard = createLinkGuard()
   const proxyList = proxies ?? config.editor?.trusted_proxies
@@ -723,8 +721,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     try {
       const res = await fetch(`${CLOUD_URL}/api/version?k=${encodeURIComponent(TOKEN)}`, {
         headers: req?.headers?.cookie ? { cookie: String(req.headers.cookie) } : {},
-        signal: AbortSignal.timeout(15000),
-      })
+        signal: AbortSignal.timeout(15000)
+})
       const out = await res.json()
       return res.ok && out?.ok ? String(out.version ?? "") : ""
     } catch (err) {
@@ -794,27 +792,38 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     res.writeHead(200, {
       "content-type": type,
       "content-length": String(buf.length),
-      "cache-control": "private, max-age=3600",
-    })
+      "cache-control": "private, max-age=3600"
+})
     return res.end(buf)
+  }
+
+  /**
+   * 独立模式（`node editor/editor.mjs`）才退出进程；宿主模式一律抛错
+   *
+   * 宿主模式下编辑器跟 bot 同进程，**绝不能用 `process.exit` 把自己连同整个 bot 一起收掉**——
+   * `modules/editor-host.js` 的 `catch` 会接住这个错，记一行 error、停掉编辑器、bot 照常跑。
+   * 这与 `editor/config.js` 的 `failClosed()` 是同一口径。
+   */
+  function refuseStart(lines) {
+    for (const line of lines) console.error(line)
+    if (!isHostMode()) process.exit(1)
+    throw new Error(lines[0] ?? "编辑器拒绝启动")
   }
 
   function startEditor() {
     if (OWNER_ONLY && !loadOwners().length) {
       const audit = aclAudit()
-      console.error(
+      refuseStart([
         `[editor] 开了「主人专用」但白名单里没有能用的 owner（${ADMINS_FILE}）：没人能打开。` +
           "请把主人的 **QQ 号**填进 owner（群昵称本人随时能改，不能当权限）" +
           (audit.ownerIgnored.length ? `。当前这些条目解析不出 QQ：${audit.ownerIgnored.join("、")}` : ""),
-      )
-      process.exit(1)
+      ])
     }
     if (!TOKEN && !ALLOW_NO_TOKEN) {
-      console.error(
+      refuseStart([
         "[editor] 没配访问口令（--token / ABYSS_EDITOR_TOKEN）：这种状态下**任何人都能改表、覆盖云端、改白名单**。" +
           "已拒绝启动；本机测试要裸跑请显式加 --allow-no-token（或 ABYSS_EDITOR_ALLOW_NO_TOKEN=1）",
-      )
-      process.exit(1)
+      ])
     }
     {
       const audit = aclAudit()
@@ -995,8 +1004,8 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
     table,
     verifyWindow,
     versions,
-    xlsxPath,
-  })
+    xlsxPath
+})
 
   return { handler, service, startEditor, cfg }
 }

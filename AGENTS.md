@@ -17,7 +17,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 ## 2 测试
 
 ```bash
-pnpm test                            # 全量 73 套（test/ 35 + editor/test/ 38）
+pnpm test                            # 全量 74 套（test/ 35 + editor/test/ 39）
 node test/run.mjs --list             # 只列清单
 node test/run.mjs workbook anchors   # 筛选用**位置参数**（--filter= 会被忽略）
 ABYSS_TEST_SYNTHETIC=1 pnpm test     # 合成样本（CI 口径）
