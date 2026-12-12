@@ -101,11 +101,33 @@ try {
   const inTable = "/queue/api/game-names?nickname=100000002"
   assert.equal((await request(`${inTable}&k=${token}`)).status, 403)
   assert.equal((await request(`${inTable}&${params}`)).status, 200)
+  const newcomer = { qq: "100000003", nick: "样本新人" }
+  const signed = signIdentity(newcomer, key)
+  const own = new URLSearchParams({ k: token, u: signed.u, s: signed.s })
+  const lookup = "/queue/api/game-names?nickname=" + encodeURIComponent(newcomer.nick)
+  const setRoster = updatedAt => fs.writeFileSync(path.join(temp, "abyss-editor-roster.json"), JSON.stringify({
+    group: "123456789", updatedAt, members: [{ qq: "100000002", nick: "样本甲" }, newcomer, { qq: "100000004", nick: "样本乙外" }],
+  }))
+  fs.mkdirSync(process.env.ABYSS_STOKEN_DIR, { recursive: true })
+  fs.mkdirSync(process.env.ABYSS_PLAYER_DATA_DIR, { recursive: true })
+  fs.writeFileSync(path.join(process.env.ABYSS_STOKEN_DIR, newcomer.qq + ".yaml"), "100000005:\n  region: cn_gf01\n")
+  fs.writeFileSync(path.join(process.env.ABYSS_PLAYER_DATA_DIR, "100000005.json"), JSON.stringify({ name: "样本游戏丙" }))
+  setRoster(0)
+  assert.equal((await request(`${lookup}&${own}`)).status, 403, "名单失效不能确认本人在群")
+  setRoster(Date.now())
+  assert.equal((await request(`${lookup}&k=${token}`)).status, 403)
+  assert.equal((await request(`${lookup}&${params}`)).status, 403)
+  assert.equal((await request(`/queue/api/game-names?nickname=100000004&${own}`)).status, 403)
+  const result = await request(`${lookup}&${own}`)
+  assert.equal(result.status, 200, "已核实的群员可在首次保存前查询自己的游戏名")
+  assert.deepEqual(await result.json(), { ok: true, names: ["样本游戏丙"] })
+  assert.deepEqual(fs.readFileSync(stateFile), before)
+  console.log("✅ 首次报名可查本人游戏名，名单失效、访客和其他表外成员仍受限")
   for (let i = 1; i <= 11; i++) {
     const res = await request("/queue/api/link-code?code=INVALID", { headers: { "x-forwarded-for": `192.0.2.${i}` } })
     assert.equal(res.status, i === 11 ? 429 : 410)
   }
-  console.log("✅ 表外身份和访客查询被拒，直连转发头变化不影响第 11 次冷却")
+  console.log("✅ 直连转发头变化不影响第 11 次冷却")
   let settled = false
   const writing = getEditorService().roster({ qq: "0" }, {
     group: "123456789", members: [{ qq: "100000002", nick: "样本甲" }],

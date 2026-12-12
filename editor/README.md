@@ -98,7 +98,7 @@ node editor.mjs --file "<Yunzai>/plugins/abyss-queue/data/queue.xlsx" --port 778
 | `GET /api/link-code?code=` | 公开：用 5 分钟内的口令换回完整链接；**同一条口令可被多人反复兑换（成功不计数、不作废）**；失效 / 不对一律 410，同一 IP 10 分钟内失败 10 次后冷却 5 分钟（429 + `retry-after`） |
 | `GET <前缀>` | 规范化尾斜杠：`/queue` → 301 `/queue/`（页面里都是相对路径，不以 `/` 结尾会全部 404） |
 | `GET /api/avatar?qq=` | 仅允许表内可唯一对应的 QQ，拒绝表外请求后才会读缓存或取头像。 |
-| `GET /api/game-names?nickname=` | 仅非访客能查询表内成员，按群昵称或 QQ 定位。 |
+| `GET /api/game-names?nickname=` | 非访客可按群昵称或 QQ 查询表内成员。表外仅允许可信群名单确认在群的本人查自己的游戏名。 |
 | `GET /healthz?k=` | 版本、字段、功能清单、口令 / 签名密钥 / 白名单 / 群名单状态 |
 | `GET /api/data?k=&u=&s=` | 按身份裁剪后的数据，含群昵称候选；**每行带 `fp`**（页面存着当 `base` 带回来判行级冲突）；推荐度档位表 `recTiers` 与每张主播卡的 `recRank` / `recTier` 来自 `components/render.js`（与 `#主播` 出图同一口径） |
 | `GET /api/version?k=` | 当前表指纹；`?fast=1` 给页面轮询（按 `mtime:size` 认一版，没变就不读盘） |

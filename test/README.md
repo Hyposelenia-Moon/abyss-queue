@@ -47,7 +47,7 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 | `anchors.test.mjs` | 主播别名归一、主播区排队人数、按 QQ 定位自己（同名不得认领别人已绑定的行） |
 | `notify.test.mjs`、`notice.test.mjs` | 一条 tick 里的五件事、三条任务各算各的字段（`kind` + `patch`）不互相覆盖、开榜时刻口径、月末催办与去重；关掉通知时名单同步与每日整理仍照做；主播区插行不误报完成；主人首启提示 |
 | `tick-merge.test.mjs` | 定时任务只合并自己那一小块：名单推送「路上」别的任务写进来的字段不被整份 `state` 盖掉 |
-| `cycle.test.mjs` | 周期清榜 / 开榜提醒 / 进度通知的口径与幂等 |
+| `cycle.test.mjs` | 周期清榜 / 开榜提醒 / 进度通知的口径与幂等，三个进程时区下四榜手动与自动轮次一致 |
 | `manager-link.test.mjs` | 管理员那份走私聊、只在本人发 `#排队` 时给一次、tick 不主动发链、私聊失败只在群里报一句原因 |
 | `anchor-live.test.mjs` | B 站入口解析（房间 / UID）、状态缓存与首次基线、接口失败保留旧状态、封面预取（批量不带封面时按 uid 补一次并落盘，之后不重复请求）、开播提醒按「人 + 榜」存（v2 旧数据忽略）、`#排队直播状态` 自检、只展示 B 站入口 |
 | `live-bridge.test.mjs` | 跨插件桥接（api:1）：只读快照 / 自连两档、快照缺的 uid 交给自己查、`sync()` 补绑开播事件且只绑一次、晚到能补绑（`pushBound` / `startBound`）、uid 兜底命中、`noteExternalStart` 幂等写 `pending`、`AbyssQueue` api:1 冻结与只读视图、视图也接受 Map 形态的 models |
@@ -67,7 +67,7 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 | 套件 | 覆盖 |
 | --- | --- |
 | `bootstrap.test.mjs` | 启动补齐：`editor.token` / `sign_key` 为空才生成、**只改那两行**、手填值不覆盖、整行缺失按缩进插回；白名单首写（过滤非 QQ、去重、已有 owner 不覆盖、坏 JSON 不覆盖）；第二次启动逐字节不变 |
-| `editor-host.test.mjs` | 独立回环监听、鉴权、合成表、限流、热更新回滚、重启和资源回收 |
+| `editor-host.test.mjs` | 独立回环监听、鉴权、首次报名查本人游戏名、合成表、限流、热更新回滚、重启和资源回收 |
 | `guoba.test.mjs` | 锅巴三段式配置：模板 `${变量}` 与 `CONFIG_FIELDS` 一一对应、三份结构一致、真往返、注释按模板保留 |
 | `roster.test.mjs` | 机器人推群成员名单：签名身份、成员映射、空名单不推；成员来源逐个试、空就换下一个，全空时报错带群号与各来源形状 |
 | `group-link-recall.test.mjs` | 群内那条输出的撤回：认 `message_id` / `messageId` / Satori 的 `id`，群对象没有 `recallMsg` 时退回 `bot.recallMsg` |
