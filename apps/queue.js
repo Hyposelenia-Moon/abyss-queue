@@ -345,7 +345,7 @@ export class AbyssQueueQuery extends AppBase {
       )
     } catch (err) {
       log("warn", `[abyss-queue] 手动清榜失败：${err?.message ?? err}`)
-      return this.reply(`手动清榜失败：${err?.message ?? err}`, true)
+      return this.reply("手动清榜没成功，请稍后再试。", true)
     }
   }
 

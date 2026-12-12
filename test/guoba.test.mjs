@@ -516,12 +516,15 @@ console.log("\n【9】面板读写链：读文件、读写同源、写完热重�
   })
   await check("面板保存不丢别的键（改一处，其余照旧）", async () => {
     const before = YAML.parse(fs.readFileSync(panelFile, "utf8"))
+    await put({ "editor.bind": "::1", "editor.port": 17788, "editor.trusted_proxies": ["::1"] })
     await put({ "editor.token": "token-after-partial-save" })
     const after = YAML.parse(fs.readFileSync(panelFile, "utf8"))
     /** 只比两边都真实存在的键：临时夹具里可能本来就没有某个段 */
     for (const key of ["anchor_aliases", "notify", "roster", "snapshot_backup", "default_sheet", "render_scale"])
       if (key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key]))
         throw new Error(`${key} 被改动了：${JSON.stringify(before[key])} → ${JSON.stringify(after[key])}`)
+    if (after.editor.bind !== "::1" || after.editor.port !== 17788 || after.editor.trusted_proxies?.[0] !== "::1")
+      throw new Error("增量保存丢失了监听与代理设置")
     if (after.editor.public_url !== "https://saved-from-panel.test/queue") throw new Error("上一次保存的 editor.public_url 被回退了")
   })
   await check("热重载：外部改文件后，内存 config 自己跟上（watcher 真在盯盘）", async () => {
@@ -670,11 +673,14 @@ console.log("\n【11】生效时机：哪些键改了要重启（提醒只提真
   /** 从参考文件起步：值全是默认 / 空串，注释齐全 */
   fs.writeFileSync(panelFile, exampleText, "utf8")
   reloadConfig()
-  await check("重启类键的名单：三条 cron + 三个凭证 + footer.html（编辑器在加载时取走的那批）", () => {
+  await check("重启类键的名单：三条 cron + 编辑器网络设置 + 三个凭证 + footer.html（编辑器在加载时取走的那批）", () => {
     for (const field of [
       "notify.crons.progress",
       "notify.crons.daily",
       "roster.cron",
+      "editor.bind",
+      "editor.port",
+      "editor.trusted_proxies",
       "editor.token",
       "editor.sign_key",
       "editor.admin_token",

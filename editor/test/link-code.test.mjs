@@ -1,4 +1,4 @@
-/** 固定入口页 + 6 位填表口令：群消息只发口令，编辑器拿口令换回完整链接 */
+/** 固定入口页 + 10 位填表口令：群消息只发口令，编辑器拿口令换回完整链接 */
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -28,11 +28,11 @@ const { check, finish } = createSoftChecker("链接口令")
 const moduleLayer = async () => {
   const now = Date.now()
   const { issueLink, recordLinkTarget, readLinkTarget, LINK_CODE_TTL_MS } = await shared("model/editor-links.js")
-  check("登记簿：两次签发的口令不同、都是 6 位数字", () => {
+  check("登记簿：两次签发的口令不同、都是 10 位字母数字", () => {
     const a = issueLink(MEMBER.qq, now)
     const b = issueLink(MEMBER.qq, now + 1000)
-    if (!/^\d{6}$/.test(a.code)) throw new Error(`填表口令不是 6 位数字：${JSON.stringify(a)}`)
-    if (!/^\d{6}$/.test(b.code)) throw new Error(`填表口令不是 6 位数字：${JSON.stringify(b)}`)
+    if (!/^[A-Z0-9]{10}$/.test(a.code)) throw new Error(`填表口令不是 10 位字母数字：${JSON.stringify(a)}`)
+    if (!/^[A-Z0-9]{10}$/.test(b.code)) throw new Error(`填表口令不是 10 位字母数字：${JSON.stringify(b)}`)
     if (a.code === b.code) throw new Error("两次签发的口令一样（同一窗口内撞了）")
     if (!a.v || a.v.length !== 8) throw new Error(`标记长度不对：${JSON.stringify(a)}`)
   })
@@ -110,11 +110,11 @@ const runEditor = async () => {
   const writeLinks = obj => fs.writeFileSync(linksFile, JSON.stringify(obj), "utf8")
   const codeLink = `http://127.0.0.1:${ed.port}/queue/?k=${encodeURIComponent(TOKEN)}`
   try {
-    // 固定入口页：群里那条链接的 hash 是 `#code=123456`，服务端看不见 hash，
+    // 固定入口页：群里那条链接的 hash 是 `#code=ABCD123456`，服务端看不见 hash，
     const entryPage = await fetch(`${ed.base}/queue/`)
     const entryText = await entryPage.text()
-    check("固定入口页：无口令也给 6 位数字填表口令输入页", () =>
-      entryText.includes("6 位数字填表口令") && !entryText.includes("访问口令不对"),
+    check("固定入口页：无口令也给 10 位字母数字填表口令输入页", () =>
+      entryText.includes("10 位字母数字填表口令") && !entryText.includes("访问口令不对"),
     )
     check("固定入口页：链接末尾的 #code 会填入口令，缺失时保留手输", () =>
       entryText.includes("location.hash") && entryText.includes("input.value=seed") && entryText.includes('id="code"'),
@@ -124,23 +124,23 @@ const runEditor = async () => {
     check("固定入口页：表单用 addEventListener 绑提交（内联 onsubmit 会被 CSP 拦）", () =>
       !/\bonsubmit\s*=/.test(entryText) && entryText.includes("addEventListener('submit'") && entryText.includes('id="codeForm"'),
     )
-    writeLinks({ [MEMBER.qq]: { v: "EEEEEEEE", at: Date.now(), code: "123456", link: codeLink } })
-    const resolved = await fetch(`${ed.base}/api/link-code?code=123456`)
+    writeLinks({ [MEMBER.qq]: { v: "EEEEEEEE", at: Date.now(), code: "ABCD123456", link: codeLink } })
+    const resolved = await fetch(`${ed.base}/api/link-code?code=ABCD123456`)
     const out = await resolved.json()
     check("固定入口页：口令换回完整链接（与发出去的那条一字不差）", () =>
       resolved.status === 200 && out.ok === true && out.url === codeLink,
     )
     // 维护者 2026-11-26：链接面向所有群成员，**不得**限制点击次数、也不允许"第二次点失效"。
-    const repeat1 = await fetch(`${ed.base}/api/link-code?code=123456`)
-    const repeat2 = await fetch(`${ed.base}/api/link-code?code=123456`)
+    const repeat1 = await fetch(`${ed.base}/api/link-code?code=ABCD123456`)
+    const repeat2 = await fetch(`${ed.base}/api/link-code?code=ABCD123456`)
     check("固定入口页：同一条口令 5 分钟内可以反复兑换（不作废）", async () => {
       if (repeat1.status !== 200 || repeat2.status !== 200) throw new Error(`status=${repeat1.status},${repeat2.status}`)
       const first = await repeat1.json()
       const second = await repeat2.json()
       if (first.url !== codeLink || second.url !== codeLink) throw new Error("换回来的链接不一致")
     })
-    writeLinks({ [MEMBER.qq]: { v: "EEEEEEEE", at: Date.now() - 6 * 60 * 1000, code: "123456", link: codeLink } })
-    const expired = await fetch(`${ed.base}/api/link-code?code=123456`)
+    writeLinks({ [MEMBER.qq]: { v: "EEEEEEEE", at: Date.now() - 6 * 60 * 1000, code: "ABCD123456", link: codeLink } })
+    const expired = await fetch(`${ed.base}/api/link-code?code=ABCD123456`)
     check("固定入口页：超过 5 分钟的口令失效（410）", () => expired.status === 410)
     const missing = await fetch(`${ed.base}/api/link-code?code=999999`)
     check("固定入口页：没登记过的口令也是 410（不吐内部错误）", () => missing.status === 410)

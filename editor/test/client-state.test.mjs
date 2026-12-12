@@ -830,14 +830,14 @@ await check("已有会话时，#code 短链也先兑换成本人完整链接再�
   const target = "http://127.0.0.1:7900/queue/?k=口令1&u=张三&s=签名1"
   const h = boot({
     search: "?k=口令1",
-    hash: "#code=123456",
+    hash: "#code=ABCD123456",
     seedLocal: { "abyss.k": "口令1", "abyss.u": "上一个人", "abyss.s": "旧签名" },
-    linkCodeReply: url => (url.includes("code=123456") ? { status: 200, body: { ok: true, url: target } } : null),
+    linkCodeReply: url => (url.includes("code=ABCD123456") ? { status: 200, body: { ok: true, url: target } } : null),
   })
   await settle(h)
   const asked = h.reads("api/link-code")
   must(asked.length === 1, `没去兑换短码：${JSON.stringify(h.reads(""))}`)
-  must(asked[0].url.includes("code=123456"), `兑换用的口令不对：${asked[0].url}`)
+  must(asked[0].url.includes("code=ABCD123456"), `兑换用的口令不对：${asked[0].url}`)
   must(h.replaced.length === 1 && h.replaced[0] === target,
     `没换成完整链接：${JSON.stringify(h.replaced)}`)
 })
@@ -845,7 +845,7 @@ await check("已有会话时，#code 短链也先兑换成本人完整链接再�
 await check("短码失效时留在当前页说明原因，不拿旧身份继续用", async () => {
   const h = boot({
     search: "?k=口令1",
-    hash: "#c=654321",
+    hash: "#c=ABCD654321",
     seedLocal: { "abyss.k": "口令1", "abyss.u": "上一个人", "abyss.s": "旧签名" },
     linkCodeReply: () => ({ status: 410, body: { ok: false, error: "口令不对或已过期，请回群里重新发一次 #排队" } }),
   })
@@ -868,16 +868,16 @@ await check("同一标签页内点 #code 短链也兑换（浏览器只改 hash�
     search: "?k=口令1",
     hash: "#queue",
     seedLocal: { "abyss.k": "口令1" },
-    linkCodeReply: url => (url.includes("code=246810") ? { status: 200, body: { ok: true, url: target } } : null),
+    linkCodeReply: url => (url.includes("code=ABCD246810") ? { status: 200, body: { ok: true, url: target } } : null),
   })
   await settle(h)
   must(h.reads("api/link-code").length === 0, "启动时把页面路由 hash 当短码兑换了")
-  h.ctx.location.hash = "#code=246810"
+  h.ctx.location.hash = "#code=ABCD246810"
   h.fireWindow("hashchange")
   await settle(h)
   const asked = h.reads("api/link-code")
   must(asked.length === 1, `同标签页内点短链没兑换：${JSON.stringify(h.reads(""))}`)
-  must(asked[0].url.includes("code=246810"), `兑换用的口令不对：${asked[0].url}`)
+  must(asked[0].url.includes("code=ABCD246810"), `兑换用的口令不对：${asked[0].url}`)
   must(h.replaced.length === 1 && h.replaced[0] === target,
     `没换成完整链接：${JSON.stringify(h.replaced)}`)
 })

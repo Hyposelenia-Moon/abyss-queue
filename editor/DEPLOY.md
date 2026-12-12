@@ -6,7 +6,7 @@
 
 ## 一句话架构
 
-**编辑器是唯一的写入口，而且与机器人同一个进程**：编辑器挂在 bot 自己的 HTTP server 上（前缀 `/queue`），插件直接读
+**编辑器是唯一的写入口，与机器人同进程**。它监听独立回环端口，前缀为 `/queue`。插件直接读
 `<插件目录>/data/queue.json`（**唯一事实源**，每次现读，没有快照、没有中转）。同目录的 `queue.xlsx` 是它的**导出镜像**
 （给 Excel / 下载 / 历史版本用），由编辑器每次提交后重写。所有写操作经 `editor/service.js` 的进程内注册表直调编辑器，
 插件不向它发 HTTP 请求。
@@ -17,7 +17,7 @@
 | --- | --- |
 | Node | ≥ 20.11（用到 `import.meta.dirname`） |
 | 依赖 | `jszip`、`yaml`：插件目录 `npm i --omit=dev` |
-| 反向代理 | nginx（建议配 HTTPS），把 `https://example.com/queue` 转到 **bot 的端口**（`<Yunzai>/config/config.yaml` 里 `server.port`，默认 2536）。**不是 7788**——编辑器挂在 bot 自己的 HTTP server 上，7788 只是独立调试 / 套件的默认端口 |
+| 反向代理 | 独立 HTTPS 站点只转发 `/queue/`，保留原路径，默认上游为 `127.0.0.1:7788` |
 | 数据目录 | **固定、不可配置**：`<插件目录>/data`（插件装在 `<Yunzai>/plugins/abyss-queue`，所以就是 `<Yunzai>/plugins/abyss-queue/data`）：`queue.json`（事实源）+ `queue.xlsx`（导出镜像）+ `queue.lock`（跨进程写锁，用完即删）+ `versions/` + `archives/` + 白名单 / 绑定 / 锁 / 群名单 / 口令登记簿。**不允许离开插件目录** |
 | 进程守护 | 不需要单独守护：编辑器随 bot 起停（bot 挂了它就没了，bot 起来它就回来）。三个密钥在 `config/config.yaml` 的 `editor` 段里，不走命令行、也不走环境变量 |
 | 起始表 | 把插件自带的 `resources/空模板.xlsx` 复制成 `<插件目录>/data/queue.xlsx`。编辑器第一次启动时按它生成 `data/queue.json`；此后 json 是事实源、xlsx 变成导出镜像。**起始表与 json 都没有时编辑器不会挂载**（fail-closed：记一行 **error** 日志、bot 照常跑） |
@@ -58,11 +58,32 @@
    旧客户端）。配成真人 QQ 的话，那个人**不带时间窗**的身份链接也会跳过那条闸（身份仍是那个人自己，能改哪些行由归属与额度
    决定，不会因此变成别人）。宿主模式（挂在 bot 里）由插件注入 `ROSTER_QQ`，不受这一条影响。
 
+## 从共用端口迁移
+
+1. 先关闭旧公网入口，备份配置和表。核对同一张表只有一个写者，停用原有独立启动任务。机器人与管理面板端口继续隔离。
+2. `editor.bind` 仅允许 `127.0.0.1` 或 `::1`，`editor.port` 默认 7788，排除 2536。停机切换到新版本后重启机器人。配置错误或端口占用会停用编辑器，机器人继续运行。
+3. 同机 nginx 使用单独域名和受信任的 HTTPS 证书。以下片段放入该域名的 TLS server 中。请核对该站点没有其他后端转发规则。
+
+```nginx
+location = /queue { return 308 /queue/$is_args$args; }
+location ^~ /queue/ {
+    proxy_pass http://127.0.0.1:7788;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    client_max_body_size 32m;
+}
+location / { return 404; }
+```
+
+4. `editor.public_url` 填 `https://example.com/queue`。`editor.trusted_proxies` 默认 `[]`。只有在本机访问者均可信且 nginx 覆盖转发头时，才填 `["127.0.0.1"]`。未配置时限流按代理本身计。
+5. 在隔离副本验证授权读表、拒绝未授权写入、重新加载和卸载后端口释放。任何一项失败均保持公网关闭，停机恢复相匹配的插件、配置与表快照。勿把代理退回机器人端口。端口隔离仍需信任同进程插件。
+
 ## 部署后逐条验收
 
-- `curl https://example.com/queue/healthz?k=<口令>`：`auth` / `sign_key` / `owners` / `roster` 都对
+- 用测试身份在 `/queue/api/data` 读到指定样本，去掉凭据应返回 403。单独得到 403 不能证明编辑器可用。
 - 群友点自己链接：只看到、只改得动自己那一行；没签名的链接只读
-- 机器人日志：`编辑器已挂到 bot 端口：/queue（表 …）`、`群成员名单已同步到编辑器：N 人`
+- 机器人日志含 `编辑器已监听 127.0.0.1:7788/queue` 和名单同步结果。
 - 主人页面：「历史版本」能列出、能回退、能下载；「归属状态」能打开；填写页左下角有身份卡
 - 白名单管理员页面：同样能列出 / 下载 / 回退历史版本；但看不到「归属状态」（那一样是主人专属）
 
@@ -85,7 +106,7 @@
 
 发给群友的填报链接**等同私钥**：
 
-- 群里那条是**固定入口页 + 6 位数字短码**（`#code=123456`），短码 **5 分钟作废**；同一条短码在 5 分钟内可以被群里多人
+- 群里那条是**固定入口页 + 10 位字母数字短码**（`#code=ABCD234567`），短码 **5 分钟作废**；同一条短码在 5 分钟内可以被群里多人
   反复兑换（链接面向所有群成员，不一次性作废），换到的是同一条带身份的链接；
 - 链接里签着 QQ 身份（30 天），外加 **5 分钟时间窗**（`w/ws`，只认当期与上一期）；窗口过期后普通群友必须回群里重新点一次
   `#排队`，管理员可凭 24 小时 cookie 继续；

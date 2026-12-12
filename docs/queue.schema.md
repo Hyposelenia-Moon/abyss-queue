@@ -122,11 +122,9 @@ node tools/verify.mjs "D:\…\queue.xlsx" --doc "D:\…\data\queue.json" --expor
 `.github/workflows/ci.yml`：push / PR / 手动触发，Ubuntu + Node 24，`npm install --no-audit --no-fund`（不提交锁文件），两个 job：
 
 - `test`：`ABYSS_TEST_SYNTHETIC=1` 跑 `node test/run.mjs`（合成口径，快）；
-- `test-xlsx`：把样本落成一份磁盘文件、用 `XLSX_PATH` 指过去，走"从磁盘读真实工作簿 → 按行号写回"那条链路（`editor-host` 与
-  样式比对在这条上才会真跑；样本与真实表字节一致时样式比对按 `isRealTable()` 自己跳过）。
+- `test-xlsx` 通过 `XLSX_PATH` 从磁盘副本读写。历史样式比较只在有适用工作簿时执行。
 
-全量 73 套（`test/` 35 + `editor/test/` 38）；干净仓库上的预期结果是 **72 通过 / 1 跳过**（`test/editor-host.test.mjs` 需要
-`data/queue.xlsx` 或 `XLSX_PATH`）。
+全量 73 套（`test/` 35 + `editor/test/` 38）。宿主测试始终使用合成表，预期 73 套通过。
 
 ## 9. 表格要求（手工维护 xlsx 时）
 

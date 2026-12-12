@@ -1,5 +1,7 @@
 /** `#排队同步名单` —— 主人专用：**立刻**扫一次群成员名单并推给编辑器 */
 import { PLUGIN_DSC, PLUGIN_NAME } from "../components/constants.js"
+import { config } from "../components/config.js"
+import { log } from "../components/logger.js"
 import { pushRoster } from "../model/roster.js"
 import { AppBase } from "../components/base.js"
 
@@ -24,7 +26,10 @@ export class AbyssRosterSync extends AppBase {
             (out.removed ? `，退群的删掉 ${out.removed} 行` : ""),
           true,
         )
-      if (out?.skipped) return this.reply(`这次没更新：${out.skipped}`, true)
+      if (out?.skipped) {
+        log("warn", `[abyss-queue] 手动同步名单跳过：${out.skipped}`)
+        if (!config.roster.group) return this.reply("请先设置群成员名单来源群，再发一次 #排队同步名单。", true)
+      }
       return this.reply("这次没更新上，等下一次自动同步就好", true)
     })
   }

@@ -215,17 +215,17 @@ console.log("\n【3】普通群友照旧群内发（不回归）")
   })
   const url = linkUrlOf(msgText(inst.__replies[0]))
   /** 能失败：把身份判据写成恒真（谁都走私聊），这一条与上面【1】会同时红 */
-  check("普通群友拿到固定入口页，6 位数字口令拼在链接末尾", () => {
-    assert.match(url, /\/queue\/#code=\d{6}$/, `群内该发固定入口页 + 口令：${url}`)
+  check("普通群友拿到固定入口页，10 位字母数字口令拼在链接末尾", () => {
+    assert.match(url, /\/queue\/#code=[A-Z0-9]{10}$/, `群内该发固定入口页 + 口令：${url}`)
     assert.ok(!url.includes("?k="), `群内不该出现身份参数：${url}`)
     assert.ok(!url.includes("/s/"), `不该再发短链：${url}`)
   })
   /** 能失败：把 `prepareEntry` 退回"直接拼固定入口页、不问编辑器" ⇒ 这里看不到这次调用 */
-  check("口令兑换走进程内直调（调到了编辑器 service，带的是 6 位口令）", () => {
+  check("口令兑换走进程内直调（调到了编辑器 service，带的是 10 位口令）", () => {
     assert.ok(linkCalls.length > 0, "编辑器 service 一次都没被调用")
     assert.ok(
-      linkCalls.some(c => /^\d{6}$/.test(String(c.code ?? ""))),
-      `调用的口令不像 6 位数字：${JSON.stringify(linkCalls)}`,
+      linkCalls.some(c => /^[A-Z0-9]{10}$/.test(String(c.code ?? ""))),
+      `调用的口令不像 10 位字母数字：${JSON.stringify(linkCalls)}`,
     )
   })
   const one = await say("#排队 危战", { user_id: MEMBER.qq, card: MEMBER.nick })

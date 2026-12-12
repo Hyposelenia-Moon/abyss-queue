@@ -34,11 +34,11 @@ jobs:
       # 所以这里不开 actions/setup-node 的 cache，直接按 package.json 解析。
       - run: npm install --no-audit --no-fund
 
-      # 测试专用：yaml / express 由 Yunzai 框架提供，本仓库不声明，
+      # 测试专用：yaml 由 Yunzai 框架提供，本仓库不声明，
       # 独立 checkout 里跑套件前临时装，避免和框架重复安装。
-      - run: npm install --no-save --no-audit --no-fund yaml express
+      - run: npm install --no-save --no-audit --no-fund yaml
 
-      # 全量套件：缺 data/queue.xlsx 时 editor-host 会自己跳过，不计失败。
+      # 全量套件：宿主测试使用隔离合成表，缺少必测套件按失败计。
       - run: node test/run.mjs
 
   # 上一条是**合成口径**：`ABYSS_TEST_SYNTHETIC=1` 让 `requireSource()` 直接返回内存样本，
@@ -47,8 +47,7 @@ jobs:
   #
   # 为什么用样本而不是真表：CI 上没有维护者那份历史表（`../2026年10月三路深渊排队.xlsx`），
   # 仓库也不该塞进真实群数据。样本里三榜、表头、下拉选项、主播区都是齐的，足够覆盖读写；
-  # 只差"填过人又被清空"的历史痕迹，所以 `test/template.test.mjs` 的样式比对会自己跳过
-  # （判据见 `test/_helper.mjs` 的 `isRealTable`：与样本字节一致就不算真实表）。
+  # 空模板逐格检查奇偶行样式，同时用这份样本核对有数据的行和同色空行。
   test-xlsx:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -61,9 +60,9 @@ jobs:
 
       - run: npm install --no-audit --no-fund
 
-      # 测试专用：yaml / express 由 Yunzai 框架提供，本仓库不声明，
+      # 测试专用：yaml 由 Yunzai 框架提供，本仓库不声明，
       # 独立 checkout 里跑套件前临时装，避免和框架重复安装。
-      - run: npm install --no-save --no-audit --no-fund yaml express
+      - run: npm install --no-save --no-audit --no-fund yaml
 
       - name: 造一份带数据的表（生成样本 → 复制到 runner 临时目录）
         run: |

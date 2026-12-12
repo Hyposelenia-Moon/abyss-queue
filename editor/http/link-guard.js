@@ -1,3 +1,4 @@
+import { isIP } from "node:net"
 /** 填表口令的**防枚举**：按来源 IP 限流、连续失败冷却 */
 
 export const LINK_FAIL_LIMIT = 10
@@ -6,20 +7,23 @@ export const LINK_FAIL_WINDOW_MS = 10 * 60 * 1000
 
 export const LINK_COOLDOWN_MS = 5 * 60 * 1000
 
-export const clientIpOf = req => {
-  const raw = String(req?.headers?.["x-forwarded-for"] ?? "")
-  const parts = raw.split(",").map(s => s.trim()).filter(Boolean)
-  if (parts.length) return parts[parts.length - 1]
-  return String(req?.socket?.remoteAddress ?? "").trim() || "-"
+const addressOf = raw => String(raw ?? "").trim().replace(/^::ffff:/i, "")
+export const clientIpOf = (req, trustedProxies = []) => {
+  const peer = addressOf(req?.socket?.remoteAddress) || "-"
+  if (!trustedProxies.includes(peer)) return peer
+  const forwarded = addressOf(String(req.headers?.["x-forwarded-for"] ?? "").split(",").at(-1))
+  return isIP(forwarded) ? forwarded : peer
 }
 
 export function createLinkGuard({
+  globalLimit = 100,
   failLimit = LINK_FAIL_LIMIT,
   windowMs = LINK_FAIL_WINDOW_MS,
   cooldownMs = LINK_COOLDOWN_MS,
   now = Date.now,
 } = {}) {
   const clients = new Map()
+  const global = { fails: [], until: 0 }
   const prune = at => {
     for (const [ip, rec] of clients) {
       const alive = rec.fails.filter(t => at - t < windowMs)
@@ -39,21 +43,24 @@ export function createLinkGuard({
   const allow = ip => {
     const at = now()
     prune(at)
-    return recOf(ip).until <= at
+    return global.until <= at && recOf(ip).until <= at
   }
-  const fail = ip => {
-    const at = now()
-    const rec = recOf(ip)
+  const record = (rec, limit, at) => {
     rec.fails = rec.fails.filter(t => at - t < windowMs)
     rec.fails.push(at)
-    if (rec.fails.length >= failLimit) {
+    if (rec.fails.length >= limit) {
       rec.until = at + cooldownMs
       rec.fails = []
     }
   }
+  const fail = ip => {
+    const at = now()
+    record(recOf(ip), failLimit, at)
+    record(global, globalLimit, at)
+  }
   const retryAfterMs = ip => {
     const at = now()
-    const until = recOf(ip).until
+    const until = Math.max(global.until, clients.get(ip)?.until ?? 0)
     return until > at ? until - at : 0
   }
   const succeed = ip => {

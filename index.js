@@ -2,11 +2,10 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { ensureConfig, watchConfig } from "./components/config.js"
+import { ensureConfig } from "./components/config.js"
 import { boot } from "./components/boot.js"
 import { bootstrap } from "./components/bootstrap.js"
 import { log } from "./components/logger.js"
-import { startEditorHost } from "./modules/editor-host.js"
 import { installLiveBridge } from "./modules/live-bridge.js"
 import { installLivePush } from "./modules/live-push.js"
 import { prefetchAnchorLive } from "./modules/anchor-live.js"
@@ -19,14 +18,6 @@ ensureConfig()
 bootstrap()
 
 boot()
-
-await startEditorHost()
-
-const closeConfigWatcher = watchConfig()
-
-process.once("exit", () => {
-  void closeConfigWatcher?.()
-})
 
 const isPluginClass = v =>
   typeof v === "function" && Object.getOwnPropertyDescriptor(v, "prototype")?.writable === false

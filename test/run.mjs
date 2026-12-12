@@ -46,7 +46,7 @@ if (process.argv.includes("--list")) {
 
 if (!suites.length) {
   console.log("没有匹配的套件")
-  process.exit(filters.length ? 1 : 0)
+  process.exit(filters.length || process.env.CI ? 1 : 0)
 }
 
 /**
@@ -69,7 +69,7 @@ const killTree = child => {
 
 const run = file =>
   new Promise(resolve => {
-    const child = spawn(process.execPath, [file], { stdio: ["ignore", "pipe", "pipe"] })
+    const child = spawn(process.execPath, [file], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, TZ: "Asia/Shanghai" } })
     let out = ""
     let timedOut = false
     const timer = setTimeout(() => {
@@ -116,6 +116,10 @@ for (const { rel, file } of suites) {
 console.log(`\n${"═".repeat(46)}`)
 const passed = suites.length - failed.length - skipped.length
 if (skipped.length) console.error(`⏭ ${skipped.length} 个套件因缺前置没跑（不算失败，但也**不算通过**）：${skipped.join(", ")}`)
+if (skipped.length && process.env.CI) {
+  console.error("❌ CI 必测套件未完整执行")
+  process.exitCode = 1
+}
 if (failed.length) {
   console.error(`❌ ${failed.length}/${suites.length} 个套件失败：${failed.join(", ")}`)
   if (timedOut.length)

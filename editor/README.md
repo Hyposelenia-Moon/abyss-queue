@@ -1,13 +1,13 @@
 # 排队表编辑器（`abyss-queue/editor/`）
 
-排队表的**写入程序**，就住在本插件里，由插件在加载时挂到机器人自己的 HTTP server 上（前缀 `/queue`），
+排队表的**写入程序**由 `apps/editor-host.js` 管理，监听独立回环端口，前缀 `/queue`，
 随机器人一起启停。「**本机**」= 跑着机器人的那台机器：编辑器与机器人**同进程**，没有另一份远端服务。
 
 ## 谁在改表
 
 | 角色 | 能不能改表 |
 |---|---|
-| **编辑器**（挂在机器人 HTTP server 的 `/queue`） | ✅ 唯一的写表实现，正式部署只跑这一份 |
+| **编辑器**（独立回环端口下的 `/queue`） | ✅ 唯一的写表实现，正式部署只跑这一份 |
 | 三路深渊排队插件（机器人） | ❌ 只读：每次现读 `data/queue.json`（`queue.xlsx` 是导出镜像）；写操作经 `editor/service.js` 调编辑器的进程内实例 |
 | **独立跑的编辑器**（同一份代码，`node editor/editor.mjs`，可加 `--owner-only`） | ✅ 本机调试 / 回归套件用；正式部署不另起进程（两个写者会抢同一张表） |
 
@@ -34,15 +34,12 @@
 | `queue-view.js` / `actions.js` | 读投影（`buildPayload`）/ 写动作（`createActions`）。`queue-view.js` 的推荐度档位表来自 `components/render.js`——那个文件是**纯计算**（只 import 队列 / 别名 / 文本 / 进度，不引模板引擎、无副作用），别往里加渲染或 IO |
 | `config.js` / `cli.js` / `plugin-root.js` / `util.js` / `audit.js` / `roster.js` | 启动配置与 fail-closed / argv / 插件根与 `shared()` / JSON 与日期工具 / 审计 / 群名单 |
 | `http/respond.js` · `auth.js` · `session.js` · `link-guard.js` · `pages.js` | 收发与限额 / 鉴权 / 管理员会话 / 短码防枚举 / 提示页与页脚 |
-| `editor.html` | 前端（单文件、无构建；内联脚本与样式） |
-| `test/` | 本目录的回归套件（34 个：会写表的起编辑器进程打 HTTP，页面状态类的走 node:vm 假 DOM） |
+| `editor.html` | 前端（保留单文件以便每次响应统一注入 CSP nonce，部署无需构建工具） |
+| `test/` | 本目录的回归套件（38 个：会写表的起编辑器进程打 HTTP，页面状态类的走 node:vm 假 DOM） |
 
 ## 怎么起（两种模式，同一份代码）
 
-**① 随机器人跑（正式部署 · 默认）**：`modules/editor-host.js` 在插件加载时把它挂到 **bot 自己的 HTTP server** 上，
-前缀 `/queue`；状态文档固定 `<插件根>/data/queue.json`（同目录 `queue.xlsx` 是导出镜像），
-口令 / 签名密钥 / 管理口令由宿主从 `config/config.yaml` 的 `editor` 段注入。**没有单独的进程要维护、也没有 `editor-path.txt`**：
-bot 起它起、bot 退它退。nginx 把 `/queue` 指到 **bot 的端口**（`server.port`）。
+**① 随机器人跑（正式部署 · 默认）**。TRSS 调用 `init()` 后，编辑器监听 `127.0.0.1:7788/queue`。只向反向代理开放此路径。详见 [部署说明](DEPLOY.md)。
 
 插件与编辑器之间**没有 HTTP**：读表直接读同一个 `data/queue.json`，写操作（名单同步 / 每日整理 / 插队 / 退队 /
 完成情况…）经 `editor/service.js` 的注册表（`registerEditorService` / `getEditorService`）直调进程内同一份实现
@@ -69,12 +66,7 @@ node editor.mjs --file "<Yunzai>/plugins/abyss-queue/data/queue.xlsx" --port 778
 
 启动日志会打出「数据目录」「表文件」「状态文档」三行，核对这几行就知道落点对不对。
 
-**挂载与鉴权（随机器人跑那一路）**：宿主在 `http.Server` 这一层接管——`/queue` 与它下面的路径交给编辑器，其余原样交回框架
-（`/queueX` 不算）。**不经框架的 express 中间件**是有原因的：框架先装了四个 body parser 且没有路径过滤，编辑器又自己读原始
-请求体，挂在中间件之后会**收不到 body 事件、请求永久挂起**。也正因为不走 express，`/queue` **不过框架的 `server.auth`**——
-它的鉴权就是编辑器自己的 `?k=` 与身份签名。**挂载之后不要再往那个 `http.Server` 上直接 `server.on("request")`**：
-Node 会把同一条请求发给所有监听器，后来的那个会与编辑器同时处理 `/queue`（双写竞态、`ERR_HTTP_HEADERS_SENT`）；
-分发器只会"响应写完了就不再往后转"，挡不住后来者——要加请求级钩子就挂 express 中间件。
+**挂载与鉴权**。编辑器使用自己的访问口令和签名身份。机器人与面板的服务器均保持独立。卸载会先停止接收请求，再等待已开始的写入结束。
 
 ## 参数
 
@@ -102,10 +94,11 @@ Node 会把同一条请求发给所有监听器，后来的那个会与编辑器
 
 | 路径 | 说明 |
 |---|---|
-| `GET /` | 未授权时给固定入口页（输入群里 6 位口令换完整链接）；已授权时给主页面，boot 自己也兑换 `#code` |
+| `GET /` | 未授权时给固定入口页（输入群里 10 位口令换完整链接）；已授权时给主页面，boot 自己也兑换 `#code` |
 | `GET /api/link-code?code=` | 公开：用 5 分钟内的口令换回完整链接；**同一条口令可被多人反复兑换（成功不计数、不作废）**；失效 / 不对一律 410，同一 IP 10 分钟内失败 10 次后冷却 5 分钟（429 + `retry-after`） |
 | `GET <前缀>` | 规范化尾斜杠：`/queue` → 301 `/queue/`（页面里都是相对路径，不以 `/` 结尾会全部 404） |
-| `GET /api/avatar?qq=` | **公开**（`<img src>` 带不了 `x-abyss-*` 头）：QQ 只认 5~12 位数字；先取名单里那份头像，没有就按 QQ 拼 `q.qlogo.cn`；上游主机白名单；内存缓存 30 分钟；取不到 404（页面回落金圆章 + 首字）。CSP 仍 `img-src 'self' data:` |
+| `GET /api/avatar?qq=` | 仅允许表内可唯一对应的 QQ，拒绝表外请求后才会读缓存或取头像。 |
+| `GET /api/game-names?nickname=` | 仅非访客能查询表内成员，按群昵称或 QQ 定位。 |
 | `GET /healthz?k=` | 版本、字段、功能清单、口令 / 签名密钥 / 白名单 / 群名单状态 |
 | `GET /api/data?k=&u=&s=` | 按身份裁剪后的数据，含群昵称候选；**每行带 `fp`**（页面存着当 `base` 带回来判行级冲突）；推荐度档位表 `recTiers` 与每张主播卡的 `recRank` / `recTier` 来自 `components/render.js`（与 `#主播` 出图同一口径） |
 | `GET /api/version?k=` | 当前表指纹；`?fast=1` 给页面轮询（按 `mtime:size` 认一版，没变就不读盘） |

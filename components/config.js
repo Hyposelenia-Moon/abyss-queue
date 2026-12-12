@@ -39,6 +39,9 @@ export function confineDataPath(label, raw, fallbackRel, { log } = {}) {
 export const DEFAULT_CONFIG = {
   editor: {
     public_url: "",
+    bind: "127.0.0.1",
+    port: 7788,
+    trusted_proxies: [],
     token: "",
     sign_key: "",
     admin_token: "",
@@ -256,6 +259,9 @@ export function renderDefSet(values = {}, template = fs.readFileSync(defSetPath,
 
 export const CONFIG_FIELDS = [
   "editor.public_url",
+  "editor.bind",
+  "editor.port",
+  "editor.trusted_proxies",
   "editor.token",
   "editor.sign_key",
   "editor.admin_token",
@@ -309,6 +315,9 @@ export const RESTART_ONLY_FIELDS = [
   "notify.crons.progress",
   "notify.crons.daily",
   "roster.cron",
+  "editor.bind",
+  "editor.port",
+  "editor.trusted_proxies",
   "editor.token",
   "editor.sign_key",
   "editor.admin_token",
@@ -338,12 +347,13 @@ export function watchConfig({ debounceMs = 200, intervalMs = 700 } = {}) {
       }
     }, debounceMs)
   }
-  fs.watchFile(file, { interval: intervalMs, persistent: false }, (cur, prev) => {
+  const onStat = (cur, prev) => {
     if (cur.mtimeMs === prev.mtimeMs && cur.size === prev.size && cur.nlink === prev.nlink) return
     onChange()
-  })
+  }
+  fs.watchFile(file, { interval: intervalMs, persistent: false }, onStat)
   return () => {
     if (timer) clearTimeout(timer)
-    fs.unwatchFile(file)
+    fs.unwatchFile(file, onStat)
   }
 }

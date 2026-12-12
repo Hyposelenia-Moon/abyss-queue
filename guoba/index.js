@@ -121,6 +121,9 @@ const listToAttackVersions = list =>
   }).filter(Boolean)
 const PANEL_FIELDS = [
   "editor.public_url",
+  "editor.bind",
+  "editor.port",
+  "editor.trusted_proxies",
   "editor.token",
   "editor.sign_key",
   "editor.admin_token",
@@ -248,8 +251,10 @@ export function supportGuoba() {
             notes.push("未找到本机 data/queue.json 或 data/queue.xlsx，跳过线上表回填")
           } else {
             try {
-              const { syncAttackStatuses } = await import("../editor/editor.mjs")
-              const out = await syncAttackStatuses()
+              const { getEditorService } = await import("../editor/service.js")
+              const service = getEditorService()
+              if (!service) throw new Error("编辑器未启动")
+              const out = await service.syncAttackStatuses()
               notes.push(`已自动回填线上枪战/深渊状态 ${Number(out?.changed) || 0} 行`)
             } catch (err) {
               notes.push(`配置已保存，但自动回填线上枪战状态失败：${err.message}`)
