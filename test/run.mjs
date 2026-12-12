@@ -130,21 +130,26 @@ if (failed.length) {
   if (timedOut.length)
     console.error(`⏱ 其中超时被杀的：${timedOut.join(", ")}（上限 ${TIMEOUT_MS / 1000} 秒，可用 ABYSS_TEST_TIMEOUT_MS 调）`)
   /**
-   * 失败详情**再打一遍到 stderr**。
+   * 失败详情再打一遍。
    *
-   * 为什么重复：CI（Yunzai-Plugin-CI）只把 `pnpm test` 的 stdout/stderr 落到 `logs/unit.log` 文件，
-   * **不回显到 job 日志**。于是「哪个套件的哪条断言红了」在 Actions 页面上看不到，
-   * 只能翻 artifact——排查时非常费劲（踩过：只看得到 `[unit] exit=1`）。
-   * 这里把每个失败套件的输出尾部附在 stderr 里，至少让 job 日志自带现场。
+   * 为什么重复：CI（Yunzai-Plugin-CI）只把 `pnpm test` 的 stdout/stderr 落到 `logs/unit.log` 文件、
+   * **不回显到 job 日志**，于是 Actions 页面上只看得到 `[unit] exit=1`，排查得翻 artifact
+   * （踩过：Windows 连红几轮都定位不到是哪个套件）。
+   *
+   * **stdout 与 stderr 都写**：两边都可能被单独丢弃或截断，双写才能保证至少一边留得下现场。
+   * 只留尾部 N 行——套件输出动辄上千行，整段贴出来反而看不到结论。
    */
-  for (const { rel } of failed) {
+  const show = (rel, sink) => {
     const got = outputs.get(rel)
-    if (!got) continue
-    console.error(`\n${"─".repeat(46)}\n▼ 失败现场：${rel}\n${"─".repeat(46)}`)
-    /** 只留尾部：套件输出动辄上千行，整段贴出来反而看不到结论 */
+    if (!got) return
     const lines = String(got).trimEnd().split(/\r?\n/)
     const tail = lines.slice(-TAIL_LINES).join("\n")
-    console.error(lines.length > TAIL_LINES ? `…（前 ${lines.length - TAIL_LINES} 行略）\n${tail}` : tail)
+    sink(`\n${"─".repeat(46)}\n▼ 失败现场：${rel}\n${"─".repeat(46)}`)
+    sink(lines.length > TAIL_LINES ? `…（前 ${lines.length - TAIL_LINES} 行略）\n${tail}` : tail)
+  }
+  for (const rel of failed) {
+    show(rel, console.error)
+    show(rel, console.log)
   }
   process.exit(1)
 }
