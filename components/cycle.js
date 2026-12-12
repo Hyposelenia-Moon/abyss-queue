@@ -16,8 +16,8 @@ const previousMonth = date => {
   const at = shanghai(date)
   return local(at.getUTCFullYear(), at.getUTCMonth() - 1, 1)
 }
-const previousMonthKey = date => monthKey(previousMonth(date))
-const dayKey = date => shanghai(date).toISOString().slice(0, 10)
+export const previousMonthKey = date => monthKey(previousMonth(date))
+export const dayKey = date => shanghai(date).toISOString().slice(0, 10)
 export const STYGIAN_ANCHOR = local(2026, 8, 30, 10)
 export const STYGIAN_PERIOD_DAYS = 42
 

@@ -12,6 +12,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
   它是**唯一写表入口**，随 TRSS `init()` 起独立回环监听（默认 `127.0.0.1:7788`，前缀 `/queue`，排除 2536）。
 - **数据**：`data/queue.json` 是**唯一事实源**，`queue.xlsx` 只是导出镜像；表里**没有 QQ 号列**，认人靠昵称 + 绑定。
   起始表 `resources/空模板.xlsx`；版本、归档、绑定与锁都在 `data/` 下且**不可配置**。
+- **游戏名**：首次保存前也必填。表外查名仅限可信群名单确认在群的本人，目标 QQ 必须与登录身份一致。
 - **配置**：`config/config.yaml`（不入库）→ `defSet/config.yaml` → `config.yaml.example`；锅巴 `guoba/*.js` 读写。
 
 ## 2 测试

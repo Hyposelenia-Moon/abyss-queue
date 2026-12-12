@@ -275,10 +275,13 @@ export const createHandler = deps => {
         versionsKeep: VERSIONS_KEEP,
       })
     if (req.method === "GET" && pathname === "/api/game-names") {
-      if (callerNow(req).value.role === "guest") return json(res, 403, { ok: false, error: "请用个人链接打开" })
+      const caller = callerNow(req).value
+      if (caller.role === "guest") return json(res, 403, { ok: false, error: "请用个人链接打开" })
       const raw = String(paramOf(req, "nickname") ?? "").trim()
       const qq = /^\d{5,12}$/.test(raw) ? raw : rosterQqOfNick(raw)
-      if (!qq || !await hasTableMember(qq)) return json(res, 403, { ok: false, error: "仅可查询在表成员" })
+      // 游戏名是首次保存的必填项。表外仅允许名单能确认在群的本人查自己的名字。
+      const own = qq === caller.identity?.qq && roster.isMember(qq) === true
+      if (!qq || (!own && !await hasTableMember(qq))) return json(res, 403, { ok: false, error: "仅可查询本人或在表成员" })
       return json(res, 200, { ok: true, names: gameAccountsOf(qq) })
     }
     if (req.method === "GET" && pathname === "/api/attack-versions")

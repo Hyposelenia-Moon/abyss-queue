@@ -35,6 +35,30 @@ await (async () => {
       else process.env.TZ = saved
     }
   })
+  const { manualTargetOf } = await import("../modules/cycle.js")
+  check("四榜的手动补清与自动事件在各宿主时区共用同一个轮次", () => {
+    const saved = process.env.TZ
+    try {
+      for (const tz of ["UTC", "America/Los_Angeles", "Asia/Shanghai"]) {
+        process.env.TZ = tz
+        for (const [sheet, time, round] of [
+          [SHEET_DRAMA, "2026-12-01T18:00:00+08:00", "2026-11"],
+          [SHEET_DRAMA, "2027-01-01T04:00:00+08:00", "2026-12"],
+          [SHEET_ABYSS, "2026-12-16T04:00:00+08:00", "2026-12"],
+          [SHEET_STYGIAN, "2026-11-03T04:00:00+08:00", "2026-09-30"],
+          [SHEET_ATTACK, "2026-11-04T10:00:00+08:00", "2026-11-04"],
+        ]) {
+          const now = at(time)
+          const event = cycleEvents(now).find(e => e.sheet === sheet && ["clear", "update"].includes(e.type))
+          assert.equal(event?.round, round, `${tz} ${sheet} 自动轮次`)
+          assert.deepEqual(manualTargetOf(sheet, now), { sheet, type: event.type, round }, `${tz} ${sheet} 手动轮次`)
+        }
+      }
+    } finally {
+      if (saved === undefined) delete process.env.TZ
+      else process.env.TZ = saved
+    }
+  })
   check("剧诗：当月最后一天 12 点提醒，次月 1 日 4 点清榜", () => {
     const before = cycleEvents(at("2026-10-30T12:00:00+08:00"))
     assert.ok(!has(before, SHEET_DRAMA, "reminder", "2026-10-31 12:00"))

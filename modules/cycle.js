@@ -7,8 +7,10 @@ import {
   attackCycle,
   abyssCycle,
   cycleEvents,
+  dayKey,
   dramaCycle,
   fmt,
+  previousMonthKey,
   SHEET_ABYSS,
   SHEET_ATTACK,
   SHEET_DRAMA,
@@ -31,11 +33,6 @@ const cycleStateFile = () => path.join(path.dirname(statePath()), "cycle.json")
 const archiveDir = () => path.join(path.dirname(statePath()), "archives")
 const sha256 = buffer => crypto.createHash("sha256").update(buffer).digest("hex")
 const isSha256 = value => /^[0-9a-f]{64}$/i.test(String(value ?? ""))
-
-const monthKeyOf = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`
-const prevMonthKeyOf = date => monthKeyOf(new Date(date.getFullYear(), date.getMonth() - 1, 1))
-const dayKeyOf = date =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const eventKey = event => `${event.sheet}:${event.type}:${event.round}`
 
@@ -257,23 +254,23 @@ export function manualTargetOf(sheet, now = new Date()) {
   if (Number.isNaN(at.getTime())) throw new Error("手动清榜的时刻不合法")
   if (sheet === SHEET_DRAMA) {
     const c = dramaCycle(at)
-    return { sheet, type: "clear", round: prevMonthKeyOf(c.lastClear) }
+    return { sheet, type: "clear", round: previousMonthKey(c.lastClear) }
   }
   if (sheet === SHEET_ABYSS) {
     const c = abyssCycle(at)
     return {
       sheet,
       type: "clear",
-      round: at.getTime() >= c.clear.getTime() ? monthKeyOf(c.clear) : prevMonthKeyOf(c.clear),
+      round: at.getTime() >= c.clear.getTime() ? c.month : previousMonthKey(c.clear),
     }
   }
   if (sheet === SHEET_STYGIAN) {
     const c = stygianCycle(at)
-    return { sheet, type: "clear", round: dayKeyOf(c.start) }
+    return { sheet, type: "clear", round: dayKey(c.start) }
   }
   if (sheet === SHEET_ATTACK) {
     const c = attackCycle(at)
-    return { sheet, type: "update", round: dayKeyOf(c.lastStart) }
+    return { sheet, type: "update", round: dayKey(c.lastStart) }
   }
   throw new Error(`不认识的榜：${sheet}`)
 }

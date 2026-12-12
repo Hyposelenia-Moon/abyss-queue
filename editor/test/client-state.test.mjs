@@ -990,6 +990,35 @@ await check("群昵称停手半秒就带出游戏名（自动保存重绘后也�
   must(String(h.el("saveState").textContent).includes("已按群昵称填入"), `没有回显：${h.el("saveState").textContent}`)
 })
 
+await check("首次报名在保存前补齐游戏名，一次写入四个必填项", async () => {
+  const h = boot({ gameNamesReply: () => ({ names: ["新人的游戏名"] }) })
+  await h.ready()
+  await h.click("addRow")
+  await fillFresh(h, { gameName: "" })
+  h.advance(600)
+  await settle(h)
+  must(h.posts("api/save").length === 0, "补齐前不应提前保存")
+  h.advance(1200)
+  await settle(h)
+  const saves = h.posts("api/save")
+  must(saves.length === 1 && saves[0].body.rows[0].values.gameName === "新人的游戏名", "首次保存未带上自动填入的游戏名")
+})
+
+await check("游戏名查询返回前改了昵称或手填了游戏名，保留当前输入", async () => {
+  for (const [key, text] of [["nickname", "新人乙"], ["gameName", "手填名字"]]) {
+    const h = boot({ gameNamesReply: () => ({ names: ["新人甲的游戏名"] }) })
+    await h.ready()
+    await h.click("addRow")
+    const tr = h.newRow()
+    h.type(tr, "nickname", "新人甲")
+    tr.querySelector('[data-edit="nickname"]').onchange()
+    h.type(tr, key, text)
+    await settle(h)
+    const game = tr.querySelector('[data-edit="gameName"]').value
+    must(game === (key === "nickname" ? "" : text), `改了 ${key} 后仍回填旧名字：${game}`)
+  }
+})
+
 await check("手机三榜：排队状态收进表头，行里不再有状态胶囊；转桌面又长回来", async () => {
   const h = boot({ narrow: true })
   await h.ready()

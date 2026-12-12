@@ -3022,7 +3022,7 @@ window.addEventListener('error', ev => {
     if (ms && row === msRow) ms.value = text
   }
 
-  function paintGamePick(input, names) {
+  function paintGamePick(input, names, onPick) {
     const host = $('gamePick'); if (!host) return
     gameInput = input
     host.innerHTML = `<div class="hd">这个群昵称绑定了多个原神账号 · 点一下填入</div><div class="opts">` +
@@ -3034,8 +3034,7 @@ window.addEventListener('error', ev => {
     armAutoClose(host, () => closeGamePick())
     host.querySelectorAll('[data-gname]').forEach(b => b.onclick = e => {
       e.stopPropagation()
-      const row = rowOfInput(input)
-      if (row) writeCellValue(row, 'gameName', b.dataset.gname)
+      onPick(b.dataset.gname)
       closeGamePick()
     })
   }
@@ -3061,16 +3060,21 @@ window.addEventListener('error', ev => {
     if (!r) return
     const nickname = String((input && input.value) ?? value(r, 'nickname') ?? '').trim()
     if (!nickname) return
-    if (String(value(r, 'gameName') ?? '').trim()) return
+    // 等接口返回或用户选定账号时，可能已经切榜、改名或手填。
+    const canFill = () => !st.readonly && sheet() === s && s.rows.includes(r) &&
+      String(value(r, 'nickname')).trim() === nickname && !String(value(r, 'gameName')).trim()
+    if (!canFill()) return
     const names = await gameNamesCached(nickname)
-    if (!names.length) return
+    if (!names.length || !canFill()) return
     if (names.length === 1) {
       writeCellValue(row, 'gameName', names[0])
       setState('ok', `已按群昵称填入游戏名：${names[0]}`)
       return
     }
     const anchor = (input && input.closest && input.closest('.tr')) ? input : inputOfRow(row)
-    if (anchor) paintGamePick(anchor, names)
+    if (anchor) paintGamePick(anchor, names, name => {
+      if (canFill()) writeCellValue(row, 'gameName', name)
+    })
   }
 
   function closeNickPicker() {
