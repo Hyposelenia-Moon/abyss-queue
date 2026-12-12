@@ -1,3 +1,8 @@
+## 4.34.5 · 2026-12-13
+
+- `ci/profile.mjs` 注入 `ABYSS_TEST_TIMEOUT_MS=240000`：GitHub 的 Windows runner 比本地慢得多（同一份代码本地约 100 秒跑完 74 套，runner 上要 165 秒），按 `run.mjs` 默认的 120 秒/套卡边时，慢的那个套件会被超时杀掉、整轮判红——那不是断言失败，是机器慢。Windows 两个矩阵连红几轮，Linux 一直绿，差异就在这里。
+- 该变量走公共侧契约的 `profile.env` 注入（同一个对象也会传给 bot 进程），已用上游 `loadProfile()` 校验通过。
+
 ## 4.34.4 · 2026-12-13
 
 - `test/run.mjs` 失败时把每个失败套件的输出**尾部**再打到 stderr。CI（Yunzai-Plugin-CI）只把 `pnpm test` 的输出落到 `logs/unit.log` 文件、**不回显到 job 日志**，于是 Actions 页面上只看得到 `[unit] exit=1`，「哪个套件的哪条断言红了」得翻 artifact——这次排查 Windows 就是这么卡住的。现在失败现场自带在 job 日志里（只留最后 40 行，避免刷屏）。
