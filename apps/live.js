@@ -18,7 +18,7 @@ export class AbyssLiveStatus extends AppBase {
   async showLiveStatus() {
     return this.safe(async () => {
       if (!config.anchor_live?.enable) {
-        return this.reply("直播状态检测没有开启：请主人在锅巴「主播直播（B站）」打开后再试。", true)
+        return this.reply("直播状态检测没有开启：请主人开启直播检测后再试。", true)
       }
       const models = [...(await this.models()).values()]
       const result = await refreshAnchorLiveDetailed(models, Date.now(), {

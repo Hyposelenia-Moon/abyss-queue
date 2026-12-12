@@ -1530,8 +1530,8 @@ window.addEventListener('error', ev => {
    */
   const shortCodeOf = () => {
     const hp = new URLSearchParams(String(location.hash || '').replace(/^#/, ''))
-    const code = String(hp.get('code') || hp.get('c') || '').replace(/\D/g, '')
-    return code.length === 6 ? code : ''
+    const code = String(hp.get('code') || hp.get('c') || '').trim().toUpperCase()
+    return code
   }
   const redeemShortCode = async () => {
     const shortCode = shortCodeOf()

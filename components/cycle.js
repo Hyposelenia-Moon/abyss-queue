@@ -6,19 +6,18 @@ export const SHEET_STYGIAN = "幽境危战"
 export const SHEET_ATTACK = "绝境攻炼"
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const MINUTE_MS = 60 * 1000
-
-const local = (y, m, d, h = 0, min = 0) => new Date(y, m, d, h, min, 0, 0)
-const startOfDay = date => local(date.getFullYear(), date.getMonth(), date.getDate())
-const daysInMonth = date => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
-const monthKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`
-
-const previousMonthKey = date => {
-  const d = new Date(date.getFullYear(), date.getMonth() - 1, 1)
-  return monthKey(d)
+// 所有榜期均按北京时间计算。日历字段用东八区偏移后的 UTC 值，返回的 Date 仍表示真实时刻。
+const HOUR_MS = 60 * 60 * 1000
+const shanghai = at => new Date(at.getTime() + 8 * HOUR_MS)
+const local = (y, m, d, h = 0) => new Date(Date.UTC(y, m, d, h - 8))
+const pad = n => String(n).padStart(2, "0")
+const monthKey = date => shanghai(date).toISOString().slice(0, 7)
+const previousMonth = date => {
+  const at = shanghai(date)
+  return local(at.getUTCFullYear(), at.getUTCMonth() - 1, 1)
 }
-const dayKey = date =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+const previousMonthKey = date => monthKey(previousMonth(date))
+const dayKey = date => shanghai(date).toISOString().slice(0, 10)
 export const STYGIAN_ANCHOR = local(2026, 8, 30, 10)
 export const STYGIAN_PERIOD_DAYS = 42
 
@@ -33,11 +32,9 @@ export function stygianCycle(now = new Date()) {
   const at = new Date(now)
   const index = Math.floor((at.getTime() - STYGIAN_ANCHOR.getTime()) / STYGIAN_PERIOD_MS)
   const start = new Date(STYGIAN_ANCHOR.getTime() + index * STYGIAN_PERIOD_MS)
-  const clear = new Date(start.getTime() + STYGIAN_CLEAR_DAY * DAY_MS)
-  clear.setHours(4, 0, 0, 0)
+  const clear = new Date(start.getTime() + STYGIAN_CLEAR_DAY * DAY_MS - 6 * HOUR_MS)
   const nextStart = new Date(start.getTime() + STYGIAN_PERIOD_MS)
-  const reminder = new Date(clear.getTime() - DAY_MS)
-  reminder.setHours(12, 0, 0, 0)
+  const reminder = new Date(clear.getTime() - 16 * HOUR_MS)
   return { index, start, clear, reminder, nextStart }
 }
 
@@ -48,26 +45,26 @@ export function attackCycle(now = new Date()) {
   const past = at.getTime() >= current.getTime()
   const lastStart = past ? current : new Date(current.getTime() - ATTACK_PERIOD_MS)
   const nextStart = past ? new Date(current.getTime() + ATTACK_PERIOD_MS) : current
-  const reminder = new Date(nextStart.getTime() - DAY_MS)
-  reminder.setHours(12, 0, 0, 0)
+  const reminder = new Date(nextStart.getTime() - 22 * HOUR_MS)
   return { index, lastStart, nextStart, reminder }
 }
 
 export function dramaCycle(now = new Date()) {
   const at = new Date(now)
-  const thisClear = local(at.getFullYear(), at.getMonth(), 1, 4)
+  const day = shanghai(at)
+  const thisClear = local(day.getUTCFullYear(), day.getUTCMonth(), 1, 4)
   const pastThis = at.getTime() >= thisClear.getTime()
-  const lastClear = pastThis ? thisClear : local(at.getFullYear(), at.getMonth() - 1, 1, 4)
-  const nextClear = pastThis ? local(at.getFullYear(), at.getMonth() + 1, 1, 4) : thisClear
-  const beforeNext = new Date(nextClear.getFullYear(), nextClear.getMonth(), 0)
-  const reminder = local(beforeNext.getFullYear(), beforeNext.getMonth(), beforeNext.getDate(), 12)
+  const lastClear = pastThis ? thisClear : local(day.getUTCFullYear(), day.getUTCMonth() - 1, 1, 4)
+  const nextClear = pastThis ? local(day.getUTCFullYear(), day.getUTCMonth() + 1, 1, 4) : thisClear
+  const reminder = new Date(nextClear.getTime() - 16 * HOUR_MS)
   return { clear: nextClear, lastClear, nextClear, reminder, month: monthKey(at) }
 }
 
 export function abyssCycle(now = new Date()) {
   const at = new Date(now)
-  const clear = local(at.getFullYear(), at.getMonth(), 16, 4)
-  const reminder = local(at.getFullYear(), at.getMonth(), 15, 12)
+  const day = shanghai(at)
+  const clear = local(day.getUTCFullYear(), day.getUTCMonth(), 16, 4)
+  const reminder = local(day.getUTCFullYear(), day.getUTCMonth(), 15, 12)
   return { clear, reminder, month: monthKey(at) }
 }
 
@@ -104,7 +101,7 @@ export function precheckEvents(now = new Date()) {
     add(
       SHEET_STYGIAN,
       c.reminder,
-      `${c.start.getFullYear()}-${String(c.start.getMonth() + 1).padStart(2, "0")}-${String(c.start.getDate()).padStart(2, "0")}`,
+      dayKey(c.start),
     )
   }
   return out
@@ -137,7 +134,7 @@ export function cycleEvents(now = new Date()) {
   }
   {
     const c = abyssCycle(at)
-    const prev = new Date(at.getFullYear(), at.getMonth() - 1, 1)
+    const prev = previousMonth(at)
     const prevC = abyssCycle(prev)
     if (recent(prevC.reminder, at) && at < prevC.clear)
       out.push({ sheet: SHEET_ABYSS, type: "reminder", at: prevC.reminder, targetAt: prevC.clear, round: monthKey(prev) })
@@ -149,7 +146,7 @@ export function cycleEvents(now = new Date()) {
   for (const back of [1, 0]) {
     const ref = new Date(at.getTime() - back * STYGIAN_PERIOD_MS)
     const c = stygianCycle(ref)
-    const round = `${c.start.getFullYear()}-${String(c.start.getMonth() + 1).padStart(2, "0")}-${String(c.start.getDate()).padStart(2, "0")}`
+    const round = dayKey(c.start)
     if (recent(c.reminder, at) && at < c.clear)
       out.push({ sheet: SHEET_STYGIAN, type: "reminder", at: c.reminder, targetAt: c.clear, round })
     if (recent(c.clear, at)) out.push({ sheet: SHEET_STYGIAN, type: "clear", at: c.clear, round })
@@ -174,7 +171,6 @@ export function cycleEvents(now = new Date()) {
 }
 
 export const fmt = date => {
-  const d = new Date(date)
-  const p = n => String(n).padStart(2, "0")
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+  const d = shanghai(new Date(date))
+  return `${d.toISOString().slice(0, 10)} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`
 }

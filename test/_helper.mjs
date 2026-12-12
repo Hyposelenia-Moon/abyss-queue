@@ -145,27 +145,13 @@ export const freePort = () =>
     })
   })
 
-/**
- * 这次跑的是不是"真实数据"（维护者那份真表，或 `XLSX_PATH` 明确指的别的真表）
- *
- * 有几条断言只在真实数据上才说明问题（例如"空模板的样式规范化对得上被清空的那批行"：
- * 合成样本本身就是照空模板生成的，自己跟自己比什么都看不出来）。这类断言在合成模式下
- * 应当**明确报"没验到"**，而不是假装通过。
- * @param {string} file 本次用的表格路径
- */
+/** 仅用于区分样本和指定源表的报告口径，不能据此推断指定文件一定来自真实用户。 */
 export function isRealTable(file) {
   const p = String(file)
   if (p === maintainerTable) return true
   const explicit = process.env.XLSX_PATH
   if (!explicit || p !== explicit) return false
-  /**
-   * `XLSX_PATH` 指的若是**合成样本的副本**（与样本字节一致），仍然不算真实数据。
-   *
-   * 2026-11-26 补：CI 要用"磁盘上摆一份带数据的表 + XLSX_PATH 指过去"覆盖真实读写链路，
-   * 而 CI 上没有维护者那份历史表，只能拿合成样本复制一份。样本是照空模板生成的，
-   * 没有"填过人又被清空"的历史痕迹，`template.test.mjs` 的样式比对拿它自己跟自己比
-   * 只会一片假红；样本就是样本，换个路径也还是样本。
-   */
+  // 磁盘样本和仓库生成的合成表可能路径不同、内容相同。
   try {
     const sample = sampleFile()
     if (fs.existsSync(sample) && fs.existsSync(p) && fs.statSync(p).size === fs.statSync(sample).size) {

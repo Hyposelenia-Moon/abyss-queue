@@ -856,8 +856,8 @@ try {
     jar.take(page)
     const html = await page.text()
     if (page.status !== 200) throw new Error(`直接打开首页 HTTP ${page.status}`)
-    /** 编辑页本身也有「访问口令已失效」文案，只认入口页的 6 位口令表单 */
-    if (html.includes("6 位数字填表口令")) throw new Error("直接打开首页仍是口令输入页")
+    /** 编辑页本身也有「访问口令已失效」文案，只认入口页的 10 位口令表单 */
+    if (html.includes("10 位字母数字填表口令")) throw new Error("直接打开首页仍是口令输入页")
     const data = await fetch(`http://127.0.0.1:${port}/api/data`, { headers: { ...jar.headers } })
     jar.take(data)
     const body = await data.json()

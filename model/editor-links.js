@@ -1,15 +1,16 @@
-/** 个人链接的**口令登记簿**：把 6 位填表口令换成完整链接 */
+/** 个人链接的**口令登记簿**：把 10 位填表口令换成完整链接 */
 import crypto from "node:crypto"
 import { readJson, writeJson } from "./queue-state.js"
 import { config } from "../components/config.js"
 
 const NONCE_BYTES = 6
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 export const LINK_CODE_TTL_MS = 5 * 60 * 1000
 
 export function readLinkTarget(code, { file = config.editorLinksPath, now = Date.now() } = {}) {
-  const want = String(code ?? "").trim()
-  if (!/^\d{6}$/.test(want)) return null
+  const want = String(code ?? "").trim().toUpperCase()
+  if (!/^[A-Z0-9]{10}$/.test(want)) return null
   const all = readJson(file) ?? {}
   for (const item of Object.values(all)) {
     if (String(item?.code ?? "").trim() !== want) continue
@@ -27,10 +28,10 @@ const newCode = (all, at) => {
       .map(item => String(item?.code ?? "")),
   )
   for (let i = 0; i < 20; i++) {
-    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0")
+    const code = Array.from(crypto.randomBytes(10), byte => ALPHABET[byte % ALPHABET.length]).join("")
     if (!live.has(code)) return code
   }
-  return String(crypto.randomInt(0, 1_000_000)).padStart(6, "0")
+  throw new Error("未能分配填表口令")
 }
 
 export const issueLink = (qq, now = Date.now()) => {

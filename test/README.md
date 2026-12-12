@@ -21,19 +21,7 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 **每套都有超时**，超时按失败计并杀掉整棵进程树——套件会起真实子进程（编辑器、宿主 HTTP 服务），
 吊住一个就让 `pnpm test` 永远不返回，而 Windows 上 `child.kill()` 只杀直接子进程。
 
-干净克隆先在机器人根目录 `pnpm install --filter=abyss-queue`（工作区锁文件在机器人根）；只想装这一个插件
-就用 `npm i`。运行时依赖只有 `jszip`（框架没有）；`yaml` 与 `express` 用 Yunzai 自带的，不写进本仓库
-`package.json`——`express` 只给 `test/editor-host.test.mjs`（要真摆出框架那四个 body parser，才验得了
-「请求体不被读空」），缺包时该套件自动跳过。
-
-独立 checkout（不在 `<bot根>/plugins/` 下）跑套件前，先把框架那两份临时借过来：
-
-```bash
-npm install --no-save yaml express        # CI 也是这一句
-```
-
-Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modules/express` 目录链接到本仓库
-`node_modules/` 下，效果一样且不落任何声明。
+独立检出先运行 `npm install` 和 `npm install --no-save yaml`。框架提供 `yaml`，插件自身依赖 `jszip`。宿主测试使用 Node 内置 HTTP 服务。
 
 ## 套件
 
@@ -42,7 +30,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | 套件 | 覆盖 |
 | --- | --- |
 | `workbook.test.mjs` | 结构解析（表头行 / 列映射 / 下拉选项 / 主播区 / 数据区末日行）、报名写入、人工维护要素保全、特殊字符往返、改备注与退队、原表未被触碰 |
-| `template.test.mjs` | 空模板「结构在、数据不在、样式规范」 |
+| `template.test.mjs` | 空模板结构、空成员区、逐格奇偶样式与样本行位置对齐 |
 | `doc-export.test.mjs` | 导出器行数口径：`prefill: 0` 只写到数据末行、缺省 100、小于数据行数时以数据行数为准、负数 / 非整数回退 100 |
 | `json-table.test.mjs` | `JsonTable` 读路径：常规读不加锁不写盘；要导回镜像时并进写串行链、锁没放出来之前不写盘；指纹口径与落盘内容同源；镜像写失败只告警、提交照走；镜像 mtime 不晚于 JSON；归档快照从主表现导出 |
 | `xlsx-row-tag.test.mjs` | 自闭合 `<row r="9"/>` 必须就地换成成对标签，不跟「这一行不存在」共用 `insertRow` 分支 |
@@ -53,7 +41,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 
 | 套件 | 覆盖 |
 | --- | --- |
-| `workflow.test.mjs` | 经 `index.js` 的 `apps` 导出装载入口类，复刻 loader 的规则匹配与上下文分发：全部命令（含 `#排队同步名单` 主人真推 / 非主人拒绝 / 没配群号只回原因）、引导流程、错误路径、三条定时任务与进度通知、开榜播报末尾 `@` 主播 |
+| `workflow.test.mjs` | 经 `index.js` 的 `apps` 导出装载入口类，复刻 loader 的规则匹配与上下文分发：全部命令（含 `#排队同步名单` 主人真推 / 非主人拒绝 / 没配群号只回原因）、引导流程、错误路径、三条定时任务与进度通知、固定休榜期测试开榜播报、按名单和映射 `@` 主播及同周期去重 |
 | `commands.test.mjs` | 注册规则 / 处理器解析 / 分页提示同源（全名、简称、别名、序号、后缀式、全量查看） |
 | `row-dup.test.mjs` | 整表昵称唯一：深境螺旋不再放行同名；同名多行时认人只认在排的那行 |
 | `anchors.test.mjs` | 主播别名归一、主播区排队人数、按 QQ 定位自己（同名不得认领别人已绑定的行） |
@@ -79,7 +67,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | 套件 | 覆盖 |
 | --- | --- |
 | `bootstrap.test.mjs` | 启动补齐：`editor.token` / `sign_key` 为空才生成、**只改那两行**、手填值不覆盖、整行缺失按缩进插回；白名单首写（过滤非 QQ、去重、已有 owner 不覆盖、坏 JSON 不覆盖）；第二次启动逐字节不变 |
-| `editor-host.test.mjs` | 编辑器挂到 bot 自己的 server：前缀认 `/queue`、`/queueX` 不吞、带 body 的请求不挂死、凭证只有 `config.editor` 一份、互锁探针语义 |
+| `editor-host.test.mjs` | 独立回环监听、鉴权、合成表、限流、热更新回滚、重启和资源回收 |
 | `guoba.test.mjs` | 锅巴三段式配置：模板 `${变量}` 与 `CONFIG_FIELDS` 一一对应、三份结构一致、真往返、注释按模板保留 |
 | `roster.test.mjs` | 机器人推群成员名单：签名身份、成员映射、空名单不推；成员来源逐个试、空就换下一个，全空时报错带群号与各来源形状 |
 | `group-link-recall.test.mjs` | 群内那条输出的撤回：认 `message_id` / `messageId` / Satori 的 `id`，群对象没有 `recallMsg` 时退回 `bot.recallMsg` |
@@ -99,7 +87,7 @@ Windows 上也可以直接把 `<bot根>/node_modules/yaml`、`<bot根>/node_modu
 | `live-refresh.test.mjs` | 实时刷新 + 行级冲突：指纹、他人改别的行不连坐、同一行被改 409、探测节奏与退避、切回前台补探 |
 | `quota-guard.test.mjs` | 本群守卫 + 额度与红线 + 告警：名单三态、越界拒绝、清空别人的行 / 改别人昵称被拒、主播锁只忽略那一格 |
 | `link-identity.test.mjs` | 身份只来自链接、权限只问群名单：访客 / 可写 / 只读（`outOfGroup`）、名单不可信走老口径、时间窗、管理员 cookie、认领层已整体删除 |
-| `link-code.test.mjs`、`link-guard.test.mjs` | 群内 6 位短码：登记簿 5 分钟、同一条口令可反复兑换（不作废）、留言页表单与 `hashchange` 兑换；防枚举限流（按 IP、10 次 / 5 分钟冷却、成功清计数） |
+| `link-code.test.mjs`、`link-guard.test.mjs` | 群内 10 位短码：登记簿 5 分钟、同一条口令可反复兑换（不作废）、留言页表单与 `hashchange` 兑换；防枚举限流（按 IP、10 次 / 5 分钟冷却、成功清计数） |
 | `changes.test.mjs` | 改动记录：只记真正改动的字段、`[原值, 新值]`、越权被拒也留 `reject`、管理员看全部 / 本人只看相关的 |
 | `versions.test.mjs`、`table-swap.test.mjs` | 历史版本 / 回退 / 上传覆盖、自动保存存底节流；整表替换作为同一次状态转换并先做结构校验 |
 | `write.test.mjs`、`compact.test.mjs`、`member-row-area.test.mjs` | 整理与写队列（段内分区、行号与序号不动、幂等不写）；删行后立刻压紧、锁与绑定跟搬；成员保存的业务行范围 |
@@ -132,11 +120,10 @@ node test/render-check.mjs [输出目录]        # 产物默认写系统临时�
 ## 前置与跳过
 
 被测表格来源是**三层**（缺表不整套跳过）：`XLSX_PATH` 指了就用它 / 维护者机器上那份真实表 /
-`fixtures/sample-table.mjs` 现生成匿名合成样本到 `test/.test-tmp/`（已忽略）。所以没有「缺表就整套跳过」这回事，
-唯一会因此整套跳过的是 `editor-host.test.mjs`（要 `<插件根>/data/queue.xlsx` 真在）。
+`fixtures/sample-table.mjs` 现生成匿名合成样本到 `test/.test-tmp/`。宿主测试只读合成表副本。CI 中整套跳过按失败计。
 
 **「真实表」的判据不是路径是内容**（`_helper.mjs` 的 `isRealTable()`）：合成样本复制到别处再用 `XLSX_PATH`
-指过去仍算样本，`template.test.mjs` 那条「数据区样式与下方空行一致」会跳过。CI 的第二个 job（`test-xlsx`）
+指过去仍算样本。`template.test.mjs` 始终检查三张模板表的数据区全部单元格，同时按样本或源表的位置比较同色空行。CI 的第二个 job（`test-xlsx`）
 先生成样本、复制到 `$RUNNER_TEMP`、再用 `XLSX_PATH` 指过去跑全量，覆盖「从磁盘读工作簿 → 按行号写回」这条链路
 （第一个 job 走 `ABYSS_TEST_SYNTHETIC=1` 的内存样本，那条链路一步都不走）。`requireSource()` 因此是**异步**的，
 一律写 `await requireSource()`。

@@ -18,7 +18,6 @@ fs.copyFileSync(SRC, fixture)
 
 const TOKEN = "mount-token-7"
 const EDITOR_PORT = await freePort()
-const PROXY_PORT = await freePort()
 
 /** 一份临时配置：数据落点派生自表格所在目录（测试模式），配置里没有路径键 */
 const cfg = path.join(tmp, "config.yaml")
@@ -52,7 +51,8 @@ const proxy = http.createServer((req, res) => {
   })
   req.pipe(up)
 })
-await new Promise(r => proxy.listen(PROXY_PORT, "127.0.0.1", r))
+await new Promise(r => proxy.listen(0, "127.0.0.1", r))
+const PROXY_PORT = proxy.address().port
 
 const wait = ms => new Promise(r => setTimeout(r, ms))
 const get = async p => {

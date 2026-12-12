@@ -58,6 +58,7 @@ export const createHandler = deps => {
     changeAuthor,
     changes,
     clientIpOf,
+    hasTableMember,
     cloudVersion,
     compileAliases,
     config,
@@ -123,6 +124,7 @@ export const createHandler = deps => {
   applySecurityHeaders(res)
   const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`)
   const pathname = innerPath(url.pathname)
+  if (pathname === null) return json(res, 404, { ok: false, error: "路径不存在" })
   auditLog.install(req, res, pathname)
   if (pathname === "/" && url.pathname.length > 1 && !url.pathname.endsWith("/")) {
     res.writeHead(301, { location: `${url.pathname}/${url.search ?? ""}`, "cache-control": "no-store" })
@@ -148,6 +150,7 @@ export const createHandler = deps => {
   if (req.method === "GET" && pathname === "/api/avatar") {
     const qq = String(paramOf(req, "qq") ?? "").trim()
     if (!/^\d{5,12}$/.test(qq)) return json(res, 400, { ok: false, error: "qq 不对" })
+    if (!await hasTableMember(qq)) return json(res, 403, { ok: false, error: "仅可查看在表成员头像" })
     const hit = avatarCache.get(qq)
     if (hit && Date.now() - hit.at < AVATAR_CACHE_MS) return sendAvatar(res, hit)
     const got = await fetchAvatar(qq)
@@ -272,10 +275,11 @@ export const createHandler = deps => {
         versionsKeep: VERSIONS_KEEP,
       })
     if (req.method === "GET" && pathname === "/api/game-names") {
-      // 群昵称 → QQ → 这个 QQ 绑定的原神账号（只读别的插件的数据；取不到就给空）
+      if (callerNow(req).value.role === "guest") return json(res, 403, { ok: false, error: "请用个人链接打开" })
       const raw = String(paramOf(req, "nickname") ?? "").trim()
       const qq = /^\d{5,12}$/.test(raw) ? raw : rosterQqOfNick(raw)
-      return json(res, 200, { ok: true, names: qq ? gameAccountsOf(qq) : [] })
+      if (!qq || !await hasTableMember(qq)) return json(res, 403, { ok: false, error: "仅可查询在表成员" })
+      return json(res, 200, { ok: true, names: gameAccountsOf(qq) })
     }
     if (req.method === "GET" && pathname === "/api/attack-versions")
       return json(res, 200, { ok: true, versions: attackVersions() })

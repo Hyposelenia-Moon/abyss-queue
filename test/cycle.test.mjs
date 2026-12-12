@@ -23,6 +23,18 @@ await (async () => {
   const at = s => new Date(s)
   const has = (events, sheet, type, time) =>
     events.some(e => e.sheet === sheet && e.type === type && fmt(e.at) === time)
+  check("跨宿主时区：北美夏令时结束日仍按北京时间清榜", () => {
+    const saved = process.env.TZ
+    try {
+      process.env.TZ = "America/Los_Angeles"
+      const cycle = dramaCycle(at("2026-10-31T04:00:00Z"))
+      assert.equal(cycle.nextClear.toISOString(), "2026-10-31T20:00:00.000Z")
+      assert.equal(fmt(cycle.reminder), "2026-10-31 12:00")
+    } finally {
+      if (saved === undefined) delete process.env.TZ
+      else process.env.TZ = saved
+    }
+  })
   check("剧诗：当月最后一天 12 点提醒，次月 1 日 4 点清榜", () => {
     const before = cycleEvents(at("2026-10-30T12:00:00+08:00"))
     assert.ok(!has(before, SHEET_DRAMA, "reminder", "2026-10-31 12:00"))

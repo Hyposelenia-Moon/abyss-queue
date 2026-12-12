@@ -7,9 +7,28 @@ export function getSchema() {
       field: "editor.public_url",
       label: "编辑器地址",
       bottomHelpMessage:
-        "群友能打开的地址，只用来拼填表链接。例：https://example.com/queue ；本机联调填 http://127.0.0.1:7788。留空时 #排队 只会回「插件还没配置好」，填好保存即可",
+        "群友能打开的地址，只用来拼填表链接。例：https://example.com/queue ；本机联调填 http://127.0.0.1:7788/queue。留空时 #排队 只会回「插件还没配置好」，填好保存即可",
       component: "Input",
       componentProps: { placeholder: "https://example.com/queue" },
+    },
+    {
+      field: "editor.bind",
+      label: "编辑器本机地址",
+      component: "Select",
+      componentProps: { options: ["127.0.0.1", "::1"].map(value => ({ label: value, value })) },
+    },
+    {
+      field: "editor.port",
+      label: "编辑器独立端口",
+      component: "InputNumber",
+      componentProps: { min: 1, max: 65535 },
+    },
+    {
+      field: "editor.trusted_proxies",
+      label: "可信代理 IP",
+      bottomHelpMessage: "仅当代理覆盖 X-Forwarded-For 时填写。留空只认直连地址。监听和代理设置修改后需重启。",
+      component: "Select",
+      componentProps: { mode: "tags", options: [] },
     },
     {
       field: "editor.token",

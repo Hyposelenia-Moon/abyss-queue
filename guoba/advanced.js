@@ -16,12 +16,5 @@ export function getSchema() {
       bottomHelpMessage: "每次成功拉到云端表就往 data/backup 写一份（按日期命名，只留最近几份）。默认开启；关掉后本地不留兜底副本",
       component: "Switch",
     },
-    {
-      label: "本机编辑器启动器",
-      bottomHelpMessage:
-        "本机联调兜底：拉不到云端表时按这个路径把编辑器拉起来。路径由维护者自己准备（插件不生成启动脚本），按扩展名挑解释器（.mjs/.js/.cjs 用 node、.cmd/.bat 用 cmd.exe、.vbs 用 wscript）；例：<插件根>/data/launch-editor.cmd。正式部署留空",
-      component: "Input",
-      componentProps: { placeholder: "（留空）" },
-    },
   ]
 }

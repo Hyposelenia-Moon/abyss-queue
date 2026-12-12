@@ -34,7 +34,7 @@ const sourceHash = sha256(await fs.readFile(SOURCE))
 /** 进度快照与月末标记写到临时目录，别动仓库的 data/（`ensureEnv` 已按环境变量指好） */
 const { config } = await import("../components/config.js")
 
-// 群内短进入口（固定入口页 + 6 位口令）与群名单推送都已经是**进程内直调**：
+// 群内短进入口（固定入口页 + 10 位口令）与群名单推送都已经是**进程内直调**：
 const linkCalls = []
 const rosterCalls = []
 registerEditorService({
@@ -124,10 +124,10 @@ const singleMsg = r => {
 /** 长链接（私聊那一档）：`<编辑器地址>/?k=&u=&s=&w=&ws=`（身份签在 `u/s`、时间窗签在 `w/ws`） */
 const LONG_LINK_RE =
   /^http:\/\/127\.0\.0\.1:\d+\/[^\s]*\?k=[^&\s]+&u=[^&\s]+&s=[^&\s]+&w=\d+&ws=[^&\s]+$/
-/** 群聊入口：固定页 + 链接末尾的 6 位数字填表口令（私聊仍走 `LONG_LINK_RE`） */
+/** 群聊入口：固定页 + 链接末尾的 10 位字母数字填表口令（私聊仍走 `LONG_LINK_RE`） */
 const GROUP_ENTRY_URL = `${String(config.editor.public_url ?? "").replace(/\/+$/, "")}/`
-const GROUP_ENTRY_RE = new RegExp(`^${GROUP_ENTRY_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}#code=\\d{6}$`)
-const GROUP_CODE_RE = /#code=(\d{6})/
+const GROUP_ENTRY_RE = new RegExp(`^${GROUP_ENTRY_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}#code=[A-Z0-9]{10}$`)
+const GROUP_CODE_RE = /#code=([A-Z0-9]{10})/
 const readModel = async sheet => {
   const table = new Table({ file: fixture, backup: false })
   return table.read(({ models }) => models.get(sheet))
@@ -405,7 +405,7 @@ console.log("\n【2】摆数据（测试侧直接写副本）→ 查询生效")
     const text = replyText(mine)
     /** 无自己行的榜不再写「未填/未完成」，只在有明确排队状态时列 */
     assert.ok(!text.includes("未完成："), text)
-    /** 群聊只发固定入口页 + 6 位数字口令，完整长链接不出现在群里 */
+    /** 群聊只发固定入口页 + 10 位字母数字口令，完整长链接不出现在群里 */
     assert.match(linkUrl(mine), GROUP_ENTRY_RE, linkUrl(mine))
     assert.match(text, GROUP_CODE_RE, text)
     assert.ok(!text.includes("?k="), text)
@@ -414,8 +414,8 @@ console.log("\n【2】摆数据（测试侧直接写副本）→ 查询生效")
   check("口令兑换走了进程内直调（没有回退长链接）", () => {
     assert.ok(linkCalls.length > 0, "编辑器 service 一次都没被调用")
     assert.ok(
-      linkCalls.some(c => /^\d{6}$/.test(String(c.code ?? ""))),
-      `调用的口令不像 6 位数字：${JSON.stringify(linkCalls)}`,
+      linkCalls.some(c => /^[A-Z0-9]{10}$/.test(String(c.code ?? ""))),
+      `调用的口令不像 10 位字母数字：${JSON.stringify(linkCalls)}`,
     )
   })
   // AQ-02：另一个 QQ 用**同一个群昵称**时，不该被当成那一行的主人
@@ -725,27 +725,27 @@ console.log("\n【4.5】开榜播报：末尾 @ 这一榜的主播（表里名�
   const inst = Object.assign(new app(), { e: makeEvent("#x"), __replies: [] })
   const table = new Table({ file: fixture, backup: false })
   const atQqs = msg => (Array.isArray(msg) ? msg : [msg]).filter(p => p?.type === "at").map(p => String(p.qq))
-  /** 找一个**现在没开**的榜（日历口径没开、表里也没人排队）：只有它翻到"已开启"才会有开榜播报 */
-  const SHEETS = ["幻想真境剧诗", "幽境危战", "深境螺旋"]
-  let target = null
-  for (const name of SHEETS) {
-    const m = await readModel(name)
-    if (!sheetOpenOf(m) && !queuedInSheet(m).length) {
-      target = m
-      break
-    }
-  }
-  if (!target) {
-    console.log("     ⏭ 三个榜都已经开着，跳过开榜播报这一条")
-  } else {
+  // 仅幽境危战有休榜期。固定日期并隔离前一段进度轮询记录，确保全年都能走到开榜分支。
+  const now = new Date("2026-12-19T16:00:00+08:00")
+  const original = await readModel("幽境危战")
+  const oldState = config.notifyStatePath
+  const oldOption = config.notify.open_anchor
+  config.notifyStatePath = path.join(ENV.dir, "open-progress.json")
+  try {
+    await table.mutate(ctx => {
+      for (const row of original.rows) ctx.setCell(original.name, row.row, "status", "等待开启")
+    })
+    const target = await readModel(original.name)
+    assert.equal(sheetOpenOf(target, now), false)
+    assert.equal(queuedInSheet(target).length, 0)
     const anchors = target.anchors.map(a => String(a?.name ?? "").trim()).filter(Boolean)
     const row = target.rows.find(r => String(r.nickname ?? "").trim())
     /** 先 tick 一次把"这一榜还没开"记进基线（首次只记基线、不发消息），再放一个人排队 */
-    await inst.tick()
+    await inst.tick(now, "daily")
     const openIt = async () => {
       const mark = sent.length
       await table.mutate(ctx => ctx.setCell(target.name, row.row, "status", "排队中"))
-      await inst.tick()
+      await inst.tick(now, "daily")
       return (
         sent
           .slice(mark)
@@ -754,7 +754,7 @@ console.log("\n【4.5】开榜播报：末尾 @ 这一榜的主播（表里名�
     }
     const closeIt = async () => {
       await table.mutate(ctx => ctx.setCell(target.name, row.row, "status", "等待开启"))
-      await inst.tick()
+      await inst.tick(now, "daily")
     }
     /** 表里名字 == 群里名字：直接按名字查到 QQ（「云舟」就是这种） */
     const FIRST = anchors[0]
@@ -806,7 +806,7 @@ console.log("\n【4.5】开榜播报：末尾 @ 这一榜的主播（表里名�
     await table.mutate(ctx => ctx.setCell(target.name, row.row, "status", "排队中"))
     const model = await readModel(target.name)
     const mark = sent.length
-    await notifyOpenSheets([model], [target.name], [20000], new Date())
+    await notifyOpenSheets([model], [target.name], [20000], now)
     const third =
       sent
         .slice(mark)
@@ -816,10 +816,13 @@ console.log("\n【4.5】开榜播报：末尾 @ 这一榜的主播（表里名�
       assert.ok(!msgText(third.msg).includes("本榜主播："), `关掉了还是加了那一行：${msgText(third.msg)}`)
       for (const qq of ["41001", "41002"]) assert.ok(!atQqs(third.msg).includes(qq), JSON.stringify(third.msg))
     })
-    config.notify.open_anchor = true
-    /** 收尾：状态改回去 + 删掉临时映射文件（别影响后面的用例） */
-    await closeIt()
     await fs.rm(namesFile, { force: true })
+  } finally {
+    config.notifyStatePath = oldState
+    config.notify.open_anchor = oldOption
+    await table.mutate(ctx => {
+      for (const row of original.rows) ctx.setCell(original.name, row.row, "status", row.status)
+    })
   }
 }
 
@@ -903,13 +906,13 @@ console.log("\n【7】`#排队同步名单`：主人手动推一次名单")
     assert.equal(pushes(), beforeMember, "非主人却把名单推出去了")
     assert.ok(/主人/.test(last(asMember)), last(asMember))
   })
-  /** 没配群号：把原因原样说出来（这条原来只在返回值里，日志里一个字都没有） */
   config.roster.group = ""
   const beforeSkipped = pushes()
   const noGroup = await say("#排队同步名单", { user_id: "10000", card: "主人", isMaster: true })
-  check("没配群号：回执点明「没配 roster.group」，且不发请求", () => {
+  check("没配群号：提示主人设置来源群，隐藏内部配置键，且不发请求", () => {
     assert.equal(pushes(), beforeSkipped, "没配群号却发了请求")
-    assert.ok(/没配 roster\.group/.test(last(noGroup)), last(noGroup))
+    assert.match(last(noGroup), /设置群成员名单来源群/)
+    assert.doesNotMatch(last(noGroup), /roster/)
   })
   config.roster.group = groupBefore
   delete MEMBERS["同步测试"]

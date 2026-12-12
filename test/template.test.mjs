@@ -1,5 +1,6 @@
 /** 空模板：结构在、数据不在、样式规范 */
 import fs from "node:fs"
+import assert from "node:assert/strict"
 import path from "node:path"
 import { Paths, createChecker, isRealTable, requireSource } from "./_helper.mjs"
 import { Table } from "../model/table.js"
@@ -55,13 +56,31 @@ check("主播区与下拉选项保留着", () => {
   }
 })
 
+await check("每张榜的数据区逐格保留相同奇偶行的样式，且相邻行样式不同", async () => {
+  const wb = await openWorkbook(fs.readFileSync(file))
+  for (const { name } of wb.sheets) {
+    const xml = await wb.sheetXml(name)
+    const model = buildModel({ name, xml, shared: wb.shared })
+    const { rows } = parseSheet(xml, wb.shared)
+    for (const key of DATA_COLUMNS) {
+      const col = model.col[key]
+      const style = row => rows.get(row)?.cells.get(col)?.style
+      const end = model.dataEnd
+      assert.notEqual(style(end), style(end - 1), `${name}!${col} 缺少隔行样式`)
+      for (let r = model.dataStart; r <= model.dataEnd; r++) {
+        assert.ok(style(r), `${name}!${col}${r} 缺少样式`)
+        assert.equal(style(r), style(end - (end - r) % 2), `${name}!${col}${r} 样式与同色行不一致`)
+      }
+    }
+  }
+})
+
 // 样式规范化：拿"源表里那些填过人的行"去比对模板里"下方空行"的样式
 const SRC = process.argv[2] ?? (await requireSource())
 if (!fs.existsSync(SRC)) {
   console.log(`⏭ 没有源表（${SRC}），跳过样式比对：可用 XLSX_PATH 指一份 xlsx`)
-} else if (!isRealTable(SRC)) {
-  console.log(`⏭ 源表是合成样本（${SRC}），样式比对需要真实数据才说明问题，跳过这一条：可用 XLSX_PATH 指一份真实表`)
 } else {
+  if (!isRealTable(SRC)) console.log("使用合成行位置核对模板，未读取真实历史表")
   await check("数据区样式与下方空行一致（隔行配色对齐）", async () => {
     const srcWb = await openWorkbook(fs.readFileSync(SRC))
     const outWb = await openWorkbook(fs.readFileSync(file))

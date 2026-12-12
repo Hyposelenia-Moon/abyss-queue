@@ -55,8 +55,8 @@ summary{cursor:pointer}
 details input{margin-top:8px}
 </style></head>
 <body><div class="card"><h1>排队表</h1>
-<p>请输入群里机器人发给你的 6 位数字填表口令</p>
-<form id="codeForm"><input id="code" placeholder="6 位数字口令" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required><button>进入</button></form>
+<p>请输入群里机器人发给你的 10 位字母数字填表口令</p>
+<form id="codeForm"><input id="code" placeholder="10 位字母数字口令" autocomplete="one-time-code" autocapitalize="characters" pattern="[A-Za-z0-9]{10}" maxlength="10" required><button>进入</button></form>
 <div class="err" id="err">口令不对或已过期，请回群里重新发一次 #排队</div>
 <details><summary>管理员 / 本机：用访问口令进入</summary>
 <form id="tokenForm"><input id="k" placeholder="访问口令" autocomplete="off"><button>进入</button></form>
@@ -70,8 +70,8 @@ const err=document.getElementById('err');
  */
 async function goCode(ev){
   if(ev)ev.preventDefault();
-  const code=document.getElementById('code').value.replace(/\D/g,'').trim();
-  if(code.length!==6)return;
+  const code=document.getElementById('code').value.toUpperCase().trim();
+  if(!/^[A-Z0-9]{10}$/.test(code))return;
   err.style.display='none';
   try{
     const r=await fetch('api/link-code?code='+encodeURIComponent(code),{cache:'no-store'});
@@ -84,14 +84,17 @@ async function goCode(ev){
   }
 }
 /**
- * 群链接把 6 位口令拼在 URL 末尾的 hash（#code=123456）：点开就直接兑换。
+ * 群链接把 10 位口令拼在 URL 末尾的 hash（#code=ABCD123456）：点开就直接兑换。
  * hash 被 QQ 或手动复制时抹掉，就留在本页提示手输口令——不能再拿本地存着的访问口令
  * 自动跳转，否则会跳进没有身份的编辑器，看起来像“只读”。
  */
 const hash=new URLSearchParams((location.hash||'').replace(/^#/,''));
-const seed=(hash.get('code')||hash.get('c')||'').replace(/\D/g,'');
+const seed=(hash.get('code')||hash.get('c')||'').toUpperCase();
 const input=document.getElementById('code');
-if(seed.length===6){input.value=seed;goCode()}
+if(seed){
+  if(/^[A-Z0-9]{10}$/.test(seed)){input.value=seed;goCode()}
+  else err.style.display='block';
+}
 function goToken(ev){
   ev.preventDefault();
   const k=document.getElementById('k').value.trim();

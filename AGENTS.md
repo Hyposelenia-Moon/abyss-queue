@@ -26,7 +26,7 @@
 abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.0）：群友在浏览器里填表，机器人在群里出图、播报完成情况、@ 主播与下一位。**两个入口、同一个进程**：
 
 - **机器人侧**（`apps/` → `modules/` → `model/` → `components/`）：读 `data/queue.json`（xlsx 只是导出镜像），出图与播报；
-- **编辑器**（`editor/`）：挂在 bot 自己的 HTTP server 上（前缀 `/queue`），随框架启停，是**唯一写表入口**；
+- **编辑器**（`editor/`）由 `apps/editor-host.js` 随 TRSS 启停，独占本机回环端口，前缀 `/queue`，是**唯一写表入口**。
 - **单入口加载**：`index.js` 动态发现 `apps/*.js`，按 `Promise.allSettled` 容错载入；
 - **四张榜**：幻想真境剧诗 / 幽境危战 / 深境螺旋 / 绝境攻炼（`components/constants.js` 的 `SHEETS`）；
 - **回归套件**：`pnpm test`（= `node test/run.mjs`，任意 cwd 可跑，缺前置打印「跳过」并 `exit 0`），**73 套**（`test/` 35 + `editor/test/` 38）。
@@ -77,7 +77,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 7. **每次交付都给提交摘要**（`prefix: 中文描述` + 逐行 `- `），没有摘要视为未交付。
 8. **入库范围**：`AGENTS.md`、`README.md`、`CHANGELOG.md`、`docs/`、各 README 入库；`.dsh/`、`config/config.yaml`、`data/`、`test/.test-tmp/` 不入。
 9. **版本号跟着改动走，但别频繁动首位**：中等及以上的代码改动（新增或改变用户可见行为、接口、表结构、套件）必须**同一轮**升 `package.json` 的 `version`，并在 `CHANGELOG.md` 顶部加一节说明改了什么、为什么；只改注释 / 错别字 / 纯文档不动版本号。**平时只动后两位**（`4.0.4 → 4.0.5` 修 bug、`→ 4.1.0` 加能力）；**只有大方向的大型更新**（编辑器整体重构、仓库代码重构与精简）才动首位。
-10. **依赖只声明框架没有的**：Yunzai 根 `package.json` 已有的包一律不写进本插件（运行期由 Node 从 `<bot根>/node_modules` 向上解析）；当前唯一依赖是 `jszip`。`yaml` / `express` 用框架的，测试要用的那两份在 CI（`npm install --no-save`）与独立 checkout 里临时装，别写回 `package.json`。
+10. **依赖只声明框架没有的**：Yunzai 根 `package.json` 已有的包一律不写进本插件（运行期由 Node 从 `<bot根>/node_modules` 向上解析）；当前唯一依赖是 `jszip`。`yaml` 用框架的，测试要用的这份在 CI（`npm install --no-save`）与独立 checkout 里临时装，别写回 `package.json`。
 11. **样例一律化名、链接一律占位**：代码、夹具、文档、帮助图与配置示例里出现的群昵称、主播名、QQ、群号、直播间号、域名**只能写虚构值**——主播用「云舟 / 雪见 / 竹风 / 澄川 / 花菱 / 砚秋 / 闲云 / 青简 / 九歌 / 长风 / 丹青 / 晚晴 / 星野 / 阿吉 / 长夜 / 小友01」这类，成员用「样本甲 / 群友甲」，QQ 用 `100000001`，群号 `123456789`，直播间 `https://live.bilibili.com/1000`，域名 `example.com`。真实昵称、真实房间号、其他人或别的群的群号、部署域名一律不入库（**只放一件事**：与本项目故障/发布直接相关的那个部署群号可以原样保留，例如 README、行为准则与故障记录里）；运行期真实数据只留在 `data/`（已 gitignore），不要把线上表、日志或截图内容抄进样例。新增夹具/示例按这套写，评审时看到真名按缺陷处理。
 
 ## 六、硬约束速查（改前必读；细节见各册）
@@ -90,7 +90,7 @@ abyss-queue — TRSS-Yunzai v3 的**三路深渊排队表**插件（ESM，GPL-3.
 6. **子代理默认不用**：确需使用先说明并取得批准；派出去时给全硬约束，产出按「未经复核」对待。
 7. **断言必须能真的失败**：新增套件先临时还原被修的代码确认转红，再恢复入库。
 8. **端口一律现要**（`freePort()`），不写死；**读表只有一条路**（`model/xlsx.js` 的 `openWorkbook()`，解压预算在它里面）。
-9. **同一张表只允许一个写者**：编辑器挂在 bot 的 server 上；挂载后不得再直接 `server.on("request")`。
+9. **同一张表只允许一个写者**。编辑器不接管框架服务器，使用 TRSS 的 `init`、`addCleanup` 与 `Bot.once("exit")`。
 
 ## 七、工作流程（摘要；全文含越权处置见 [`docs/协作.md`](docs/协作.md)）
 

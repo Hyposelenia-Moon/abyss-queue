@@ -24,9 +24,18 @@ const { check, finish } = createSoftChecker("链接口令防枚举")
 /* ------------------------------ 模块层 ------------------------------ */
 
 const moduleLayer = async () => {
-  check("来源 IP：x-forwarded-for 取最后一段（第一段是客户端自己写的，不能信）", () => {
+  check("来源 IP：仅可信代理可使用 x-forwarded-for 最后一段（第一段是客户端自己写的，不能信）", () => {
     const req = { headers: { "x-forwarded-for": "1.1.1.1, 8.8.8.8, 203.0.113.9" }, socket: { remoteAddress: "10.0.0.1" } }
-    if (clientIpOf(req) !== "203.0.113.9") throw new Error(`取到的是 ${clientIpOf(req)}`)
+    if (clientIpOf(req) !== "10.0.0.1") throw new Error("直连来源不应信任转发头")
+    if (clientIpOf(req, ["10.0.0.1"]) !== "203.0.113.9") throw new Error(`取到的是 ${clientIpOf(req)}`)
+  })
+  check("跨来源累计失败也会冷却，到期自动恢复", () => {
+    let t = 0
+    const guard = createLinkGuard({ now: () => t, globalLimit: 3 })
+    for (const ip of ["a", "b", "c"]) guard.fail(ip)
+    if (guard.allow("d") || guard.retryAfterMs("d") !== LINK_COOLDOWN_MS) throw new Error("全局冷却没生效")
+    t += LINK_COOLDOWN_MS
+    if (!guard.allow("d")) throw new Error("全局冷却未解除")
   })
   check("来源 IP：没有 x-forwarded-for 时退回 socket 地址", () => {
     const req = { headers: {}, socket: { remoteAddress: "127.0.0.1" } }
@@ -93,7 +102,7 @@ const runEditor = async () => {
   const file = path.join(wsDir, "queue.xlsx")
   fs.copyFileSync(SRC, file)
   const cfg = path.join(wsDir, "config.yaml")
-  fs.writeFileSync(cfg, "default_sheet: 幽境危战\n", "utf8")
+  fs.writeFileSync(cfg, "default_sheet: 幽境危战\neditor:\n  trusted_proxies: [127.0.0.1]\n", "utf8")
   const ed = await startEditor({
     label: "link-guard",
     token: TOKEN,
@@ -110,14 +119,14 @@ const runEditor = async () => {
     writeLinks({ [MEMBER.qq]: { v: "EEEEEEEE", at, code, link } })
   try {
     /** 公开端点：不带任何口令也能问（这是设计，不是漏配） */
-    fresh("123456")
-    const okRes = await as("203.0.113.10", "123456")
+    fresh("ABCD123456")
+    const okRes = await as("203.0.113.10", "ABCD123456")
     const okJson = await okRes.json()
     check("端点：口令换回完整链接（200）", () => okRes.status === 200 && okJson.ok === true && okJson.url === codeLink)
     // 维护者 2026-11-26：链接面向所有群成员，**不得**限制点击次数、也不允许"第二次点失效"。
-    const repA = await as("203.0.113.21", "123456")
-    const repB = await as("203.0.113.22", "123456")
-    const repC = await as("203.0.113.21", "123456")
+    const repA = await as("203.0.113.21", "ABCD123456")
+    const repB = await as("203.0.113.22", "ABCD123456")
+    const repC = await as("203.0.113.21", "ABCD123456")
     check("端点：同一条口令 5 分钟内可被多人反复兑换（每次都 200、链接相同）", async () => {
       const bodies = await Promise.all([repA.json(), repB.json(), repC.json()])
       if ([repA.status, repB.status, repC.status].some(s => s !== 200))
@@ -125,13 +134,13 @@ const runEditor = async () => {
       if (bodies.some(o => o.url !== codeLink)) throw new Error("换回来的链接不一致")
     })
     /** 失败不消耗：瞎猜一次之后，真口令照样能换 */
-    fresh("222222")
+    fresh("ABCD222222")
     const miss = await as("203.0.113.12", "999999")
-    const after = await as("203.0.113.12", "222222")
+    const after = await as("203.0.113.12", "ABCD222222")
     check("端点：猜错不消耗真口令（失败后再兑真口令仍是 200）", () => miss.status === 410 && after.status === 200)
     /** 过期仍是 410，且和"没登记过"同一句 */
-    fresh("333333", codeLink, Date.now() - 6 * 60 * 1000)
-    const expired = await as("203.0.113.13", "333333")
+    fresh("ABCD333333", codeLink, Date.now() - 6 * 60 * 1000)
+    const expired = await as("203.0.113.13", "ABCD333333")
     const expiredJson = await expired.json()
     const unknownJson = await (await as("203.0.113.13", "888888")).json()
     check(
@@ -149,11 +158,11 @@ const runEditor = async () => {
       () => limited.status === 429 && retry > 0 && retry <= LINK_COOLDOWN_MS / 1000,
       `status=${limited.status} retry=${retry}`,
     )
-    fresh("444444")
-    const otherIp = await as("198.51.100.78", "444444")
+    fresh("ABCD444444")
+    const otherIp = await as("198.51.100.78", "ABCD444444")
     check("端点：一个 IP 被冷却不连坐另一个 IP", () => otherIp.status === 200)
     /** 冷却期内把对的口令也挡住（否则枚举者可以用"对的口令"绕过限流探测） */
-    const duringCooldown = await as(badIp, "555555")
+    const duringCooldown = await as(badIp, "ABCD555555")
     check("端点：冷却期内连正确口令也一律 429", () => duringCooldown.status === 429)
   } finally {
     await ed.stop()
