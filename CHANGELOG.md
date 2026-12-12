@@ -1,3 +1,7 @@
+## 4.34.4 · 2026-12-13
+
+- `test/run.mjs` 失败时把每个失败套件的输出**尾部**再打到 stderr。CI（Yunzai-Plugin-CI）只把 `pnpm test` 的输出落到 `logs/unit.log` 文件、**不回显到 job 日志**，于是 Actions 页面上只看得到 `[unit] exit=1`，「哪个套件的哪条断言红了」得翻 artifact——这次排查 Windows 就是这么卡住的。现在失败现场自带在 job 日志里（只留最后 40 行，避免刷屏）。
+
 ## 4.34.3 · 2026-12-13
 
 - `02-permission` 先 `ensureStartTable()`：主人那条会进 `manualClear`，缺表时被 `clear()` 的 catch 接住回「手动清榜没成功」，断言虽仍成立但那不是权限拒绝、测到的是失败路径。

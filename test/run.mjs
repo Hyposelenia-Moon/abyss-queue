@@ -103,10 +103,15 @@ console.log(`回归套件：${suites.length} 个（单套上限 ${TIMEOUT_MS / 1
 const failed = []
 const skipped = []
 const timedOut = []
+/** 每个套件的输出，失败时把尾部再打一遍到 stderr（见下面失败汇总处） */
+const outputs = new Map()
+/** 失败现场只留尾部这么多行 */
+const TAIL_LINES = 40
 for (const { rel, file } of suites) {
   console.log(`\n▶ ${rel}`)
   console.log("─".repeat(46))
   const r = await run(file)
+  outputs.set(rel, r.out)
   if (r.error) console.error(`  ❌ 启动失败：${r.error}`)
   if (r.timedOut) timedOut.push(rel)
   if (r.code !== 0) failed.push(rel)
@@ -124,6 +129,23 @@ if (failed.length) {
   console.error(`❌ ${failed.length}/${suites.length} 个套件失败：${failed.join(", ")}`)
   if (timedOut.length)
     console.error(`⏱ 其中超时被杀的：${timedOut.join(", ")}（上限 ${TIMEOUT_MS / 1000} 秒，可用 ABYSS_TEST_TIMEOUT_MS 调）`)
+  /**
+   * 失败详情**再打一遍到 stderr**。
+   *
+   * 为什么重复：CI（Yunzai-Plugin-CI）只把 `pnpm test` 的 stdout/stderr 落到 `logs/unit.log` 文件，
+   * **不回显到 job 日志**。于是「哪个套件的哪条断言红了」在 Actions 页面上看不到，
+   * 只能翻 artifact——排查时非常费劲（踩过：只看得到 `[unit] exit=1`）。
+   * 这里把每个失败套件的输出尾部附在 stderr 里，至少让 job 日志自带现场。
+   */
+  for (const { rel } of failed) {
+    const got = outputs.get(rel)
+    if (!got) continue
+    console.error(`\n${"─".repeat(46)}\n▼ 失败现场：${rel}\n${"─".repeat(46)}`)
+    /** 只留尾部：套件输出动辄上千行，整段贴出来反而看不到结论 */
+    const lines = String(got).trimEnd().split(/\r?\n/)
+    const tail = lines.slice(-TAIL_LINES).join("\n")
+    console.error(lines.length > TAIL_LINES ? `…（前 ${lines.length - TAIL_LINES} 行略）\n${tail}` : tail)
+  }
   process.exit(1)
 }
 console.log(`✅ ${passed} 个套件通过${skipped.length ? `（另 ${skipped.length} 个跳过）` : ""}`)
