@@ -1,3 +1,11 @@
+## 4.34.1 · 2026-12-13
+
+- 修复 CI 的公共框架作业（`ci` job）四个矩阵组合全部失败：`e2e` 场景在干净检出上跑不起来。两个根因都在本地复现不出来——本机跑过套件、`data/` 恰好存在，且显式设过 `ABYSS_TEST_SYNTHETIC`。
+- 根因一：`ensureStartTable()` 用公共侧的 `framework.writeFile` 写 `plugins/<包名>/data/queue.xlsx`，而 `data/` 在 `.gitignore` 里、CI 检出后整条不存在，那个方法是不建父目录的裸 `fs.writeFileSync`，直接抛 `ENOENT`。改为先 `fs.mkdirSync(..., { recursive: true })` 再写，并用 `fs.existsSync` 判幂等。
+- 根因二：`03-follow` 的 `#关注 <名字>` 要读表（`apps/follow.js` 的 `follow()` 调 `this.models()`），但它排在落表的 `04` 之前，缺表时 `safe()` 把异常回成 `出错了：…`。改为该场景自己先 `ensureStartTable()`（幂等，谁先跑到谁落）。
+- `01-smoke` 去掉「框架日志里有 `[abyss-queue]`」这条断言：插件日志走 `globalThis.logger`，落到哪个文件由框架决定，与公共侧 `framework.logs()` 读的那份不保证同一个；「命令有响应且出图」已经证明插件被加载。
+- 文档：`docs/测试.md` 的「e2e 场景的边界」补两条（凡是读表的场景都要自己落表、别断言框架日志），并把「落表要自建父目录」的原因写清。
+
 ## 4.34.0 · 2026-12-13
 
 - 合并 PR #2（`codex/queue-rounds-signup-20261212`）：四张榜的手动清榜与自动清榜都按北京时间确定轮次，避免宿主时区影响归档和去重；群名单能确认本人在群时，首次报名即可带出自己的游戏名（查询他人仍限表内成员；等待结果时改昵称或手填游戏名，页面会保留新输入）。

@@ -33,22 +33,24 @@ export const PLUGIN_INSTALL_DIR = "abyss-queue"
  * 都不存在」时拒绝提供编辑器服务，`model/json-table.js` 的 bootstrap 也要读这份镜像。
  * 空模板里三张榜的表头、下拉、主播区都是齐的，足够跑查询类命令。
  *
+ * **父目录要自己建**：`data/` 在 `.gitignore` 里，CI 检出后整个目录都不存在，
+ * 而公共侧的 `framework.writeFile` 是裸 `fs.writeFileSync`（不建父目录），
+ * 直接写会抛 `ENOENT`。本机因为跑过套件、`data/` 恰好在，所以本地复现不出来。
+ *
  * 幂等：已经存在就不覆盖（同一场景重跑、或别的场景先落过）。
  *
- * @param {{ framework: { writeFile: (rel: string, data: any) => void } }} ctx
+ * @param {{ framework: { writeFile: (rel: string, data: any) => void, root: string } }} ctx
  * @returns {boolean} 本次是否真的写了
  */
 export function ensureStartTable({ framework }) {
-  const target = path.posix.join("plugins", PLUGIN_INSTALL_DIR, "data", "queue.xlsx")
+  const rel = path.posix.join("plugins", PLUGIN_INSTALL_DIR, "data", "queue.xlsx")
+  const absolute = path.join(framework.root, rel)
   /** 已经有了就别覆盖：场景按文件名顺序跑，前一个可能已经落过 */
-  try {
-    if (framework.readFile(target).length) return false
-  } catch {
-    /** 读不到（文件不存在）就是该写的时候 */
-  }
+  if (fs.existsSync(absolute)) return false
+  /** 父目录可能整条不存在（CI 检出后没有 `data/`），先建出来再写 */
+  fs.mkdirSync(path.dirname(absolute), { recursive: true })
   const source = path.join(import.meta.dirname, "..", "..", "resources", "空模板.xlsx")
-  const buffer = fs.readFileSync(source)
-  framework.writeFile(target, buffer)
+  framework.writeFile(rel, fs.readFileSync(source))
   return true
 }
 

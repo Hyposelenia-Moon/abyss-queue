@@ -8,19 +8,20 @@ import { GROUP, MEMBER_A, assert, hasImage } from "./_helper.mjs"
 
 export const meta = { name: "冒烟：帮助命令出图" }
 
-export default async function ({ peer, framework, log }) {
+export default async function ({ peer, log }) {
   await peer.sendGroupMessage({ group: GROUP, user: MEMBER_A, text: "#排队帮助" })
   const reply = await peer.expectGroupReply({ group: GROUP })
 
   log.info("帮助回复", reply.text || "(图片)")
   /**
    * 断言「出的是图」而不是「有回复」：
-   * 帮助命令只有出图这一条路（没有文本兜底以外的分支），
-   * 渲染器坏了会退成文本，那就抓不到 image 段——这条能真的红。
+   * 帮助命令只有出图这一条路（渲染器坏了会退成文本），
+   * 那就抓不到 image 段——这条能真的红。
+   *
+   * 这条同时证明了三件事：插件被框架加载了（否则规则不注册、根本不会有回复）、
+   * 规则命中正确、框架的 puppeteer 渲染可用。
+   * **不另做「框架日志里有 [abyss-queue]」的断言**：插件日志走 `globalThis.logger`，
+   * 落到哪个文件由框架决定，与公共侧 `framework.logs()` 读的那份不保证是同一个。
    */
   assert(hasImage(reply), `帮助没出图（段=${JSON.stringify(reply.segments)}）`)
-
-  /** 插件确实被框架加载了：启动日志里有载入行 */
-  const logs = framework.logs()
-  assert(/\[abyss-queue\]/.test(logs), "框架日志里没有 abyss-queue 的输出，插件可能没加载")
 }

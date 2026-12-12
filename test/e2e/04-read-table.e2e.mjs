@@ -1,12 +1,12 @@
 /**
  * 读表：落一份起始表之后，查询类命令必须能读到三张榜。
  *
- * 这是本接入里**唯一碰真表**的场景：插件不会自动生成 `data/queue.xlsx`，
+ * 这是本接入里**唯一以读表为主**的场景：插件不会自动生成 `data/queue.xlsx`，
  * 空框架里读表会抛错（`model/json-table.js` 的 bootstrap 要读这份镜像），
  * 所以先落表再验——它同时验证了「从磁盘读工作簿 → 建模型 → 命令命中」整条链路。
  *
- * 顺序依赖：本文件按文件名排在 04，前面的场景都不写表，所以这里负责落表。
- * `ensureStartTable()` 本身幂等，别的场景将来若先落了也不会重复写。
+ * `ensureStartTable()` 幂等：`03-follow` 也会调它（那边的 `#关注` 要读表），
+ * 谁先跑到谁落表，后到的直接复用。
  */
 import { GROUP, MEMBER_A, ensureStartTable, assert, assertNoError } from "./_helper.mjs"
 
