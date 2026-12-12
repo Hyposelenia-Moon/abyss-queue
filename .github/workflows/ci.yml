@@ -50,9 +50,8 @@ jobs:
 
       - run: npm install --no-audit --no-fund
 
-      # 测试专用：yaml 由 Yunzai 框架提供，本仓库不声明，
-      # 独立 checkout 里跑套件前临时装，避免和框架重复安装。
-      - run: npm install --no-save --no-audit --no-fund yaml
+      # `yaml` 在 devDependencies 里，上面的 npm install 已经装上了；
+      # 这里不再单独 `npm install --no-save yaml`（那会让「CI 能过、本地能过」靠两套不同的依赖来源）。
 
       - name: 造一份带数据的表（生成样本 → 复制到 runner 临时目录）
         run: |
