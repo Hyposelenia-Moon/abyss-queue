@@ -11,11 +11,18 @@
  *
  * 用 `MEMBER_A`（普通成员）与 `MASTER`（主人）两个身份，各发一次。
  */
-import { GROUP, MASTER, MEMBER_A, assert } from "./_helper.mjs"
+import { GROUP, MASTER, MEMBER_A, ensureStartTable, assert } from "./_helper.mjs"
 
 export const meta = { name: "权限：清榜拒绝普通成员、放行主人" }
 
-export default async function ({ peer, log }) {
+export default async function ({ peer, framework, log }) {
+  /**
+   * 先落起始表：主人那条会走到 `manualClear`，缺表时会抛错被 `clear()` 的 catch 接住、
+   * 回「手动清榜没成功」。断言虽然仍成立（那不是权限拒绝），但测到的是失败路径而不是业务分支，
+   * 落表之后才是真的在验「权限放行后能进到清榜逻辑」。
+   */
+  ensureStartTable({ framework })
+
   /** 普通成员：必须被拒 */
   await peer.sendGroupMessage({ group: GROUP, user: MEMBER_A, text: "#清榜 剧诗" })
   const denied = await peer.expectGroupReply({ group: GROUP })
