@@ -76,6 +76,7 @@ const waitHealth = async (child, port, ms = 15000) => {
 }
 
 const children = []
+let pluginRoot
 try {
   /* ------------------------- ① 生产模式：插件外一律拒绝 ------------------------- */
   const port1 = await freePort()
@@ -102,32 +103,29 @@ try {
   test.kill()
   await wait(400)
   /* ------------------------- ③ 生产模式：临时插件根 + 出圈的覆盖目录 ------------------------- */
-  const pluginRoot = path.join(root, "plugins", "abyss-queue")
-  fs.mkdirSync(path.join(pluginRoot, "data"), { recursive: true })
-  for (const dir of ["components", "model", "modules", "config", "editor", "resources"])
+  // 让副本沿插件和框架的目录层级解析依赖。只链接插件的 node_modules 会漏掉上层的包。
+  // 越界样本仍在系统临时目录，不能跟着副本移进插件。
+  const scratch = path.join(PLUGIN_DIR, "test", ".test-tmp")
+  fs.mkdirSync(scratch, { recursive: true })
+  pluginRoot = fs.mkdtempSync(path.join(scratch, "confinement-"))
+  fs.mkdirSync(path.join(pluginRoot, "data"))
+  for (const dir of ["components", "model", "modules", "editor", "resources"])
     fs.cpSync(path.join(PLUGIN_DIR, dir), path.join(pluginRoot, dir), { recursive: true })
   /** 插件根还得有 package.json：`components/pluginVersion.js` 靠它读版本号（缺了编辑器起不来） */
   fs.copyFileSync(path.join(PLUGIN_DIR, "package.json"), path.join(pluginRoot, "package.json"))
-  /** 运行时的真配置带口令，别复制进临时目录 */
-  fs.rmSync(path.join(pluginRoot, "config", "config.yaml"), { force: true })
+  fs.mkdirSync(path.join(pluginRoot, "config"))
+  fs.copyFileSync(path.join(PLUGIN_DIR, "config", "config.yaml.example"), path.join(pluginRoot, "config", "config.yaml.example"))
   const pluginXlsx = path.join(pluginRoot, "data", "queue.xlsx")
   fs.copyFileSync(TEMPLATE, pluginXlsx)
-  /** 依赖不复制：用目录连接点指回真仓库的 node_modules（ESM 会按真实路径解析，只影响依赖，不影响插件根） */
-  let linked = true
-  try {
-    fs.symlinkSync(path.join(PLUGIN_DIR, "node_modules"), path.join(pluginRoot, "node_modules"), "junction")
-  } catch (err) {
-    linked = false
-    check("临时插件根用上依赖（junction node_modules）", false, err.message)
-  }
   const port3 = await freePort()
   const confined = launch(
     [path.join(pluginRoot, "editor", "editor.mjs"), "--file", pluginXlsx, "--port", String(port3), "--token", TOKEN, "--sign-key", SIGN_KEY, "--admin-token", ADMIN_TOKEN, "--mount", ""],
-    { ...PROD_ENV, ABYSS_EDITOR_VERSIONS_DIR: elsewhere, ABYSS_EDITOR_ADMINS_FILE: path.join(elsewhere, "admins.json") },
+    { ...PROD_ENV, ABYSS_PLUGIN_DIR: pluginRoot, ABYSS_EDITOR_VERSIONS_DIR: elsewhere, ABYSS_EDITOR_ADMINS_FILE: path.join(elsewhere, "admins.json") },
   )
   children.push(confined)
-  const health3 = linked ? await waitHealth(confined, port3) : null
-  check("生产模式：插件内的表能正常起来（表在它自己的 data/ 下）", Boolean(health3?.ok), confined.text().slice(-500))
+  const health3 = await waitHealth(confined, port3)
+  // Node 把缺失的包名和导入位置写在堆栈开头。
+  check("生产模式：插件内的表能正常起来（表在它自己的 data/ 下）", Boolean(health3?.ok), confined.text().slice(0, 1200))
   check(
     "启动日志打印了「数据目录」与「表文件」两行，且数据目录就是插件内的 data",
     confined.text().includes("数据目录：") && confined.text().includes("表文件：") && confined.text().toLowerCase().includes(path.join(pluginRoot, "data").toLowerCase()),
@@ -247,12 +245,7 @@ try {
 } finally {
   for (const child of children) if (child.exitCode === null) child.kill()
   await wait(400)
-  /** 连接点先摘掉再删目录，别让 rmSync 顺着它往真仓库里走 */
-  try {
-    fs.unlinkSync(path.join(root, "plugins", "abyss-queue", "node_modules"))
-  } catch {
-    /* 没建成就没什么可摘 */
-  }
+  if (pluginRoot) fs.rmSync(pluginRoot, { recursive: true, force: true, maxRetries: 3 })
   fs.rmSync(root, { recursive: true, force: true })
 }
 
