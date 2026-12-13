@@ -21,7 +21,7 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 **每套都有超时**，超时按失败计并杀掉整棵进程树——套件会起真实子进程（编辑器、宿主 HTTP 服务），
 吊住一个就让 `pnpm test` 永远不返回，而 Windows 上 `child.kill()` 只杀直接子进程。
 
-独立检出先运行 `npm install` 和 `npm install --no-save yaml`。框架提供 `yaml`，插件自身依赖 `jszip`。宿主测试使用 Node 内置 HTTP 服务。
+独立检出先运行 `npm install`（`yaml` 已在 `devDependencies` 里，会一起装上）。框架提供 `yaml`，插件**运行时**只依赖 `jszip`；`yaml` 只是测试读配置模板用的，所以放 `devDependencies` 而不是 `dependencies`——生产部署由框架提供，不必重复安装。宿主测试使用 Node 内置 HTTP 服务。
 
 ## e2e 场景（`test/e2e/`）
 

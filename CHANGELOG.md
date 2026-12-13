@@ -1,3 +1,10 @@
+## 4.34.2 · 2026-12-13
+
+- 修复 CI 的公共框架作业四个矩阵仍然全红（4.34.1 没修对根因）：公共侧的 `Run CI` 只跑 `npm install`，而本仓库从没在 `package.json` 里声明过 `yaml`——它一直靠 Yunzai 框架提供。可 `test/_helper.mjs` 顶层就 `import YAML from "yaml"`，那是**所有套件的公共设施**，于是干净检出上 `pnpm test` 直接 `ERR_MODULE_NOT_FOUND`、`exit 1`。原有的自建 `test-xlsx` job 之所以一直绿，是因为它自己补了一句 `npm install --no-save yaml`，把这个缺口挡住了。
+- 改法：把 `yaml` 声明为 `devDependencies`（测试读配置模板要用，运行时仍由框架提供，不违反「依赖只声明框架没有的」这条规矩）；`.github/workflows/ci.yml` 去掉 `test-xlsx` 里那句 `--no-save yaml` 安装，让两条 job 用同一套依赖来源。
+- 顺带修 4.34.1 里没暴露的另一处：`02-permission` 原用 `#排队同步名单`，那条规则带 `permission: "master"`，是给框架 loader 看的——TRSS 在规则匹配阶段就拦，拦下来回不回消息由框架决定，`expectGroupReply` 很可能直接超时。改用 `#清榜`（无 `permission` 字段，权限判断全在 `apps/queue.js` 的 `clear()` 里）。
+- 文档：`test/README.md` 的运行说明改成「先 `npm install`」并解释 `yaml` 为什么放 `devDependencies`；`AGENTS.md` 的依赖规矩同步。
+
 ## 4.34.1 · 2026-12-13
 
 - 修复 CI 的公共框架作业（`ci` job）四个矩阵组合全部失败：`e2e` 场景在干净检出上跑不起来。两个根因都在本地复现不出来——本机跑过套件、`data/` 恰好存在，且显式设过 `ABYSS_TEST_SYNTHETIC`。

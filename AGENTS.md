@@ -46,7 +46,8 @@ node tools/doc-check.mjs             # 文档校验
 - **中文**：注释、`name`/`dsc`、用户文案一律简体中文；注释只讲「是什么、为什么、边界」，沿革进沿革册。
 - **未匹配必须放行**（返回 `false`）；只有拦截类命令才调小 `priority` 并说明理由。
 - **改配置键同改四处**：锅巴 field、`defSet` 模板变量、`DEFAULT_CONFIG`、`config.yaml.example`。
-- **依赖只声明框架没有的**（只有 `jszip`）；**端口现要**（`freePort()`）；**读表只一条路**（`openWorkbook()`）。
+- **依赖只声明框架没有的**（运行时只有 `jszip`）；`yaml` 由框架提供，测试要读配置模板时用它，所以放在
+  `devDependencies`（`npm install` 会一起装，CI 才能独立跑）；**端口现要**（`freePort()`）；**读表只一条路**（`openWorkbook()`）。
 - **同一张表只允许一个写者**；编辑器用 TRSS 的 `init`、`addCleanup`、`Bot.once("exit")`。
 - **断言必须能真的失败**：新增套件先还原被修的代码确认转红，再恢复入库。
 
