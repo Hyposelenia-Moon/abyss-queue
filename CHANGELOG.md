@@ -1,3 +1,9 @@
+## 4.34.3 · 2026-12-13
+
+- `02-permission` 先 `ensureStartTable()`：主人那条会进 `manualClear`，缺表时被 `clear()` 的 catch 接住回「手动清榜没成功」，断言虽仍成立但那不是权限拒绝、测到的是失败路径。
+- `01-smoke` 不再把「必须出图」钉死：插件自己就把「出图失败 → 退纯文本」当正常降级，出图还依赖框架现下 Chromium（Linux 两个矩阵已通过、Windows 仍红，差异就在渲染器）。改为断言「有回复 + 不许报错 + 没出图时必须是帮助文本兜底」。
+- 本地用**真 TRSS**（`zkteco-home/redis-windows` 8.12.0，摘要与公共侧一致）+ **真 OneBot v11** 跑通了完整链路：`pnpm test` 74/74、e2e 9 项断言全过（帮助出图、权限拒绝、关注链路、读表三连）。踩到两个只在真框架里才暴露的点，写进 `docs/测试.md`：① OneBot 必须先发 `meta_event`/`lifecycle` 把 bot 注册进 `Bot.uin`，否则框架「找不到对应Bot，忽略消息」；② `group.yaml` 的 `onlyReplyAt` 必须为 0，否则群消息不处理。
+
 ## 4.34.2 · 2026-12-13
 
 - 修复 CI 的公共框架作业四个矩阵仍然全红（4.34.1 没修对根因）：公共侧的 `Run CI` 只跑 `npm install`，而本仓库从没在 `package.json` 里声明过 `yaml`——它一直靠 Yunzai 框架提供。可 `test/_helper.mjs` 顶层就 `import YAML from "yaml"`，那是**所有套件的公共设施**，于是干净检出上 `pnpm test` 直接 `ERR_MODULE_NOT_FOUND`、`exit 1`。原有的自建 `test-xlsx` job 之所以一直绿，是因为它自己补了一句 `npm install --no-save yaml`，把这个缺口挡住了。
