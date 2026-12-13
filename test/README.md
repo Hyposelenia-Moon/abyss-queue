@@ -93,6 +93,8 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 
 ### 编辑器（`editor/test/`）
 
+`data-confinement.test.mjs` 在 `test/.test-tmp/` 下创建独立插件副本，只复制示例配置，沿用插件与框架的依赖查找路径。越界样本留在系统临时目录。运行 `node test/run.mjs data-confinement` 可单独复测。若编辑器启动失败，先看 CI 制品 `unit.log` 中第一条失败断言的子进程输出。
+
 | 套件 | 覆盖 |
 | --- | --- |
 | `editor.test.mjs` | 端到端：字段与下拉、口令与身份签名、白名单权限、完成情况锁定、本人只能填两档、写入校验、健康检查 |

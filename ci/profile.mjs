@@ -58,9 +58,7 @@ export default {
    * 注入给 bot 与 `pnpm test` 子进程的环境变量。
    *
    * `ABYSS_TEST_TIMEOUT_MS`：单套回归的上限（`test/run.mjs` 读它，默认 120 秒）。
-   * GitHub 的 Windows runner 比本地慢不少（同一份代码本地约 100 秒跑完 74 套，
-   * runner 上要 165 秒），按 120 秒/套卡边时慢的那个套件会被超时杀掉、整轮判红——
-   * 那不是断言失败，是机器慢。这里给到 240 秒，留足余量。
+   * CI 为单个套件预留 240 秒，整轮用时不能用于判断某个套件是否超时。
    */
   env: {
     ABYSS_TEST_TIMEOUT_MS: "240000",
