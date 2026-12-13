@@ -1,3 +1,8 @@
+## 4.34.5 · 2026-12-13
+
+- `ci/profile.mjs` 注入 `ABYSS_TEST_TIMEOUT_MS=240000`：给单个套件预留 240 秒。**当时的判断「Windows runner 慢导致超时被杀」是错的**——真因见 4.34.6（`editor/test/data-confinement.test.mjs` 的临时副本解析不到被提升到框架根的依赖）。这个超时保留：它本身无害，对慢机器仍有意义。
+- 该变量走公共侧契约的 `profile.env` 注入（同一个对象也会传给 bot 进程），已用上游 `loadProfile()` 校验通过。
+
 ## 4.34.3 · 2026-12-13
 
 - `02-permission` 先 `ensureStartTable()`：主人那条会进 `manualClear`，缺表时被 `clear()` 的 catch 接住回「手动清榜没成功」，断言虽仍成立但那不是权限拒绝、测到的是失败路径。
