@@ -1,3 +1,10 @@
+## 4.34.7 · 2026-12-14
+
+- 修复首次启动生成的编辑器凭据要重启才生效：`components/config.js` 在 ESM 导入时就缓存了配置，那时 `editor.token` / `editor.sign_key` 还是空；`bootstrap()` 随后生成并写盘，但内存里仍是旧值，而编辑器初始化会复制这份配置。改为写盘成功后调 `reloadConfig()`（`Object.assign` 原地更新，所有持有引用的模块都能看到新值）。
+- 守卫：只在「写入的正是当前生效那份配置」时才重载（`path.resolve` 比对 `bootstrap` 的 `configPath` 与 `resolveConfigPath()`），避免测试重定向到临时配置时误触发。生产路径下 `index.js` 不传 `root`，两者恒等，守卫必然放行。
+- 回归：`test/bootstrap.test.mjs` 新增 1 条（11 → 12），循环覆盖「都不填 / 手填 token / 手填 sign_key」三种情况，每次先 `reloadConfig()` 模拟「导入时读到旧配置」再 `bootstrap()`，并断言 `anchor_live.enable` 这类已关闭功能不受影响。变异验证：去掉 `reloadConfig()` ⇒ 该条立刻转红。
+- 文档：`README.md` 安装步骤改成「凭据自动补齐并在本次启动生效，已有值保留」；`test/README.md` 的套件说明同步。顺带补上两个文件缺失的末尾换行。
+
 ## 4.34.6 · 2026-12-14
 
 - 修复编辑器数据目录测试在依赖由上层工作区提供时无法启动临时副本的问题。越界拒绝、真实写表、版本、绑定与锁的检查均保留。
