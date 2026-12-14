@@ -11,6 +11,7 @@ import {
   readEditorKeys,
 } from "../components/bootstrap.js"
 import { createChecker } from "./_helper.mjs"
+import { config, reloadConfig } from "../components/config.js"
 
 const { check, finish } = createChecker("启动补齐")
 
@@ -127,6 +128,32 @@ await check("bootstrap：两步一起跑、不抛；第二次跑全跳过", () =
   assert.equal(second.secrets.status, "skip")
   assert.equal(second.whitelist.status, "skip")
   assert.ok(say.some(line => line.level === "info" && /启动补齐/.test(line.text)), "成功没记日志")
+})
+
+await check("首次补齐后编辑器立即能用新凭证，保留手填值和关闭的功能", () => {
+  const previous = process.env.ABYSS_QUEUE_CONFIG
+  process.env.ABYSS_QUEUE_CONFIG = configPath
+  try {
+    for (const keep of ["", "token", "sign_key"]) {
+      const text = keep ? FULL.replace(`${keep}: ""`, `${keep}: "keep-existing"`) : FULL
+      writeConfig(text + "anchor_live:\n  enable: false\n")
+      // 模拟 ESM 导入时先读入缺少凭证的配置，随后由入口调用 bootstrap。
+      reloadConfig()
+      const out = bootstrap({ root, owners: [], say: quiet })
+      assert.equal(out.secrets.status, "done")
+      const disk = readEditorKeys(readConfig()).keys
+      for (const key of ["token", "sign_key"]) {
+        assert.ok(disk[key] && config.editor[key] === disk[key], `首次启动没有加载 editor.${key}`)
+      }
+      if (keep) assert.ok(config.editor[keep] === "keep-existing", "已有凭证被覆盖")
+      assert.equal(config.editor.admin_token, "")
+      assert.equal(config.anchor_live.enable, false)
+    }
+  } finally {
+    if (previous === undefined) delete process.env.ABYSS_QUEUE_CONFIG
+    else process.env.ABYSS_QUEUE_CONFIG = previous
+    reloadConfig()
+  }
 })
 
 await check("patchEditorSecrets：写坏的值读回来必须一致，否则返回 null 不落盘", () => {

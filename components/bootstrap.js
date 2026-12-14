@@ -5,9 +5,10 @@
  * 写完以后每次启动都只是读一下，不再碰配置文件——主人手改过的值不会被覆盖。
  */
 import fsSync from "node:fs"
+import path from "node:path"
 import { randomBytes } from "node:crypto"
 import YAML from "yaml"
-import { pluginRoot } from "./config.js"
+import { pluginRoot, reloadConfig, resolveConfigPath } from "./config.js"
 import { log } from "./logger.js"
 
 const SECRET_KEYS = ["token", "sign_key"]
@@ -161,7 +162,12 @@ export function bootstrap({ fs = fsSync, root = pluginRoot, owners = globalThis.
   const dataDir = `${root}/data`
   const out = {}
   try {
-    out.secrets = ensureEditorSecrets({ fs, configPath: `${root}/config/config.yaml` })
+    const configPath = path.join(root, "config", "config.yaml")
+    out.secrets = ensureEditorSecrets({ fs, configPath })
+    // 配置在导入时已缓存。编辑器 init 会复制这份配置，不能等文件监听启动后再更新。
+    if (out.secrets.status === "done" && path.resolve(configPath) === path.resolve(resolveConfigPath())) {
+      reloadConfig()
+    }
   } catch (err) {
     out.secrets = failed(`${err?.message ?? err}`)
   }

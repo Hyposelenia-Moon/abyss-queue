@@ -84,7 +84,7 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 
 | 套件 | 覆盖 |
 | --- | --- |
-| `bootstrap.test.mjs` | 启动补齐：`editor.token` / `sign_key` 为空才生成、**只改那两行**、手填值不覆盖、整行缺失按缩进插回；白名单首写（过滤非 QQ、去重、已有 owner 不覆盖、坏 JSON 不覆盖）；第二次启动逐字节不变 |
+| `bootstrap.test.mjs` | 启动补齐：`editor.token` / `sign_key` 为空才生成，首次启动即生效，手填值与已关闭功能保留，整行缺失按缩进插回。白名单首写过滤非 QQ、去重，已有 owner 和坏 JSON 不覆盖。第二次启动逐字节不变 |
 | `editor-host.test.mjs` | 独立回环监听、鉴权、首次报名查本人游戏名、合成表、限流、热更新回滚、重启和资源回收 |
 | `guoba.test.mjs` | 锅巴三段式配置：模板 `${变量}` 与 `CONFIG_FIELDS` 一一对应、三份结构一致、真往返、注释按模板保留 |
 | `roster.test.mjs` | 机器人推群成员名单：签名身份、成员映射、空名单不推；成员来源逐个试、空就换下一个，全空时报错带群号与各来源形状 |
