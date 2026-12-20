@@ -1,3 +1,10 @@
+## 4.34.8 · 2026-12-20
+
+- 清理废弃配置键退役后的残留：删掉死配置 `snapshot_backup.enable` 与 `config.backupDir`（含套件变量 `ABYSS_QUEUE_BACKUP_DIR`），`config/config.yaml.example` 与 `defSet/config.yaml` 的整段注释、`guoba/advanced.js` 的「本地备份云端快照」开关与 `guoba/index.js` 的 `PANEL_FIELDS` 一并删除；移除 `guoba/connection.js` 两个没有 `field` 的孤儿控件（「快照缓存有效期」「拉取超时」）。
+- 修复 `roster.group` 在锅巴面板上退化成多选：锅巴 `GSelectGroup` 认的是 `single: true`，原来的 `multiple: false` 被忽略；`buildConfig()` 把数组形态归一成第一个群号（空数组归空串）。
+- 同步 `apps/queue.js` 的改名日志文案（「打开编辑器时会自动同步」）与 `docs/开发说明.md` 的 `notify.*` 配置表。
+- 回归：`test/guoba.test.mjs` 新增 4 条（单选字段、无 field 的孤儿控件、数组取首、空数组归空），该套件断言 88 项；全量 74 套通过。逐条验证能失败：把 `single` 改回 `multiple`、去掉数组归一、临时加一个无 field 控件，三条分别转红后还原。
+
 ## 4.34.7 · 2026-12-14
 
 - 修复首次启动生成的编辑器凭据要重启才生效：`components/config.js` 在 ESM 导入时就缓存了配置，那时 `editor.token` / `editor.sign_key` 还是空；`bootstrap()` 随后生成并写盘，但内存里仍是旧值，而编辑器初始化会复制这份配置。改为写盘成功后调 `reloadConfig()`（`Object.assign` 原地更新，所有持有引用的模块都能看到新值）。

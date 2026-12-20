@@ -305,7 +305,7 @@ export class AbyssQueueQuery extends AppBase {
     for (const r of view.renames ?? [])
       log(
         "info",
-        `[abyss-queue] QQ ${qq} 的群名片与表里昵称不一致：${r.sheet} 第 ${r.row} 行「${r.from}」→「${r.to}」（插件不写表，云端编辑器会自动同步）`,
+        `[abyss-queue] QQ ${qq} 的群名片与表里昵称不一致：${r.sheet} 第 ${r.row} 行「${r.from}」→「${r.to}」（打开编辑器时会自动同步）`,
       )
     let dirty = false
     for (const b of view.binds ?? []) {

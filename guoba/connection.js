@@ -55,9 +55,9 @@ export function getSchema() {
     {
       field: "roster.group",
       label: "群成员名单来源群",
-      bottomHelpMessage: "从这个群拉成员名单，给编辑器当「群昵称候选」，并按 QQ 对账（改名同步 / 退群删行）。留空 = 关闭",
+      bottomHelpMessage: "从这个群拉成员名单，给编辑器当「群昵称候选」，并按 QQ 对账（改名同步 / 退群删行）。只填一个群；留空 = 关闭",
       component: "GSelectGroup",
-      componentProps: { multiple: false, placeholder: "选择一个群" },
+      componentProps: { single: true, placeholder: "选择一个群" },
     },
     {
       field: "roster.cron",
@@ -139,19 +139,6 @@ export function getSchema() {
         "auto（推荐）：装了 LinkFlow 3.3.0+ 就复用它缓存的直播数据，没有就自己查 B 站；self：只用本插件查；linkflow：优先 LinkFlow（桥接没就绪时仍退回自己查）。填别的值按 auto 处理",
       component: "Input",
       componentProps: { placeholder: "auto / self / linkflow" },
-    },
-    { label: "高级（一般不用改）", component: "Divider" },
-    {
-      label: "快照缓存有效期（毫秒）",
-      bottomHelpMessage: "这期间连续命令不再重复拉云端。默认 30000（30 秒）",
-      component: "InputNumber",
-      componentProps: { min: 0, step: 1000, placeholder: "30000" },
-    },
-    {
-      label: "拉取超时（毫秒）",
-      bottomHelpMessage: "单次拉云端快照的超时。默认 15000（15 秒）",
-      component: "InputNumber",
-      componentProps: { min: 1000, step: 1000, placeholder: "15000" },
     },
   ]
 }

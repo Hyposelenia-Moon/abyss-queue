@@ -145,7 +145,6 @@ const PANEL_FIELDS = [
   "render_image",
   "render_scale",
   "footer.html",
-  "snapshot_backup.enable",
 ]
 
 const gitHead = () => {

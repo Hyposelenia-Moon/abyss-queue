@@ -62,7 +62,7 @@ export async function ensureEnv({
   /** 必须在任何插件模块被求值之前设置 */
   process.env.ABYSS_QUEUE_CONFIG = config
   /**
-   * 套件的数据全在系统临时目录里（绑定 / 表副本 / 快照备份 / 进度快照）：
+   * 套件的数据全在系统临时目录里（绑定 / 表副本 / 进度快照）：
    * 生产口径要求"数据只待在插件目录内"，所以这里显式打开套件专用的放行开关
    * （见 components/config.js 的 confineDataPath 与 editor/test/data-confinement.test.mjs）。
    *
@@ -87,12 +87,6 @@ export async function ensureEnv({
   process.env.ABYSS_QUEUE_ANCHOR_LIVE_FILE ||= path.join(dir, "anchor-live.json")
   process.env.ABYSS_QUEUE_LIVE_ALERTS_FILE ||= path.join(dir, "live-alerts.json")
   /**
-   * 快照备份也要指到临时目录：套件经 `index.js` 拉一次云端快照，`model/local.js` 就会往
-   * `config.backupDir` 写一份——不指的话落点是仓库 `data/backup`（跑一次套件脏一次仓库）。
-   * 已经自己指定过的套件（`backup.test.mjs` 等要断言保留策略，各用各的目录）保持原值。
-   */
-  process.env.ABYSS_QUEUE_BACKUP_DIR ||= path.join(dir, "backup")
-  /**
    * 重启标记：`boot()` 的退出钩子在**子进程退出时**写下它，不重定向就会落进仓库 `data/`
    * （`bootstrap.test.mjs` / `workflow.test.mjs` import `index.js` 就会触发）。
    * 兜底值由 `_helper.mjs` 在模块求值时设好了（那才是每个套件都会跑到的位置），
@@ -114,8 +108,6 @@ export async function ensureEnv({
   const live = reloadConfig()
   if (path.resolve(live.storePath) !== path.resolve(store))
     throw new Error(`隔离失败：绑定仍指向 ${live.storePath}，而非 ${store}`)
-  if (path.resolve(live.backupDir) !== path.resolve(process.env.ABYSS_QUEUE_BACKUP_DIR))
-    throw new Error(`隔离失败：快照备份仍指向 ${live.backupDir}，而非 ${process.env.ABYSS_QUEUE_BACKUP_DIR}`)
   if (path.resolve(live.adminsPath) !== path.resolve(process.env.ABYSS_QUEUE_ADMINS_FILE))
     throw new Error(`隔离失败：白名单仍指向 ${live.adminsPath}，而非 ${process.env.ABYSS_QUEUE_ADMINS_FILE}`)
   if (live.editor?.public_url !== EDITOR_URL)

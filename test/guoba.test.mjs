@@ -31,7 +31,6 @@ const topKeys = obj => Object.keys(obj).sort()
 const DERIVED_KEYS = [
   "storePath",
   "notifyStatePath",
-  "backupDir",
   "xlsxPath",
   "adminsPath",
   "managerLinkPath",
@@ -144,7 +143,6 @@ console.log("\n【3】往返：刁钻的值渲染后解析回来，值与类型�
     /** 多行 HTML：必须仍是单行 YAML 标量，解析回来还是多行 */
     "footer.html":
       '<div>© 2026 <a href="https://github.com/Hyposelenia-Moon">砚秋</a> &amp; <a href="https://github.com/AxiuCN">云舟</a></div>\n<div>京ICP备2026xxxxxx号-1</div>',
-    "snapshot_backup.enable": true,
   }
   const text = renderDefSet(tricky)
   const back = YAML.parse(text)
@@ -233,6 +231,17 @@ console.log("\n【5】锅巴 schema 的契约")
     const unknown = [...new Set(schemas.map(s => s.component))].filter(c => c && !GUOBA_COMPONENTS.includes(c))
     if (unknown.length) throw new Error(`锅巴没有这些组件：${unknown.join("、")}——先去看锅巴的组件注册表`)
   })
+  check("群成员名单来源群是单选（锅巴 GSelectGroup 认的是 single:true，不认 multiple:false）", () => {
+    const item = schemas.find(s => s.field === "roster.group")
+    if (!item) throw new Error("没有 roster.group 字段")
+    if (item.component !== "GSelectGroup") throw new Error(`component=${item.component}`)
+    if (item.componentProps?.single !== true)
+      throw new Error(`componentProps=${JSON.stringify(item.componentProps)}——多选会把配置写成数组`)
+  })
+  check("schema 里没有缺 field 的孤儿控件（锅巴保存不认无 field 的项）", () => {
+    const bad = schemas.filter(s => s.component && s.component !== "SOFT_GROUP_BEGIN" && s.component !== "Divider" && !s.field)
+    if (bad.length) throw new Error(`没有 field：${bad.map(s => s.label ?? s.component).join("、")}`)
+  })
   // 锅巴前端渲染插件配置前会先造一个名为"默认"的页签，然后顺序扫 schemas，遇到 `SOFT_GROUP_BEGIN`
   check("第一个 schema 是分组标记（有字段排在它前面就会多出一个「默认」页签）", () => {
     if (schemas[0]?.component !== "SOFT_GROUP_BEGIN")
@@ -269,6 +278,31 @@ console.log("\n【5】锅巴 schema 的契约")
       throw new Error(`面板值 ${data["notify.crons.progress"]} ≠ 配置 ${config.notify.crons.progress}`)
     if (/\$\{/.test(JSON.stringify(data))) throw new Error("面板数据里带了未替换的占位符")
   })
+}
+
+console.log("\n【5.1】roster.group 写成数组时归一成单个群号（旧面板多选遗留）")
+{
+  const { reloadConfig } = await import("../components/config.js")
+  const file = path.join(ENV.dir, "array-group.yaml")
+  const before = process.env.ABYSS_QUEUE_CONFIG
+  const groupOf = text => {
+    fs.writeFileSync(file, text, "utf8")
+    return reloadConfig().roster.group
+  }
+  process.env.ABYSS_QUEUE_CONFIG = file
+  try {
+    check("数组取第一个群号（与模板的标量、面板单选一致）", () => {
+      const got = groupOf("roster:\n  group: [123456789, 987654321]\n")
+      if (got !== "123456789") throw new Error(`实得 ${JSON.stringify(got)}`)
+    })
+    check("空数组归成空串（= 关闭群名单）", () => {
+      const got = groupOf("roster:\n  group: []\n")
+      if (got !== "") throw new Error(`实得 ${JSON.stringify(got)}`)
+    })
+  } finally {
+    process.env.ABYSS_QUEUE_CONFIG = before
+    reloadConfig()
+  }
 }
 
 console.log("\n【6】字体随源码分发（不下载、不缓存、没有配置项）")
@@ -520,7 +554,7 @@ console.log("\n【9】面板读写链：读文件、读写同源、写完热重�
     await put({ "editor.token": "token-after-partial-save" })
     const after = YAML.parse(fs.readFileSync(panelFile, "utf8"))
     /** 只比两边都真实存在的键：临时夹具里可能本来就没有某个段 */
-    for (const key of ["anchor_aliases", "notify", "roster", "snapshot_backup", "default_sheet", "render_scale"])
+    for (const key of ["anchor_aliases", "notify", "roster", "default_sheet", "render_scale"])
       if (key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key]))
         throw new Error(`${key} 被改动了：${JSON.stringify(before[key])} → ${JSON.stringify(after[key])}`)
     if (after.editor.bind !== "::1" || after.editor.port !== 17788 || after.editor.trusted_proxies?.[0] !== "::1")

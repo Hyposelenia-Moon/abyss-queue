@@ -46,9 +46,6 @@ export const DEFAULT_CONFIG = {
     sign_key: "",
     admin_token: "",
   },
-  snapshot_backup: {
-    enable: true,
-  },
   default_sheet: "幽境危战",
   roster: {
     group: "",
@@ -126,6 +123,8 @@ let warnedLegacySchedule = false
 
 function buildConfig(user) {
   const config = merge(DEFAULT_CONFIG, user)
+  /** 锅巴 GSelectGroup 默认多选（单选要 single:true），旧配置/旧面板可能把群号写成数组：归一成第一个群号 */
+  if (Array.isArray(config.roster?.group)) config.roster = { ...config.roster, group: String(config.roster.group[0] ?? "") }
   if (!warnedLegacySchedule) {
     const legacy = []
     if (user?.notify && Object.hasOwn(user.notify, "cron")) legacy.push("notify.cron")
@@ -139,7 +138,6 @@ function buildConfig(user) {
   }
   config.storePath = atData("bindings.json")
   config.notifyStatePath = atData("progress.json")
-  config.backupDir = atData("backup")
   config.adminsPath = atData("abyss-editor-admins.json")
   config.managerLinkPath = atData("manager-link.json")
   config.rosterPath = atData("roster.json")
@@ -154,8 +152,6 @@ function buildConfig(user) {
       config.storePath = confineDataPath("ABYSS_QUEUE_STORE_FILE", env("ABYSS_QUEUE_STORE_FILE"), "data/bindings.json")
     if (env("ABYSS_QUEUE_STATE_FILE"))
       config.notifyStatePath = confineDataPath("ABYSS_QUEUE_STATE_FILE", env("ABYSS_QUEUE_STATE_FILE"), "data/progress.json")
-    if (env("ABYSS_QUEUE_BACKUP_DIR"))
-      config.backupDir = confineDataPath("ABYSS_QUEUE_BACKUP_DIR", env("ABYSS_QUEUE_BACKUP_DIR"), "data/backup")
     if (env("ABYSS_QUEUE_ADMINS_FILE"))
       config.adminsPath = confineDataPath("ABYSS_QUEUE_ADMINS_FILE", env("ABYSS_QUEUE_ADMINS_FILE"), "data/abyss-editor-admins.json")
     if (env("ABYSS_QUEUE_MANAGER_LINK_FILE"))
@@ -196,7 +192,6 @@ function buildConfig(user) {
   } else {
     config.xlsxPath = ""
   }
-  if (config.snapshot_backup?.enable === false) config.backupDir = ""
   return config
 }
 
@@ -285,7 +280,6 @@ export const CONFIG_FIELDS = [
   "attack_versions",
   "footer.html",
   "roster.cron",
-  "snapshot_backup.enable",
 ]
 
 export const CROSS_LAYER_FIELDS = ["footer.html"]
