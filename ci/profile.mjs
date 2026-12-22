@@ -62,6 +62,11 @@ export default {
    */
   env: {
     ABYSS_TEST_TIMEOUT_MS: "240000",
+    // 编辑器在首条消息之前挂载，必须和机器人从启动起共用安装副本内的合成表。
+    ABYSS_QUEUE_TEST_PATHS: "1",
+    ABYSS_EDITOR_TEST_PATHS: "1",
+    ABYSS_QUEUE_XLSX_PATH: "test/e2e/fixture/queue.xlsx",
+    ABYSS_EDITOR_FILE: "${APP_ROOT}/plugins/abyss-queue/test/e2e/fixture/queue.xlsx",
   },
 
   e2e: {

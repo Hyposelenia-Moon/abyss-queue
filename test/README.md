@@ -31,14 +31,21 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 
 | 文件 | 验什么 |
 |---|---|
-| `01-smoke.e2e.mjs` | 插件被框架加载、`#排队帮助` 出图（渲染器可用） |
-| `02-permission.e2e.mjs` | `#排队同步名单` 对普通成员拒绝、对主人放行 |
-| `03-follow.e2e.mjs` | `#关注` / `#爱播` / `#取关` 的登记与拒绝分支不留副作用 |
-| `04-read-table.e2e.mjs` | 落起始表后 `#排队 <榜>` / `#排队` / `#排队 1` 能读到表 |
+| `01-smoke.e2e.mjs` | 帮助命令回复图片或文本 |
+| `02-permission.e2e.mjs` | 普通成员被拒，主人清榜必须收到业务成功回执 |
+| `03-follow.e2e.mjs` | 关注不存在的主播不会改变关注状态 |
+| `04-read-table.e2e.mjs` | 单榜、总览与序号查询 |
+| `05-sheet-range.e2e.mjs` | 越界榜号列出可用榜单 |
+| `06-clear-args.e2e.mjs` | 主人漏填或填错榜名时提示可选榜单 |
+| `07-clear-once.e2e.mjs` | 清榜同一轮次不重复执行 |
+| `08-insert-denied.e2e.mjs` | 普通成员插队被拒且顺序不变 |
+| `09-leave-twice.e2e.mjs` | 本人退队后重复退队不影响下一位 |
+| `10-leave-duplicate.e2e.mjs` | 重名且未绑定时保留两条报名 |
+| `11-leave-done.e2e.mjs` | 已完成记录拒绝退队 |
+| `12-leave-all.e2e.mjs` | 退全部只删除本人未完成的报名 |
 
-写新场景时必读 `docs/测试.md` 的「e2e 场景的边界」，四条硬约束都在那儿（`match` 只吃文本段、
-`#排队 <不存在的榜>` 不命中规则、插件不会自动生成起始表、场景共享 bot 进程且按文件名排序）。
-公共设施在 `test/e2e/_helper.mjs`：断言工具 + `ensureStartTable()` + 固定身份常量。
+写新场景时先读 `docs/测试.md` 的「e2e 场景的边界」。公共身份和断言在 `test/e2e/_helper.mjs`，
+合成表操作在 `test/e2e/_table.mjs`。
 
 
 ## 套件
