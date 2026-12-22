@@ -4,8 +4,7 @@
  * 场景跑在**真实 TRSS** 里：真 Redis、真 OneBot v11 连接、真消息收发。
  * 这里只放两件事：
  *   1. 断言小工具（失败要抛，不能只打印）；
- *   2. 表准备——abyss-queue 的读表要求 `data/queue.xlsx` 存在，空框架里没有，
- *      所以每个用到表的场景自己先落一份起始表。
+ *   2. 校验框架内的起始表。
  *
  * 契约见 https://github.com/AxiuCN/Yunzai-Plugin-CI/blob/main/docs/契约.md
  */
@@ -26,32 +25,10 @@ export function assert(cond, message) {
 /** 插件在框架里的安装目录名（取 `package.json` 的 name） */
 export const PLUGIN_INSTALL_DIR = "abyss-queue"
 
-/**
- * 把仓库自带的 `resources/空模板.xlsx` 落成 `plugins/abyss-queue/data/queue.xlsx`。
- *
- * 为什么必须做：插件**不会**自动生成起始表——`editor/config.js` 在「表与 queue.json
- * 都不存在」时拒绝提供编辑器服务，`model/json-table.js` 的 bootstrap 也要读这份镜像。
- * 空模板里三张榜的表头、下拉、主播区都是齐的，足够跑查询类命令。
- *
- * **父目录要自己建**：`data/` 在 `.gitignore` 里，CI 检出后整个目录都不存在，
- * 而公共侧的 `framework.writeFile` 是裸 `fs.writeFileSync`（不建父目录），
- * 直接写会抛 `ENOENT`。本机因为跑过套件、`data/` 恰好在，所以本地复现不出来。
- *
- * 幂等：已经存在就不覆盖（同一场景重跑、或别的场景先落过）。
- *
- * @param {{ framework: { writeFile: (rel: string, data: any) => void, root: string } }} ctx
- * @returns {boolean} 本次是否真的写了
- */
+/** 主表必须随插件安装，等消息进来才创建会错过编辑器初始化。 */
 export function ensureStartTable({ framework }) {
-  const rel = path.posix.join("plugins", PLUGIN_INSTALL_DIR, "data", "queue.xlsx")
-  const absolute = path.join(framework.root, rel)
-  /** 已经有了就别覆盖：场景按文件名顺序跑，前一个可能已经落过 */
-  if (fs.existsSync(absolute)) return false
-  /** 父目录可能整条不存在（CI 检出后没有 `data/`），先建出来再写 */
-  fs.mkdirSync(path.dirname(absolute), { recursive: true })
-  const source = path.join(import.meta.dirname, "..", "..", "resources", "空模板.xlsx")
-  framework.writeFile(rel, fs.readFileSync(source))
-  return true
+  const file = path.join(framework.root, "plugins", PLUGIN_INSTALL_DIR, "test/e2e/fixture/queue.json")
+  assert(fs.existsSync(file), "安装副本缺少合成起始表")
 }
 
 /**

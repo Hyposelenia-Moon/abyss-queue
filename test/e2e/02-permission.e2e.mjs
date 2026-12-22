@@ -16,11 +16,7 @@ import { GROUP, MASTER, MEMBER_A, ensureStartTable, assert } from "./_helper.mjs
 export const meta = { name: "权限：清榜拒绝普通成员、放行主人" }
 
 export default async function ({ peer, framework, log }) {
-  /**
-   * 先落起始表：主人那条会走到 `manualClear`，缺表时会抛错被 `clear()` 的 catch 接住、
-   * 回「手动清榜没成功」。断言虽然仍成立（那不是权限拒绝），但测到的是失败路径而不是业务分支，
-   * 落表之后才是真的在验「权限放行后能进到清榜逻辑」。
-   */
+  // 缺表或编辑器未就绪会返回失败提示，不能把它当成放行成功。
   ensureStartTable({ framework })
 
   /** 普通成员：必须被拒 */
@@ -32,19 +28,11 @@ export default async function ({ peer, framework, log }) {
     `普通成员竟然没被拒：${denied.text}`,
   )
 
-  /**
-   * 主人：必须放行到业务分支。
-   *
-   * 不断言「清榜完成 N 行」——那取决于表里有没有数据、这一轮清没清过；
-   * 这里只断言**不再出现权限拒绝**，也就是权限判断确实按 isMaster 放行了。
-   * 主人这条会走到 `manualClear`，缺表时会抛错被 `clear()` 自己的 catch 接住、
-   * 回「手动清榜没成功，请稍后再试。」——那也不是权限拒绝，断言依然成立。
-   */
   await peer.sendGroupMessage({ group: GROUP, user: MASTER, text: "#清榜 剧诗" })
   const allowed = await peer.expectGroupReply({ group: GROUP })
   log.info("主人的回复", allowed.text)
   assert(
-    !/只有主人或白名单管理员/.test(String(allowed.text ?? "")),
-    `主人竟然被权限闸拦住了：${allowed.text}`,
+    /手动清榜完成|这一轮已经清过了/.test(String(allowed.text ?? "")),
+    `主人清榜未获成功回执：${allowed.text}`,
   )
 }

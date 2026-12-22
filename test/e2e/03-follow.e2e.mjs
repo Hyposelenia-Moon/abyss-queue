@@ -1,20 +1,9 @@
 /**
- * 关注链路：`#关注` → `#爱播` → `#取关`，纯文本回复。
- *
- * 为什么挑这一组：`apps/follow.js` 的这三个命令回复都是**文本**
- * （公共侧的 `match` 只吃文本段，图片消息 text 为空，正则永远不命中）。
- * 同时它们覆盖了「每人只能关注一位」这条业务口径——第二次关注要换成新的那位。
- *
- * 用 `MEMBER_B` 而不是 `MEMBER_A`：别的场景可能也在动 MEMBER_A 的关注状态，
- * 各自用一个身份就不会互相踩（场景共享同一个 bot 进程，按文件名顺序跑）。
- *
- * **先落起始表**：`#关注 <名字>` 要调 `this.models()` 读表（见 `apps/follow.js`
- * 的 `follow()`），缺表时 `model/json-table.js` 会抛「表格文件不存在」，
- * 回复变成 `出错了：…`。本文件排在 04 之前，所以必须自己先落表。
+ * 不存在的主播不能留下关注记录，使用独立成员检查拒绝前后的状态。
  */
 import { GROUP, MEMBER_B, ensureStartTable, assert } from "./_helper.mjs"
 
-export const meta = { name: "关注：登记 / 查看 / 取消" }
+export const meta = { name: "关注：拒绝不存在的主播且不留记录" }
 
 export default async function ({ peer, framework, log }) {
   ensureStartTable({ framework })
