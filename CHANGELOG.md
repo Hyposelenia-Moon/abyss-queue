@@ -1,3 +1,10 @@
+## 4.34.9 · 2026-12-24
+
+- 合并 PR #5（`test/extra-e2e-coverage`，来自 `FurinaWai77`）：e2e 场景从 4 个扩到 12 个。新增 `05-sheet-range`（越界榜号）、`06-clear-args`（清榜缺参/错榜名）、`07-clear-once`（同轮不重复清榜）、`08-insert-denied`（普通成员插队被拒且顺序不变）、`09-leave-twice`（本人退队后重复退队）、`10-leave-duplicate`（重名且未绑定时保留两条报名）、`11-leave-done`（已完成记录拒绝退队）、`12-leave-all`（退全部只删本人未完成报名）。`02-permission` 收紧为主人必须收到 `/手动清榜完成|这一轮已经清过了/`，不再把「手动清榜没成功」当成通过。
+- e2e 的表改由启动期就位：`ci/profile.mjs` 的 `env` 把机器人与进程内编辑器一起指向安装副本的 `test/e2e/fixture/queue.json`（`ABYSS_QUEUE_TEST_PATHS` / `ABYSS_EDITOR_TEST_PATHS` / `ABYSS_QUEUE_XLSX_PATH` / `ABYSS_EDITOR_FILE`）；`ensureStartTable()` 从「落一份空模板」改为只校验合成表存在；新增 `test/e2e/_table.mjs` 的 `withRows()` 在回执后回读名单并还原主表与镜像。
+- 文档：`docs/测试.md` 的「e2e 场景的边界」与 `test/README.md` 场景表同步到 12 个场景。
+- 评审：PR 分支 CI 7 个 job 全 success；base 与 main HEAD 一致（`f70ebb3`）；未改业务实现。
+
 ## 4.34.8 · 2026-12-20
 
 - 清理废弃配置键退役后的残留：删掉死配置 `snapshot_backup.enable` 与 `config.backupDir`（含套件变量 `ABYSS_QUEUE_BACKUP_DIR`），`config/config.yaml.example` 与 `defSet/config.yaml` 的整段注释、`guoba/advanced.js` 的「本地备份云端快照」开关与 `guoba/index.js` 的 `PANEL_FIELDS` 一并删除；移除 `guoba/connection.js` 两个没有 `field` 的孤儿控件（「快照缓存有效期」「拉取超时」）。
