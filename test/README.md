@@ -37,7 +37,7 @@ ABYSS_TEST_TIMEOUT_MS=300000 pnpm test # 单个套件超时（默认 120000）
 | `04-read-table.e2e.mjs` | 单榜、总览与序号查询 |
 | `05-sheet-range.e2e.mjs` | 越界榜号列出可用榜单 |
 | `06-clear-args.e2e.mjs` | 主人漏填或填错榜名时提示可选榜单 |
-| `07-clear-once.e2e.mjs` | 清榜同一轮次不重复执行 |
+| `07-clear-once.e2e.mjs` | 首清移除一条报名，同轮重发保留新报名，逐次核对回执与主表 |
 | `08-insert-denied.e2e.mjs` | 普通成员插队被拒且顺序不变 |
 | `09-leave-twice.e2e.mjs` | 本人退队后重复退队不影响下一位 |
 | `10-leave-duplicate.e2e.mjs` | 重名且未绑定时保留两条报名 |
