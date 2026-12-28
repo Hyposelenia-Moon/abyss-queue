@@ -138,7 +138,7 @@ console.log("【1】数据源：只读 api:1 快照，缺的入口交还自己�
   })
 
   await check("sourceLabel：api:1 桥接 / 未就绪 / 自连", () => {
-    assert.equal(sourceLabel(makeBridge(), "auto"), "LinkFlow（api:1，复用它的轮询）")
+    assert.equal(sourceLabel(makeBridge(), "auto"), "LinkFlow")
     assert.equal(sourceLabel(null, "auto"), "本插件直连 B 站")
     assert.equal(sourceLabel(null, "linkflow"), "LinkFlow 未就绪（本轮直连 B 站）")
     assert.equal(sourceLabel(makeBridge(), "self"), "本插件直连 B 站")

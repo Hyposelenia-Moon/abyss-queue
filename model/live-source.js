@@ -57,7 +57,7 @@ export const sourceMode = () => {
 export const sourceLabel = (bridge = globalThis.LinkFlowLive ?? null, mode = sourceMode()) => {
   if (mode === "self") return "本插件直连 B 站"
   if (!usableBridge(bridge)) return mode === "linkflow" ? "LinkFlow 未就绪（本轮直连 B 站）" : "本插件直连 B 站"
-  return `LinkFlow（api:${num(bridge.api)}，复用它的轮询）`
+  return "LinkFlow"
 }
 
 /**
