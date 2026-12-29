@@ -4,7 +4,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { config } from "../components/config.js"
-import { createChecker } from "./_helper.mjs"
+import { createChecker, installFrameworkStubs } from "./_helper.mjs"
 
 const { check, finish } = createChecker("直播桥接")
 
@@ -93,7 +93,7 @@ const makeFetch = payload => {
 }
 
 const { LiveSource, sourceLabel, sourceMode } = await import("../model/live-source.js")
-const { LiveStatus } = await import("../model/live-status.js")
+const { LiveStatus, liveStatus } = await import("../model/live-status.js")
 const { liveQueueView, liveAnchors, installLiveBridge } = await import("../modules/live-bridge.js")
 
 console.log(`临时目录：${root}\n`)
@@ -361,6 +361,68 @@ console.log("【4】installLiveBridge：挂 api:1，事件记进缓存")
     assert.equal(pending[0].roomId, "1960")
     assert.equal(pending[0].uid, "1001")
   })
+}
+
+console.log("【5】#排队直播状态：只列本轮成功更新的来源")
+{
+  installFrameworkStubs()
+  const { AbyssLiveStatus } = await import("../apps/live.js")
+  const app = new AbyssLiveStatus()
+  const saved = { file: liveStatus.file, state: liveStatus.state, fetchImpl: liveStatus.fetchImpl }
+  const savedBridge = globalThis.LinkFlowLive
+  const savedConfig = config.anchor_live
+  const bridge = makeBridge()
+  const first = room(1001, 2002, 1)
+  const second = room(2002, 3003, 0)
+  const direct = {
+    1001: { room_id: 2002, live_status: 0 },
+    2002: { room_id: 3003, live_status: 1 },
+  }
+  const show = async (rooms, data, byRoom = {}) => {
+    bridge.setSnapshot({ rooms, byRoom })
+    liveStatus.fetchImpl = makeFetch(data).fetchImpl
+    app.__replies = []
+    await app.showLiveStatus()
+    return app.__replies[0]
+  }
+  try {
+    config.anchor_live = { enable: true, source: "auto" }
+    globalThis.LinkFlowLive = bridge
+    liveStatus.file = path.join(root, "command-live.json")
+    liveStatus.state = null
+    app.models = uidModels
+    await check("快照全命中时保持简短的 LinkFlow 标签", async () => {
+      const reply = await show({ 1001: first, 2002: second }, {})
+      assert.match(reply, /数据源：LinkFlow\n云舟：直播中\n雪见：未开播/)
+    })
+    await check("快照只命中一位，回执列出两种来源", async () => {
+      const reply = await show({ 1001: first }, { 2002: direct[2002] })
+      assert.match(reply, /数据源：LinkFlow、直连 B 站\n云舟：直播中\n雪见：直播中/)
+    })
+    await check("桥接可用但快照全缺时只标直连 B 站", async () => {
+      const reply = await show({}, direct)
+      assert.match(reply, /数据源：本插件直连 B 站\n云舟：未开播\n雪见：直播中/)
+    })
+    await check("刷新失败保留缓存，不沿用上一轮来源", async () => {
+      await show({}, direct)
+      const reply = await show({}, {})
+      assert.match(reply, /以下状态包含缓存/)
+      assert.match(reply, /数据源：本轮无更新\n云舟：未开播\n雪见：直播中/)
+    })
+    await check("房间解析后批量覆盖、批量缺失后房间补查，都只标最终状态的来源", async () => {
+      app.models = entryModels
+      const byRoom = { 1960: room(3003, 1960, 1) }
+      const batch = await show({}, { 3003: { room_id: 1960, live_status: 0 } }, byRoom)
+      assert.match(batch, /数据源：本插件直连 B 站\n云舟：未开播/)
+      const recovered = await show({}, {}, byRoom)
+      assert.match(recovered, /数据源：LinkFlow\n云舟：直播中/)
+    })
+  } finally {
+    Object.assign(liveStatus, saved)
+    config.anchor_live = savedConfig
+    if (savedBridge === undefined) delete globalThis.LinkFlowLive
+    else globalThis.LinkFlowLive = savedBridge
+  }
 }
 
 delete globalThis.AbyssQueue
