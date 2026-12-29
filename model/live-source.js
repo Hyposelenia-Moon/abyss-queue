@@ -53,11 +53,19 @@ export const sourceMode = () => {
   return mode === "self" || mode === "linkflow" ? mode : "auto"
 }
 
-/** 面板与 `#排队直播状态` 里显示的取数方式 */
+/** 当前配置与桥接就绪情况对应的取数方式 */
 export const sourceLabel = (bridge = globalThis.LinkFlowLive ?? null, mode = sourceMode()) => {
   if (mode === "self") return "本插件直连 B 站"
   if (!usableBridge(bridge)) return mode === "linkflow" ? "LinkFlow 未就绪（本轮直连 B 站）" : "本插件直连 B 站"
   return "LinkFlow"
+}
+
+/** `#排队直播状态` 只统计本轮成功更新的状态，直连时保留指定桥接未就绪的提示。 */
+export const refreshSourceLabel = sources => {
+  if (!sources.size) return "本轮无更新"
+  if (sources.size > 1) return "LinkFlow、直连 B 站"
+  if (sources.has("linkflow")) return "LinkFlow"
+  return usableBridge(globalThis.LinkFlowLive) ? "本插件直连 B 站" : sourceLabel(null)
 }
 
 /**

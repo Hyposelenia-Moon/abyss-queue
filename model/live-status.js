@@ -17,6 +17,10 @@ const BACKOFF = 30 * 60 * 1000
 const MAX_RESOLVE = 10
 const TIMEOUT = 5000
 
+// 仅标记在本轮内传递的桥接结果，避免和 B 站返回的字段冲突。
+const FROM_BRIDGE = Symbol("linkflow")
+const sourceOf = info => info[FROM_BRIDGE] ? "linkflow" : "self"
+
 const emptyState = () => ({
   version: VERSION,
   initialized: false,
@@ -42,6 +46,7 @@ const bridgePayload = room => {
   const roomId = num(room?.roomId)
   if (!roomId) return null
   return {
+    [FROM_BRIDGE]: true,
     uid: String(room?.uid ?? ""),
     room_id: roomId,
     live_status: live,
@@ -341,7 +346,7 @@ export class LiveStatus {
     const result = await this.refreshDetailed(models, at, opts)
     return result.started
   }
-  async refreshDetailed(models, at = this.now(), { force = false, maxResolve = this.maxResolve, baseline = false, prefetchCovers = 0 } = {}) {
+  async refreshDetailed(models, at = this.now(), { force = false, maxResolve = this.maxResolve, baseline = false, prefetchCovers = 0, includeSources = false } = {}) {
     at = Number(at)
     const state = this.load()
     if (!state.roomAlias || typeof state.roomAlias !== "object") state.roomAlias = {}
@@ -351,7 +356,8 @@ export class LiveStatus {
       // LinkFlow 比本插件晚加载时，在这里补绑开播事件与推送追加钩子；绑过就不再重复
       this.source.sync()
     }
-    const updatedRooms = new Set()
+    // 强制刷新可能先解析房间再按 uid 批量更新，按每个房间最后一次成功写入的来源统计。
+    const updatedRooms = new Map()
     const skippedRefs = new Set()
     let dirty = false
     const started = []
@@ -388,7 +394,7 @@ export class LiveStatus {
           dirty = true
           continue
         }
-        updatedRooms.add(full)
+        updatedRooms.set(full, sourceOf(info))
         dirty = true
       }
       const due = new Map()
@@ -411,7 +417,7 @@ export class LiveStatus {
         const info = data?.[uid]
         const full = this.#recordRoom(info ? { ...info, uid } : null, dueRoom, at, started, baseline)
         if (full) {
-          updatedRooms.add(full)
+          updatedRooms.set(full, sourceOf(info))
           dirty = true
           continue
         }
@@ -419,7 +425,7 @@ export class LiveStatus {
         if (!dueRoom || updatedRooms.has(canonical)) continue
         const fallback = await this.#getRoom(dueRoom)
         const recovered = this.#recordRoom(fallback, dueRoom, at, started, baseline)
-        if (recovered) updatedRooms.add(recovered)
+        if (recovered) updatedRooms.set(recovered, sourceOf(fallback))
         else state.rooms[canonical] = { ...(state.rooms[canonical] ?? {}), failedAt: at }
         dirty = true
       }
@@ -434,12 +440,16 @@ export class LiveStatus {
     if (covers) dirty = true
     if (dirty) this.#save()
     const result = { started, total: refs.length, refreshed: 0, failed: 0, skipped: 0 }
+    if (includeSources) result.sources = new Set()
     // 只在真的补了封面时才多这个字段，避免改变既有调用方看到的形状
     if (covers) result.covers = covers
     const failed = []
     for (const ref of refs) {
-      if (updatedRooms.has(this.roomOf(ref))) result.refreshed++
-      else if (skippedRefs.has(ref.key)) result.skipped++
+      const source = updatedRooms.get(this.roomOf(ref))
+      if (source) {
+        result.refreshed++
+        result.sources?.add(source)
+      } else if (skippedRefs.has(ref.key)) result.skipped++
       else {
         result.failed++
         failed.push(ref.key)
