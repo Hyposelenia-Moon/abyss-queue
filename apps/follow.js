@@ -31,14 +31,14 @@ export class AbyssFollow extends AppBase {
     return this.safe(async () => {
       const arg = /^#关注(?:\s+(\S+))?$/.exec(this.e.msg.trim())?.[1]
       const qq = String(this.e.user_id ?? "").trim()
-      if (!qq) return this.reply("没认出你的 QQ，换个账号再试。", true)
+      if (!qq) return this.reply("未能识别你的 QQ，请更换账号后重试。", true)
       if (!arg) {
         const cur = followOf(qq)
         return this.reply(cur ? `你当前关注的是「${cur}」。\n${USAGE}` : `还没有关注任何主播。\n${USAGE}`, true)
       }
       const models = await this.models()
       const detail = anchorDetailView([...models.values()], resolveAnchorName(models, arg, aliases()), { liveLookup })
-      if (!detail) return this.reply(`没找到「${arg}」这位主播，可以用 #主播 看名单。`, true)
+      if (!detail) return this.reply(`未找到「${arg}」这位主播，可通过 #主播 查看名单。`, true)
       const isNew = followAnchor(qq, detail.name)
       return this.reply(
         isNew
@@ -54,7 +54,7 @@ export class AbyssFollow extends AppBase {
       const qq = String(this.e.user_id ?? "").trim()
       const cur = followOf(qq)
       if (!cur) return this.reply("你还没有关注任何主播。", true)
-      if (!unfollowAnchor(qq)) return this.reply(`取消关注「${cur}」没成功，稍后再试。`, true)
+      if (!unfollowAnchor(qq)) return this.reply(`取消关注「${cur}」未成功，请稍后重试。`, true)
       return this.reply(`已取消关注「${cur}」。`, true)
     })
   }

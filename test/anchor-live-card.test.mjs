@@ -92,7 +92,7 @@ check("没开播且没有封面时回落首字", () => {
   assert.equal(off.cover, "")
   assert.equal(off.initial, "竹")
 })
-check("开播状态文字：未开播 / 直播中 / 表里没填 B 站", () => {
+check("开播状态文字：未开播 / 直播中 / 表中未填 B 站", () => {
   const off = anchorLiveView(models, "竹风", { liveLookup })
   assert.equal(anchorLiveStatusText(off), `开播状态：未开播 · ${entryUrl("2002")}`)
   const live = anchorLiveView(models, "云舟", { liveLookup })
@@ -102,7 +102,7 @@ check("开播状态文字：未开播 / 直播中 / 表里没填 B 站", () => {
     "没有B站的主播",
     { liveLookup },
   )
-  assert.equal(anchorLiveStatusText(noEntry), "开播状态：表里还没填 B 站")
+  assert.equal(anchorLiveStatusText(noEntry), "开播状态：表中尚未填写 B 站")
 })
 
 // ② 开播视图的基本信息

@@ -32,6 +32,6 @@ export default async function ({ peer, framework, log }) {
   const byIndex = await peer.expectGroupReply({ group: GROUP })
   log.info("按序号选榜", byIndex.text || "(图片)")
   assertNoError(byIndex)
-  assert(!/没找到这个榜/.test(String(byIndex.text ?? "")), `序号解析失败：${byIndex.text}`)
+  assert(!/未找到该榜/.test(String(byIndex.text ?? "")), `序号解析失败：${byIndex.text}`)
   assert((byIndex.segments ?? []).length > 0, "按序号选榜没有任何回复内容")
 }

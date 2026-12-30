@@ -30,7 +30,7 @@ export class AbyssQueueInsert extends AppBase {
     return this.safe(async () => {
       const qq = String(this.e?.user_id ?? "").trim()
       if (!isManagerQq(qq))
-        return this.reply("插队是白名单管理员的能力：你不是白名单里的人，这个指令什么都不会改")
+        return this.reply("插不了呢~插插你的~")
       const parsed = matchInsertCommand(this.e.msg)
       const { sheetArg, nick } = this.splitArg(parsed?.rest ?? "")
       const models = await this.models()
@@ -50,7 +50,7 @@ export class AbyssQueueInsert extends AppBase {
   resolveTargetSheet(arg, models) {
     const sheet = resolveSheet(arg, models)
     if (!sheet)
-      throw new ValidationError(`没找到「${String(arg ?? "").trim()}」这个榜；现有：${sheetChoices(models).join("、")}`)
+      throw new ValidationError(`未找到「${String(arg ?? "").trim()}」这个榜；现有：${sheetChoices(models).join("、")}`)
     return sheet
   }
   qqAtRow(store, sheet, model, nick) {
@@ -76,7 +76,7 @@ export class AbyssQueueInsert extends AppBase {
     for (const sheet of wanted) {
       const model = models.get(sheet)
       if (!model) {
-        missing.push({ sheet, reason: "表里没有这个榜" })
+        missing.push({ sheet, reason: "表中不存在该榜" })
         continue
       }
       const ownerQq = nick ? this.qqAtRow(store, sheet, model, nick) : ""
@@ -92,14 +92,14 @@ export class AbyssQueueInsert extends AppBase {
         if (!hit.ok) hit = insertTargetRow(model, store, sheet, qq, "", names[0] ?? "")
       }
       if (hit.ok && nick && hit.source === "nickname" && (!ownerQq || !this.bindingMatches(store, sheet, targetQq, hit.nickname))) {
-        missing.push({ sheet, nickname: nick, reason: "这一行的归属还没对上账，请先让本人打开一次填表页" })
+        missing.push({ sheet, nickname: nick, reason: "该行归属尚未对上账，请先让本人打开一次填表页" })
         continue
       }
       if (!hit.ok) {
         missing.push({
           sheet,
           nickname: nick,
-          reason: hit.ambiguous ? "这一榜里有两行同名，请带上榜名再发一次" : "没在这个榜排队",
+          reason: hit.ambiguous ? "这一榜里有两行同名，请带上榜名再发一次" : "未在本榜排队",
         })
         continue
       }
@@ -143,14 +143,14 @@ export class AbyssQueueInsert extends AppBase {
       lines.push(`${r.sheet}：把「${r.nickname}」从第 ${from} 位挪到第 ${to} 位（排到最前面）`)
     }
     for (const r of notFront)
-      lines.push(`${r.sheet}：${r.nickname ? `「${r.nickname}」` : who}已经在最前面，没有动${r.reason ? `（${r.reason}）` : ""}`)
-    for (const r of missing) lines.push(`${r.sheet}：没有动（${r.reason}）`)
-    for (const r of failed) lines.push(`${r.sheet}：没改成（${r.reason}）`)
+      lines.push(`${r.sheet}：${r.nickname ? `「${r.nickname}」` : who}已在最前面，未移动${r.reason ? `（${r.reason}）` : ""}`)
+    for (const r of missing) lines.push(`${r.sheet}：未移动（${r.reason}）`)
+    for (const r of failed) lines.push(`${r.sheet}：未更改（${r.reason}）`)
     const head = ok.length
       ? nick
         ? `插队完成：已把「${nick}」排到 ${ok.length} 个榜的最前面`
         : `插队完成：你已在 ${ok.length} 个榜排到最前面`
-      : `${who}没有被挪动`
+      : `${who}未移动`
     return [head, ...lines.map(l => `· ${l}`), ok.length ? "发 #排队 可以确认新的顺序" : "发 #排队 可以看现在的队列"].join("\n")
   }
 }

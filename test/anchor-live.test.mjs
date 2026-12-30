@@ -270,7 +270,7 @@ await (async () => {
       assert.ok(!all.includes("抖音"), all)
       const detail = renderAnchorDetail(anchorDetailView([onlyOther], "澄川"))
       assert.ok(!detail.includes("抖音"), detail)
-      assert.ok(detail.includes("表里还没填 B 站"), detail)
+      assert.ok(detail.includes("表中尚未填写 B 站"), detail)
     })
     check("多选主播（云舟,花菱,竹风）的排队行只带 B 站入口", () => {
       const multi = {

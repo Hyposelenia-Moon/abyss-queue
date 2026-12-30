@@ -58,5 +58,5 @@ export const hasImage = message => (message?.segments ?? []).some(seg => seg?.ty
 export function assertNoError(message) {
   const text = String(message?.text ?? "")
   assert(!/^出错了：/.test(text.trim()), `命令报错了：${text}`)
-  assert(!/没找到这个榜/.test(text), `读表失败（找不到榜）：${text}`)
+  assert(!/未找到该榜/.test(text), `读表失败（找不到榜）：${text}`)
 }

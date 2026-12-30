@@ -21,7 +21,7 @@ export default async function ({ peer, framework, log }) {
   await peer.sendGroupMessage({ group: GROUP, user: MEMBER_B, text: "#关注 查无此主播" })
   const missing = await peer.expectGroupReply({ group: GROUP })
   log.info("关注不存在的主播", missing.text)
-  assert(/没找到/.test(String(missing.text ?? "")), `关注不存在的主播竟然成功了：${missing.text}`)
+  assert(/未找到/.test(String(missing.text ?? "")), `关注不存在的主播竟然成功了：${missing.text}`)
 
   /** 失败之后状态仍是「没关注」——这是「拒绝分支不留副作用」的断言 */
   await peer.sendGroupMessage({ group: GROUP, user: MEMBER_B, text: "#爱播" })

@@ -7,7 +7,7 @@ export default async function ({ peer, framework }) {
   await withRows(framework, { 深境螺旋: [a, b] }, async check => {
     await command(peer, MEMBER_A, "#退队 深渊", /已退出「深境螺旋」的排队[\s\S]*测试用户甲/)
     check("深境螺旋", [b])
-    await command(peer, MEMBER_A, "#退队 螺旋", /没有可退的排队[\s\S]*没在这个榜排队/)
+    await command(peer, MEMBER_A, "#退队 螺旋", /无可退的排队[\s\S]*未在本榜排队/)
     check("深境螺旋", [b])
   })
 }

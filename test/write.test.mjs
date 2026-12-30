@@ -99,7 +99,7 @@ await (async () => {
     const r = await say("#插队", { user_id: OUTSIDER, card: "路人" })
     check("非白名单管理员：拒绝，且一次都不调 move-row", () => {
       const text = said(r)
-      assert.ok(text.includes("白名单"), text)
+      assert.ok(text.includes("插不了"), text)
       assert.equal(calls.length, before, `不该调 move-row：${JSON.stringify(calls.slice(before))}`)
     })
     check("拒绝的回复里不出现榜名与行号（不泄露表内容）", () => {
@@ -250,9 +250,9 @@ await (async () => {
       assert.equal(Number(m.row), rowB)
     })
     const r3 = await say("#插队 不存在的榜")
-    check("#插队 <不认识的榜名>：当成群昵称/查不到，回话里点明没有动，不调 move-row", () => {
+    check("#插队 <不认识的榜名>：当成群昵称/查不到，回话里点明未移动，不调 move-row", () => {
       const text = said(r3)
-      assert.ok(text.includes("没有动") || text.includes("没有挪动"), text)
+      assert.ok(text.includes("未移动"), text)
     })
     // 「被指定的人」那一行**没有任何对得上账的绑定**时一个字都不动
     const before4 = calls.length
@@ -262,7 +262,7 @@ await (async () => {
     const r4 = await say(`#插队 ${TARGET_NICK}`)
     check("那一行的归属对不上账时宁可不动：不调 move-row，回话点明", () => {
       assert.equal(calls.length, before4, `不该调 move-row：${JSON.stringify(calls.slice(before4))}`)
-      assert.ok(said(r4).includes("没有动"), said(r4))
+      assert.ok(said(r4).includes("未移动"), said(r4))
       assert.ok(said(r4).includes("归属"), said(r4))
     })
     check("被拒的那一条同样一个字没写表", async () => assert.equal(await tableSnap(), beforeStale))
@@ -368,7 +368,7 @@ await (async () => {
     check("#退队 全部：回话说明退了几个榜", () => assert.ok(said(all).includes("全部"), said(all)))
     mountLeave("missing")
     const miss = await say("#退队 幽境危战", { user_id: "434343", card: "甲" })
-    check("没在排队：回话说「没有可退的排队」", () => assert.ok(said(miss).includes("没有可退的排队"), said(miss)))
+    check("没在排队：回话说「无可退的排队」", () => assert.ok(said(miss).includes("无可退的排队"), said(miss)))
     const usageBefore = leaveCalls.length
     const bad = await say("#退队", { user_id: "434343", card: "甲" })
     check("#退队 不带榜：回用法、不调编辑器", () => {

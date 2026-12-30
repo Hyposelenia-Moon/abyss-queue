@@ -30,7 +30,7 @@ export class AbyssRosterSync extends AppBase {
         log("warn", `[abyss-queue] 手动同步名单跳过：${out.skipped}`)
         if (!config.roster.group) return this.reply("请先设置群成员名单来源群，再发一次 #排队同步名单。", true)
       }
-      return this.reply("这次没更新上，等下一次自动同步就好", true)
+      return this.reply("本次未能更新，等待下一次自动同步即可", true)
     })
   }
 }

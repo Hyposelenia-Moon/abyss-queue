@@ -19,7 +19,7 @@ const line = (item, seq = "") => {
 
 export function renderQueue(model, { limit = 20, myRow = 0, moreHint = "" } = {}) {
   const all = displayQueueRows(model?.rows)
-  if (!all.length) return `【${model.name}】还没有人排队`
+  if (!all.length) return `【${model.name}】暂无排队`
   const shown = limit > 0 ? all.slice(0, limit) : all
   const lines = shown.map((item, i) => {
     const text = line(item, String(i + 1))
@@ -348,7 +348,7 @@ export function anchorsAllView(
 }
 
 export function renderAnchorsAll(view) {
-  if (!view.anchors.length) return "表里没有识别到主播信息"
+  if (!view.anchors.length) return "表中未识别到主播信息"
   const lines = view.anchors.map(a => {
     const duty = Array.isArray(a.duty) ? a.duty.join(" / ") : a.duty
     const entries = Array.isArray(a.entryViews) ? a.entryViews : []
@@ -409,14 +409,14 @@ export function anchorDetailView(models, name, { liveLookup = null } = {}) {
 export function anchorLiveStatusText(view) {
   const entries = Array.isArray(view?.entryViews) ? view.entryViews : null
   const hasEntry = entries ? entries.length > 0 : Boolean(view?.hasEntry)
-  if (!hasEntry) return "开播状态：表里还没填 B 站"
+  if (!hasEntry) return "开播状态：表中尚未填写 B 站"
   const isLive = entries ? entries.some(e => e.live?.state === "live") : Boolean(view?.isLive)
   const link = clean(entries ? entries.map(e => e.live?.link || e.url).find(Boolean) : view?.link)
   return `开播状态：${isLive ? "直播中" : "未开播"}${link ? ` · ${link}` : ""}`
 }
 
 export function renderAnchorDetail(view) {
-  if (!view) return "没找到这位主播"
+  if (!view) return "未找到这位主播"
   const lines = [`【${view.name}】${view.recommend ? `【${view.recommend}】` : ""}`.trim(), "————————————"]
   lines.push(`专职：${view.duties.length ? view.duties.join(" / ") : "未标注"}`)
   for (const s of view.skills) lines.push(`${s.sheet} 强项：${s.skills}`)
@@ -427,7 +427,7 @@ export function renderAnchorDetail(view) {
     for (const e of entries) lines.push(entryText(e, { withLink: true }))
   } else {
     lines.push("")
-    lines.push("开播状态：表里还没填 B 站")
+    lines.push("开播状态：表中尚未填写 B 站")
   }
   return lines.join("\n")
 }
@@ -524,7 +524,7 @@ export function menuView(models, { defaultSheet = "", version = "" } = {}) {
 }
 
 export function renderAnchors(model) {
-  if (!model.anchors.length) return `【${model.name}】表里没有识别到主播信息`
+  if (!model.anchors.length) return `【${model.name}】表中未识别到主播信息`
   const counts = anchorQueueCounts(model)
   const lines = model.anchors.map(a => {
     const entries = Array.isArray(a.entryViews) ? a.entryViews : []
@@ -686,7 +686,7 @@ function liveTextOf(e) {
 }
 
 export function renderMine(view) {
-  if (!view.total) return "还没有你的排队信息。报名 / 改表请用在线编辑器。"
+  if (!view.total) return "暂无你的排队信息。报名 / 修改请使用在线编辑器。"
   const lines = view.active.map(e => {
     const live = liveTextOf(e)
     return `· ${e.sheet}：${e.done ? "已完成" : `第 ${e.seq} 位`}｜${[e.anchor, e.goal].filter(Boolean).join(" ｜ ")}${
@@ -711,9 +711,9 @@ export function renderMenu(models, { defaultSheet = "" } = {}) {
     "",
     "总览 + 我的排队信息：#排队",
     "单个榜单：#排队 <榜>（榜名可写 危战 / 剧诗 / 深渊 或序号）",
-    "主播列表：#主播（合并三榜）/#主播 <榜>/#主播 <名字> 看单人详情",
+    "主播列表：#主播（合并三榜）/#主播 <榜>/#主播 <名字> 查看单人详情",
     "开播提醒：编辑器「排队表」右上角按榜开关（开启后开播时 @ 你）",
     "全部指令：#排队帮助",
-    "报名 / 退队 / 改备注：在在线编辑器里改表（群里发 #排队 取带口令的链接）",
+    "报名 / 退队 / 修改备注：在在线编辑器中修改表格（在群里发送 #排队 获取带口令的链接）",
   ].join("\n")
 }

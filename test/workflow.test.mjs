@@ -234,7 +234,7 @@ console.log("【1】规则分发（只剩查询类指令）")
     const rAfterSwitch = await say("#爱播")
     check("#关注 不存在的主播：提示找不到，不改已有设置", () => {
       assert.equal(rSwitch.fnc, "follow")
-      assert.match(replyText(rSwitch), /没找到/)
+      assert.match(replyText(rSwitch), /未找到/)
       assert.equal(replyText(rAfterSwitch), replyText(rDirect))
     })
     const rUnfollow = await say("#取关")
@@ -291,7 +291,7 @@ console.log("【1】规则分发（只剩查询类指令）")
   const rNobody = await say("#主播 查无此主播")
   check("#主播 <不认识的名字> 给出提示", () => {
     assert.equal(rNobody.fnc, "anchors")
-    assert.ok(last(rNobody).includes("没找到"), last(rNobody))
+    assert.ok(last(rNobody).includes("未找到"), last(rNobody))
   })
   /**
    * 别名解析：别名必须由**本套件的配置**给出（`anchor_aliases: { 云舟: ["小云"] }`），
@@ -308,7 +308,7 @@ console.log("【1】规则分发（只剩查询类指令）")
     check("#主播 <别名>：小云 也能查到正名", () => {
       assert.equal(rAlias.fnc, "anchors")
       assert.ok(hasImage(rAlias), "别名也要出卡片图")
-      assert.ok(!msgText(last(rAlias)).includes("没找到"), msgText(last(rAlias)))
+      assert.ok(!msgText(last(rAlias)).includes("未找到"), msgText(last(rAlias)))
     })
   }
   const rHelp = await say("#排队帮助")

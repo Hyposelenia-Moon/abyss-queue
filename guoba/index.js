@@ -232,7 +232,7 @@ export function supportGuoba() {
           }
           if (read.error) notes.push(`原配置读不出来（${read.error}），其余键已按参考默认值重写，请核对一遍`)
           if (restart.length) notes.push(`${restart.join("、")} 改了要重启机器人才生效`)
-          return Result.ok({}, `保存成功~ 已生效（${notes.join("；")}）`)
+          return Result.ok({}, `保存成功，已生效（${notes.join("；")}）`)
         } catch (err) {
           logger?.error?.("[abyss-queue] 锅巴保存配置失败：", err)
           return Result.error(`保存失败：${err.message}`)

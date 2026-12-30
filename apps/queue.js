@@ -154,7 +154,7 @@ export class AbyssQueueQuery extends AppBase {
       const { name } = matchSheetCommand(msg) ?? { name: "" }
       const models = await this.models({ force: true })
       const sheet = resolveSheet(name, models)
-      if (!sheet) return this.reply(`没找到这个榜，发送 #排队 看总览；现有：${sheetChoices(models).join("、")}`)
+      if (!sheet) return this.reply(`未找到该榜，发送 #排队 查看总览；现有：${sheetChoices(models).join("、")}`)
       const store = await this.store()
       const model = models.get(sheet)
       const rawView = mineView(models, store, this.e.user_id, this.nickname(), {
@@ -200,8 +200,8 @@ export class AbyssQueueQuery extends AppBase {
     const sheets = [...new Set((view?.missed ?? []).map(m => m.sheet))].filter(Boolean)
     if (!sheets.length) return ""
     return [
-      `⚠️ 队列里没找到你：「${listText}」在 ${sheets.join("、")} 里对不上。`,
-      `把群名片改成上面这个名字（或让主播帮你改一下那一行），再发一次 #排队 就好。`,
+      `⚠️ 队列中未找到你：「${listText}」在 ${sheets.join("、")} 中无法匹配。`,
+      `请将群名片改为上述名称（或请主播修改对应行），然后重新发送一次 #排队 即可。`,
     ].join("\n")
   }
   async ensureRosterKnows() {
@@ -336,7 +336,7 @@ export class AbyssQueueQuery extends AppBase {
     if (!arg) return this.reply(`用法：#清榜 <榜名>（${choices}）\n会立刻归档并清榜，不用等每天 04:00。`, true)
     try {
       const sheet = resolveSheet(arg, models)
-      if (!sheet) return this.reply(`没找到「${arg}」。可选：${choices}`, true)
+      if (!sheet) return this.reply(`未找到「${arg}」。可选：${choices}`, true)
       const out = await manualClear(sheet, { store: await this.store() })
       if (out.skipped) return this.reply(`【${sheet}】这一轮已经清过了（${out.key}），没有重复清。`, true)
       return this.reply(
@@ -345,7 +345,7 @@ export class AbyssQueueQuery extends AppBase {
       )
     } catch (err) {
       log("warn", `[abyss-queue] 手动清榜失败：${err?.message ?? err}`)
-      return this.reply("手动清榜没成功，请稍后再试。", true)
+      return this.reply("手动清榜未成功，请稍后重试。", true)
     }
   }
 

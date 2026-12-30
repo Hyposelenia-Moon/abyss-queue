@@ -5,7 +5,7 @@ import { readJson, writeJson } from "../model/queue-state.js"
 
 export const linkStatePath = () => config.managerLinkPath
 
-export const DM_FAILED_TEXT = "填表链接只在私聊里发，但私聊发不出去：请先把机器人加为好友，再加好后重新发一次 #排队"
+export const DM_FAILED_TEXT = "填表链接仅在私聊中发送，但当前无法发送私聊：请先将机器人添加为好友，添加成功后再重新发送一次 #排队"
 
 export const readLinkState = (file = linkStatePath()) => {
   const raw = readJson(file)

@@ -122,7 +122,7 @@ export async function sendOwnerAlert({ owners = [], text = "", logImpl = log, pi
 export async function sendGroupCall({
   qq,
   nickname = "",
-  text = " 主播喊你回家吃饭了",
+  text = " 主播提醒你参与",
   sheet = "",
   row = 0,
   groupId = 0,

@@ -469,7 +469,7 @@ export async function createEditorRuntime({ trustedProxies: proxies } = {}) {
       sheet: name,
       row: rowNum,
       nickname: found.name,
-      text: ` 快开播打${sheetShortOf(name)}了`
+      text: ` 请尽快开播参与${sheetShortOf(name)}`
 })
     if (caller.role !== "admin") anchorCallCooldown.set(cooldownKey, Date.now() + ANCHOR_CALL_COOLDOWN_MS)
     return { ok: true, group: Number(out?.group) || 0 }

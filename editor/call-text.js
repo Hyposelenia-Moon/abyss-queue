@@ -7,5 +7,5 @@
 export const memberCallText = ({ actor = "", short = "" } = {}) => {
   const who = String(actor ?? "").trim() || "主播"
   const sheet = String(short ?? "").trim()
-  return ` ${who}喊你打${sheet}了`
+  return ` ${who}提醒你参与${sheet}`
 }

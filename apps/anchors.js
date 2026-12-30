@@ -34,7 +34,7 @@ export class AbyssAnchorList extends AppBase {
             liveLookup,
           })
         const out = await replyAnchorDetail(this, this.e, models, resolveAnchorName(models, arg, aliases()), { liveLookup })
-        if (out === null) return this.reply(`没找到「${arg}」这个榜或主播。榜：${sheetChoices(models).join("、")}`, true)
+        if (out === null) return this.reply(`未找到「${arg}」这个榜或主播。榜：${sheetChoices(models).join("、")}`, true)
         return out
       }
       return renderAnchorsImg(this, this.e, sheetChoices(models).map(n => models.get(n)), {

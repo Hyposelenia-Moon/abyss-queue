@@ -154,7 +154,7 @@ export async function notifyMonthly(plan, groups) {
     })
     await sendToGroups(
       [gid],
-      joinLines([["【三路深渊排队】本月最后一天了，还没轮到的记得盯一下进度："], ...lines]),
+      joinLines([["【三路深渊排队】今日为本月最后一天，尚未轮到者请留意进度："], ...lines]),
     )
   }
 }
