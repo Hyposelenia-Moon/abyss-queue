@@ -1571,6 +1571,12 @@ window.addEventListener('error', ev => {
   const STEP_COOLDOWN_MS = 3000
   const stepCool = { undo: 0, redo: 0 }
   let stepBusy = false
+  /**
+   * 完成情况浮层的宽限：点了一位完成主播后先不收，3 秒内还能继续点下一位（同一位再点 = 取消）；
+   * 3 秒无操作才收起并把这一格存下去 —— 这一格存下去、立刻整理之后，行才进「已完成」栏。
+   * 选择主播可能有多位，只点一位就立刻收起/保存会把其它完成人来不及勾上。
+   */
+  const STATUS_PICK_GRACE_MS = 3000
 
   const KEYS = { k:'abyss.k', u:'abyss.u', s:'abyss.s', a:'abyss.a' }
   /** 「选择主播」里的公共队列占位：与具体主播互斥（勾它表示不挑主播） */
@@ -2328,7 +2334,7 @@ window.addEventListener('error', ev => {
   }
 
   /* ---------------- 保存 ---------------- */
-  function mark(row, key, val) {
+  function mark(row, key, val, delay = 1200) {
     const s = sheet(); const base = s && s.rows.find(r => r.row === row); if (!base) return
     const rec = st.dirty.get(row) || { row, values: { ...base }, keys: new Set() }
     rec.values[key] = val
@@ -2336,7 +2342,7 @@ window.addEventListener('error', ev => {
     st.dirty.set(row, rec)
     if (st.failedRows) st.failedRows.delete(row)
     markRows()
-    scheduleSave()
+    scheduleSave(delay)
   }
   /** 行首回执圆点的状态类（只读 st，不碰计时）：写入中 > 没存上 > 待存 > 刚存好 */
   function rowStateClass(row) {
@@ -2354,7 +2360,7 @@ window.addEventListener('error', ev => {
       if (want) el.classList.add(want)
     })
   }
-  function scheduleSave() { setState('dirty', '未保存（有改动）'); clearTimeout(st.timer); st.timer = setTimeout(saveNow, 1200) }
+  function scheduleSave(delay = 1200) { setState('dirty', '未保存（有改动）'); clearTimeout(st.timer); st.timer = setTimeout(saveNow, delay) }
 
   /**
    * 这一批里哪些字段在等回执期间又被改过：值没再变就从「改过哪些键」里摘掉，
@@ -2727,10 +2733,10 @@ window.addEventListener('error', ev => {
       if (i >= 0) picked.splice(i, 1); else picked.push(o)
       b.classList.toggle('on', picked.includes(o))
       sync()
-      mark(row, 'status', picked.join(','))
+      /** 选择主播可能有多位：点完一位先不收，3 秒内还能继续点（每次点击重新计时）；3 秒无操作才收起并保存 */
+      mark(row, 'status', picked.join(','), STATUS_PICK_GRACE_MS)
       refreshCurrentRow(row)
-      /** 选完就收：手机上一格点一下就够了，浮层不再挡着表格；要加第二个人再点开 */
-      host.classList.remove('open')
+      armAutoClose(host, () => host.classList.remove('open'), STATUS_PICK_GRACE_MS)
     })
     const clearBtn = host.querySelector('[data-clear]')
     if (clearBtn) clearBtn.onclick = e => {
@@ -2830,7 +2836,7 @@ window.addEventListener('error', ev => {
    */
   const PK_AUTO_CLOSE_MS = 15 * 1000
   const pkTimers = new Map()
-  function armAutoClose(host, close) {
+  function armAutoClose(host, close, ms = PK_AUTO_CLOSE_MS) {
     if (!host) return
     const old = pkTimers.get(host)
     if (old) clearTimeout(old)
@@ -2839,7 +2845,7 @@ window.addEventListener('error', ev => {
     pkTimers.set(host, setTimeout(() => {
       pkTimers.delete(host)
       if (host.classList.contains('open')) { host.dataset.close = 'auto'; close() }
-    }, PK_AUTO_CLOSE_MS))
+    }, ms))
   }
 
   let closeBound = null

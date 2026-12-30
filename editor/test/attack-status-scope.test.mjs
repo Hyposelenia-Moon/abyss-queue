@@ -74,7 +74,7 @@ await check("已完成的行多一个「改回排队中」入口，未完成的�
 await check("点主播名落表的是裸名字（攻炼的版本由服务端包）", async () => {
   const { h, timers } = await openStatusPicker({ goal: "7.1模式｜满星章", status: "" })
   h.pickOption(h.rowNo(10), "status", "云舟")
-  timers.advance(1300)
+  timers.advance(3100)
   await h.ready()
   const sent = h.posts("api/save").at(-1)
   assert.ok(sent, "没有发出保存请求")
@@ -92,7 +92,7 @@ await check("攻炼的复合状态按段拆开：排队行不把整串当已选�
 await check("攻炼复合状态点人：落表是裸名字，不把版本串拼进名字", async () => {
   const { h, timers } = await openStatusPicker({ goal: "7.2模式｜满星章", status: "7.2排队中 7.3等待开启" })
   h.pickOption(h.rowNo(10), "status", "云舟")
-  timers.advance(1300)
+  timers.advance(3100)
   await h.ready()
   const sent = h.posts("api/save").at(-1)
   assert.ok(sent, "没有发出保存请求")

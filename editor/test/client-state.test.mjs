@@ -256,23 +256,28 @@ await check("「公共队列」是独占项：勾上就清掉其他主播，再�
     `勾别的主播后没取消公共队列：${JSON.stringify(last.body.rows[0].values.anchor)}`)
 })
 
-await check("多选的选择器（完成情况）：点开连选两位主播，落表逗号分隔", async () => {
+await check("多选的选择器（完成情况）：3 秒宽限内可连选两位主播，落表逗号分隔，3 秒无操作才收起", async () => {
   const h = boot({})
   await h.ready()
   const tr = h.rowNo(10)
-  // 2026-11-24 起选完就收起：手机上一格点一下就够了，浮层不再挡着表格；
+  // 2026-12-31 起：点完一位先不收，3 秒内还能继续点下一位；3 秒无操作才收起并保存
   h.openPicker(tr, "status")
   h.pickOption(tr, "status", "云舟")
-  must(!h.pickerOpen(), "选完应当收起（手机上一格点一下）")
-  h.openPicker(tr, "status")
+  must(h.pickerOpen(), "选完立刻收起了（3 秒宽限内应当还能继续选）")
   h.pickOption(tr, "status", "竹风")
+  must(h.pickerOpen(), "第二位点完立刻收起了")
   h.advance(1300)
+  await settle(h)
+  must(h.posts("api/save").length === 0, "3 秒宽限没到就保存了")
+  must(h.pickerOpen(), "3 秒宽限没到就收起了浮层")
+  h.advance(1800)
   await settle(h)
   const saves = h.posts("api/save")
   must(saves.length === 1, `没保存：${saves.length}`)
   const v = String(saves[0].body.rows[0].values.status)
   must(v.includes("云舟") && v.includes("竹风"), `两位主播没都记上：${JSON.stringify(v)}`)
   must(v.includes(","), `多选没落成逗号分隔：${JSON.stringify(v)}`)
+  must(!h.pickerOpen(), "3 秒无操作后浮层没收起")
 })
 
 await check("完成情况浮层：本人已完成 + 本榜主播，不再给「等待开启 / 排队中」", async () => {
@@ -295,8 +300,11 @@ await check("排队中的行点完成人：把「排队中」换掉，落表只�
   must(h.textOf(h.pickerOf().querySelector(".pkcount")).trim() === "已选 0",
     `「排队中」被当成了已选的人：${h.textOf(h.pickerOf().querySelector(".pkcount"))}`)
   h.pickOption(tr, "status", "云舟")
-  must(!h.pickerOpen(), "选完没收起浮层")
+  must(h.pickerOpen(), "选完立刻收起了（3 秒宽限内应当还能继续选）")
   h.advance(1300)
+  await settle(h)
+  must(h.posts("api/save").length === 0, "3 秒宽限没到就保存了")
+  h.advance(1800)
   await settle(h)
   const sent = h.posts("api/save").at(-1)
   must(sent, "没有发出保存请求")
