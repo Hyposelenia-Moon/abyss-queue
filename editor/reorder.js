@@ -1,9 +1,8 @@
 /** 四张表的统一重排序规则（纯函数，不读写文件）。 */
 import {
-  ATTACK_ALL_MODES,
   ATTACK_TARGET_NAMES,
   attackStatusParts,
-  attackVersionOfMode,
+  attackVersions,
   parseAttackGoal,
 } from "../components/attack.js"
 
@@ -35,7 +34,6 @@ const GOAL_ORDERS = {
 }
 
 const TARGET_ORDER = new Map(ATTACK_TARGET_NAMES.map((name, index) => [name, index]))
-const MODE_ORDER = new Map(ATTACK_ALL_MODES.map((name, index) => [name, index]))
 
 const clean = value => String(value ?? "").trim()
 
@@ -64,7 +62,8 @@ export function goalRankOf(sheet, goal) {
   if (sheet === "绝境攻炼") {
     const parsed = parseAttackGoal(value)
     if (!parsed) return { difficulty: Infinity, target: Infinity }
-    const indexes = parsed.modes.map(mode => MODE_ORDER.get(mode)).filter(Number.isInteger)
+    const presets = attackVersions().map(item => item.preset)
+    const indexes = parsed.modes.map(mode => presets.indexOf(mode)).filter(index => index >= 0)
     if (!indexes.length) return { difficulty: Infinity, target: Infinity }
     const target = TARGET_ORDER.get(parsed.target)
     return {
@@ -98,9 +97,8 @@ const attackTargetRankOf = goal => {
 }
 
 const attackModeCountOf = goal => {
-  const parsed = parseAttackGoal(clean(goal), { expand: false })
-  if (!parsed) return Infinity
-  return [...new Set(parsed.modes.map(mode => attackVersionOfMode(mode) || mode))].length
+  const parsed = parseAttackGoal(clean(goal))
+  return parsed ? parsed.modes.length : Infinity
 }
 
 function compareAttackRows(a, b) {

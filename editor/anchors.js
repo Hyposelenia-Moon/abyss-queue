@@ -2,7 +2,7 @@
 import { oneLine } from "./audit.js"
 import { lockKey, lockRowOf, lockSheetOf } from "./acl.js"
 import { compileAliases, canonicalAnchor } from "../components/aliases.js"
-import { ATTACK_TARGET_NAMES, attackModeNames, attackVersions } from "../components/attack.js"
+import { ATTACK_TARGET_NAMES, attackVersions } from "../components/attack.js"
 import { mergeStatusOptions } from "./cycle-ledger.js"
 import { ctx as services } from "./ctx.js"
 import { ANCHOR_FIELDS, ANY_ANCHOR, PENDING_STATUS } from "./defs.js"
@@ -29,14 +29,12 @@ export const effectiveOptions = model => {
   const status = model.col?.status ? mergeStatusOptions(model, anchors) : model.options?.status
   const isAttack = /攻炼|绝境/.test(String(model.name ?? ""))
   const goal = isAttack ? undefined : model.options?.goal
-  const mode = isAttack ? attackModeNames() : undefined
   const target = isAttack ? [...ATTACK_TARGET_NAMES] : undefined
   const versionRows = isAttack
     ? attackVersions().map(v => ({
         version: v.version,
         preset: v.preset,
         open_at: v.open_at,
-        modes: [...v.modes],
       }))
     : undefined
   return {
@@ -45,7 +43,6 @@ export const effectiveOptions = model => {
     ...(status ? { status } : {}),
     ...(goal ? { goal } : {}),
     ...(versionRows ? { attackVersions: versionRows } : {}),
-    ...(mode ? { mode } : {}),
     ...(target ? { target } : {}),
   }
 }

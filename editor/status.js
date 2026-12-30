@@ -11,6 +11,22 @@ export const defaultStatusOf = (sheetName, now = new Date()) => {
 
 export const statusWithSelfDone = (status, nickname) => {
   const raw = String(status ?? "").trim()
+  /** 攻炼复合状态：逐版本标签里也可能写着「本人已完成」，同样要落成群昵称 */
+  const attack = attackStatusParts(raw)
+  if (attack) {
+    const nick = String(nickname ?? "").trim()
+    if (!nick) return raw
+    let hit = false
+    const next = attack.map(part => {
+      if (part.kind !== "done") return part
+      const names = part.label.split("/").map(s => s.trim()).filter(Boolean)
+      if (!names.includes(SELF_DONE)) return part
+      hit = true
+      const mapped = [...new Set(names.map(name => (name === SELF_DONE ? nick : name)))]
+      return { ...part, label: mapped.join("/") }
+    })
+    return hit ? next.map(part => `${part.versions.join("/")}${part.label}`).join(" ") : raw
+  }
   const parts = raw
     .split(/[,，]/)
     .map(s => s.trim())

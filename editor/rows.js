@@ -56,7 +56,7 @@ export const validateRows = (model, rows) => {
       if (before && String(before[f.key] ?? "").trim() === val) continue
       if (/攻炼|绝境/.test(String(model.name ?? "")) && f.key === "status" && attackStatusParts(val)) continue
       if (/攻炼|绝境/.test(String(model.name ?? "")) && f.key === "goal") {
-        if (!parseAttackGoal(val)) problems.push(`${who}：${f.label}格式不对（模式用、分隔，目标用｜）`)
+        if (!parseAttackGoal(val)) problems.push(`${who}：${f.label}格式不对（版本用、分隔，目标用｜）`)
         continue
       }
       if (/攻炼|绝境/.test(String(model.name ?? "")) && f.key === "status") {

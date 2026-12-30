@@ -63,27 +63,19 @@ const listToAliases = list => {
 
 const ATTACK_FIELD = "attack_versions_list"
 
-const versionFromPreset = preset => {
-  const hit = String(preset ?? "").match(/(^|[^\d])(\d+\.\d+)([^\d]|$)/)
-  return hit ? hit[2] : ""
-}
-
 const defaultAttackVersion = () => DEFAULT_CONFIG.attack_versions.at(-1)
 
 const attackVersionOf = item => {
   const version = String(item?.version ?? "").trim()
-  const preset = String(item?.preset ?? "").trim()
   const openAt = String(item?.open_at ?? "").trim()
-  const modes = Array.isArray(item?.modes) ? item.modes : []
-  if (!version && !preset && !openAt && modes.length === 0) {
+  if (!version && !openAt) {
     const fallback = defaultAttackVersion()
     return {
       version: fallback.version,
       open_at: fallback.open_at,
-      preset: fallback.preset,
     }
   }
-  let inferred = version || versionFromPreset(preset)
+  let inferred = version
   if (!inferred && openAt) {
     inferred = DEFAULT_CONFIG.attack_versions.find(v => v.open_at === openAt)?.version ?? ""
   }
@@ -92,33 +84,12 @@ const attackVersionOf = item => {
   return {
     version: inferred,
     open_at: openAt || fallback?.open_at || "",
-    preset: preset || fallback?.preset || `${inferred}模式`,
   }
 }
 
 const attackVersionsToList = list =>
-  (Array.isArray(list) ? list : []).map(item => {
-    const normalized = attackVersionOf(item)
-    if (!normalized) return null
-    return {
-      ...normalized,
-      modes: (Array.isArray(item?.modes) ? item.modes : [])
-        .map(m => String(m ?? "").trim())
-        .filter(Boolean),
-    }
-  }).filter(Boolean)
-const listToAttackVersions = list =>
-  (Array.isArray(list) ? list : []).map(item => {
-    const normalized = attackVersionOf(item)
-    if (!normalized) return null
-    const modes = [...new Set((Array.isArray(item?.modes) ? item.modes : [])
-      .map(m => String(m ?? "").trim())
-      .filter(Boolean))]
-    return {
-      ...normalized,
-      modes,
-    }
-  }).filter(Boolean)
+  (Array.isArray(list) ? list : []).map(item => attackVersionOf(item)).filter(Boolean)
+const listToAttackVersions = list => attackVersionsToList(list)
 const PANEL_FIELDS = [
   "editor.public_url",
   "editor.bind",

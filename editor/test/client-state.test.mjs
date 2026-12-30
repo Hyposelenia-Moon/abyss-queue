@@ -329,10 +329,10 @@ const attackData = () => {
       anchor: ["云舟"],
       target: ["满原石", "满星章", "顶分"],
       attackVersions: [
-        { version: "7.0", preset: "7.0模式", open_at: "2026-08-26 10:00", modes: ["线列破袭", "至寒风暴", "狭域死战"] },
-        { version: "7.1", preset: "7.1模式", open_at: "2026-09-30 10:00", modes: ["焰羽追绞", "囚笼冰城"] },
-        { version: "7.2", preset: "7.2模式", open_at: "2026-11-04 10:00", modes: ["交错锤砧", "重兵固港", "灾厄旧城"] },
-        { version: "7.3", preset: "7.3模式", open_at: "2026-12-16 10:00", modes: [] },
+        { version: "7.0", preset: "7.0模式", open_at: "2026-08-26 10:00" },
+        { version: "7.1", preset: "7.1模式", open_at: "2026-09-30 10:00" },
+        { version: "7.2", preset: "7.2模式", open_at: "2026-11-04 10:00" },
+        { version: "7.3", preset: "7.3模式", open_at: "2026-12-16 10:00" },
       ],
       status: ["等待开启", "排队中", "本人已完成"],
     },
@@ -344,7 +344,7 @@ const attackData = () => {
 }
 const bootAttack = opts => boot({ dataFor: () => attackData(), ...opts })
 
-await check("攻炼模式选择读的是本榜下发的版本表（7.0 三个、7.1 两个、7.2 三个、7.3 空）", async () => {
+await check("攻炼版本选择读的是本榜下发的版本表，只显示 X.X模式", async () => {
   const h = bootAttack({})
   await settle(h)
   h.tab(2)
@@ -352,32 +352,31 @@ await check("攻炼模式选择读的是本榜下发的版本表（7.0 三个、
   const tr = h.rowNo(10)
   h.openPicker(tr, "goal")
   const p = h.pickerOf()
-  const vers = [...p.querySelectorAll("[data-ver]")].map(b => b.dataset.ver)
+  const buttons = [...p.querySelectorAll("[data-ver]")]
+  const vers = buttons.map(b => b.dataset.ver)
   must(vers.join(",") === "7.0,7.1,7.2,7.3", `版本按钮不对：${JSON.stringify(vers)}`)
-  const modes = [...p.querySelectorAll("[data-mode]")].map(b => b.dataset.mode)
-  must(modes.includes("线列破袭") && modes.includes("交错锤砧"), `具体模式缺了：${JSON.stringify(modes)}`)
-  must(!modes.includes("7.2模式"), `7.2 已经有真实模式了，不该再用占位名：${JSON.stringify(modes)}`)
-  must(modes.includes("7.3模式"), `7.3 还没配置，应当留占位名：${JSON.stringify(modes)}`)
+  const labels = buttons.map(b => h.textOf(b).trim())
+  must(labels.join(",") === "7.0模式,7.1模式,7.2模式,7.3模式", `版本显示不对：${JSON.stringify(labels)}`)
+  must(p.querySelectorAll("[data-mode]").length === 0, "不该再有具体模式按钮")
   const targets = [...p.querySelectorAll("[data-target]")].map(b => b.dataset.target)
   must(targets.join(",") === "满原石,满星章,顶分", `目标不对：${JSON.stringify(targets)}`)
 })
 
-await check("攻炼一点版本快捷按钮就整版全选，写回 `7.x模式｜目标`", async () => {
+await check("攻炼点版本按钮切换版本，写回 `X.X模式｜目标`", async () => {
   const h = bootAttack({})
   await settle(h)
   h.tab(2)
   await settle(h)
   const tr = h.rowNo(10)
   h.openPicker(tr, "goal")
-  const quick = [...h.pickerOf().querySelectorAll("[data-ver]")].find(b => b.dataset.ver === "7.1")
-  quick.onclick({ stopPropagation() {} })
+  const btn = [...h.pickerOf().querySelectorAll("[data-ver]")].find(b => b.dataset.ver === "7.1")
+  btn.onclick({ stopPropagation() {} })
   h.advance(1300)
   await settle(h)
   const saves = h.posts("api/save")
   must(saves.length === 1, `没保存：${saves.length}`)
   const goal = String(saves[0].body.rows[0].values.goal)
-  must(goal.includes("焰羽追绞") && goal.includes("囚笼冰城"), `整版没选上：${goal}`)
-  must(goal.includes("｜顶分"), `目标丢了：${goal}`)
+  must(goal === "7.1模式、7.2模式｜顶分", `版本没选上：${goal}`)
 })
 
 await check("攻炼复合状态按空白拆成多颗胶囊，各按各的语义着色", async () => {

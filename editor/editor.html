@@ -597,6 +597,13 @@ body.fillmode .fillwrap .tablefoot{padding-left:252px}
 .nickpick .opt.none:hover{background:linear-gradient(155deg,rgba(255,255,255,.5),rgba(240,244,250,.3))}
 .nickpick .pkcount{border-top:0;padding-top:7px}
 .pk .goal-picker{display:flex;gap:12px;align-items:stretch;margin-top:2px}
+/* 攻炼完成情况：左「点谁完成了」、右「已完成版本（多选）」 */
+.pk .status-picker{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.pk .status-col{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pk .status-col.people{flex:1 1 240px;min-width:220px}
+.pk .status-col.versions{flex:0 0 152px;min-width:152px;padding-left:10px;border-left:1px solid rgba(30,45,80,.1)}
+.pk .status-col.versions .opt{font-size:13.5px;padding:7px 10px}
+.pk .status-col.versions .opt:disabled{opacity:.5}
 .pk .goal-col{display:flex;flex-direction:column;gap:2px;min-width:150px}
 .pk .goal-col.targets{min-width:126px;flex:0 0 auto}
 .pk .goal-col.modes{min-width:268px}
@@ -2126,65 +2133,46 @@ window.addEventListener('error', ev => {
   const isTheaterGoalSheet = () => /剧诗/.test(sheetName())
   const isSpiralGoalSheet = () => /螺旋/.test(sheetName())
 
-  /** 攻炼：锅巴配置下发的版本 + 模式；缺配置时退回内置口径 */
+  /** 攻炼：锅巴配置下发的版本（统一显示 X.X模式）；缺配置时退回内置口径 */
   const byVersion = (a, b) => String(a.version).localeCompare(String(b.version), 'en', { numeric: true })
   function attackVersionRows() {
     const rows = (sheet() || {}).options ? sheet().options.attackVersions : null
     if (Array.isArray(rows) && rows.length) {
-      return rows.map(r => ({
-        version: String(r.version || ''),
-        preset: String(r.preset || (r.version ? r.version + '模式' : '')),
-        open_at: String(r.open_at || ''),
-        modes: Array.isArray(r.modes) ? r.modes.slice() : [],
-      })).filter(r => r.version).sort(byVersion)
+      return rows.map(r => {
+        const version = String(r.version || '')
+        return {
+          version,
+          preset: String(r.preset || (version ? version + '模式' : '')),
+          open_at: String(r.open_at || ''),
+        }
+      }).filter(r => r.version).sort(byVersion)
     }
     return [
-      { version: '7.0', preset: '7.0模式', open_at: '', modes: ['线列破袭', '至寒风暴', '狭域死战'] },
-      { version: '7.1', preset: '7.1模式', open_at: '', modes: ['焰羽追绞', '囚笼冰城'] },
-      { version: '7.2', preset: '7.2模式', open_at: '', modes: ['交错锤砧', '重兵固港', '灾厄旧城'] },
-      { version: '7.3', preset: '7.3模式', open_at: '', modes: [] },
+      { version: '7.0', preset: '7.0模式', open_at: '' },
+      { version: '7.1', preset: '7.1模式', open_at: '' },
+      { version: '7.2', preset: '7.2模式', open_at: '' },
+      { version: '7.3', preset: '7.3模式', open_at: '' },
     ]
   }
-  /** 一个版本可选的模式：配了具体模式就用具体模式，未开启的用预设占位 */
-  const attackVersionMembers = row => (row.modes.length ? row.modes : [row.preset]).filter(Boolean)
-  function attackAllModes() {
-    return [...new Set(attackVersionRows().flatMap(attackVersionMembers))]
+  /** 从 E 列左段里认出选中的版本（兼容 `7.1模式、7.2模式` 与 `7.1/7.2模式`） */
+  function attackGoalVersions(left) {
+    const raw = String(left || '').trim()
+    const compact = raw.match(/^((?:\d+\.\d+)(?:\/\d+\.\d+)*)模式$/)
+    const tokens = compact ? compact[1].split('/') : raw.split(/[、,，/]/).map(s => s.trim()).filter(Boolean)
+    const known = attackVersionRows().map(r => r.version)
+    const hit = new Set(tokens.map(t => t.replace(/模式$/, '')))
+    return known.filter(version => hit.has(version))
   }
-  /** 解析/兼容用的模式名：除了当前可选项，还要认每个版本的占位名（旧行里可能还留着 `7.2模式`） */
-  function attackKnownModes() {
-    return [...new Set([...attackAllModes(), ...attackVersionRows().map(r => r.preset).filter(Boolean)])]
+  /** 显示口径：版本合并为 `7.0/7.2模式` */
+  function attackModeShort(modes) {
+    const list = new Set((Array.isArray(modes) ? modes : []).map(m => String(m).trim().replace(/模式$/, '')))
+    const picked = attackVersionRows().map(r => r.version).filter(version => list.has(version))
+    return picked.length ? picked.join('/') + '模式' : ''
   }
   function attackTargets() {
     const t = (sheet() || {}).options ? sheet().options.target : null
     return Array.isArray(t) && t.length ? t.slice() : ['满原石', '满星章', '顶分']
   }
-  /** 具体模式 → 版本简写（整版全选才折叠，连续版本合成 7.2/7.3模式） */
-  function attackModeShort(modes) {
-    const rows = attackVersionRows()
-    const known = new Set(attackKnownModes())
-    const list = (Array.isArray(modes) ? modes : []).map(m => String(m).trim()).filter(m => known.has(m))
-    const picked = new Set(list.flatMap(m => {
-      const row = rows.find(x => x.preset === m)
-      return row ? attackVersionMembers(row) : [m]
-    }))
-    const complete = rows
-      .filter(row => { const members = attackVersionMembers(row); return members.length > 0 && members.every(m => picked.has(m)) })
-      .map(row => row.version)
-    const parts = []
-    let run = []
-    const flush = () => { if (run.length) { parts.push(run.join('/') + '模式'); run = [] } }
-    for (const row of rows) {
-      if (!complete.includes(row.version)) { flush(); continue }
-      run.push(row.version)
-    }
-    flush()
-    const rest = list.filter(m => {
-      const row = rows.find(x => x.modes.includes(m) || x.preset === m)
-      return !(row && complete.includes(row.version))
-    })
-    return [...parts, ...rest].join('、')
-  }
-
   /** 把表里的 E 列原值拆成「左段（难度/模式）+ 目标」 */
   function splitGoal(v) {
     const t = String(v || '').trim()
@@ -2553,29 +2541,22 @@ window.addEventListener('error', ev => {
   function openAttackGoal(btn, row, cur) {
     const host = $('picker')
     const rows = attackVersionRows()
-    const all = attackAllModes()
     const targets = attackTargets()
     const parsed = splitGoal(cur)
-    const expand = m => { const r = rows.find(x => x.preset === m); return r ? attackVersionMembers(r) : [m] }
-    let modes = [...new Set(parsed.left.split(/[、,，/]/).map(x => x.trim()).filter(Boolean).flatMap(expand))]
-      .filter(m => all.includes(m))
+    let versions = attackGoalVersions(parsed.left)
     let target = targets.includes(parsed.target) ? parsed.target : ''
     const compose = () => {
-      const picked = [...new Set(modes)]
+      const picked = rows.map(r => r.version).filter(version => versions.includes(version))
       if (!picked.length) return target || ''
-      return target ? picked.join('、') + '｜' + target : picked.join('、')
+      const labels = picked.map(version => `${version}模式`)
+      return target ? labels.join('、') + '｜' + target : labels.join('、')
     }
     const paint = () => {
-      const quick = rows.map(r => {
-        const members = attackVersionMembers(r)
-        const on = members.length > 0 && members.every(m => modes.includes(m))
-        return `<button class="opt goal-quick-btn${on ? ' on' : ''}" data-ver="${esc(r.version)}" type="button" title="${esc(on ? '取消全部 ' + r.version + ' 模式' : '勾选全部 ' + r.version + ' 模式')}"><span>${esc(r.version)}</span></button>`
-      }).join('')
-      const list = all.map(m =>
-        `<button class="opt${modes.includes(m) ? ' on' : ''}" data-mode="${esc(m)}" type="button"><span>${esc(m)}</span></button>`).join('')
+      const list = rows.map(r =>
+        `<button class="opt${versions.includes(r.version) ? ' on' : ''}" data-ver="${esc(r.version)}" type="button"><span>${esc(r.preset || r.version + '模式')}</span></button>`).join('')
       host.innerHTML = '<div class="goal-picker">' +
-        '<div class="goal-col modes"><div class="goal-col-title">模式（多选）</div>' +
-        `<div class="goal-quick">${quick}</div>${list}</div>` +
+        '<div class="goal-col modes"><div class="goal-col-title">版本（多选）</div>' +
+        list + '</div>' +
         '<div class="goal-col targets"><div class="goal-col-title">目标（单选）</div>' +
         targets.map(t => `<button class="opt${target === t ? ' on' : ''}" data-target="${esc(t)}" type="button"><span>${esc(t)}</span></button>`).join('') +
         '</div></div>'
@@ -2585,16 +2566,9 @@ window.addEventListener('error', ev => {
       if (first) place(host, btn)
       host.querySelectorAll('[data-ver]').forEach(b => b.onclick = e => {
         e.stopPropagation()
-        const r = rows.find(x => x.version === b.dataset.ver); if (!r) return
-        const members = attackVersionMembers(r)
-        const on = members.length > 0 && members.every(m => modes.includes(m))
-        modes = on ? modes.filter(m => !members.includes(m)) : [...new Set([...modes, ...members])]
-        mark(row, 'goal', compose()); refreshCurrentRow(row); paint()
-      })
-      host.querySelectorAll('[data-mode]').forEach(b => b.onclick = e => {
-        e.stopPropagation()
-        const m = b.dataset.mode
-        modes = modes.includes(m) ? modes.filter(x => x !== m) : [...modes, m]
+        const version = b.dataset.ver
+        if (!rows.some(r => r.version === version)) return
+        versions = versions.includes(version) ? versions.filter(x => x !== version) : [...versions, version]
         mark(row, 'goal', compose()); refreshCurrentRow(row); paint()
       })
       host.querySelectorAll('[data-target]').forEach(b => b.onclick = e => {
@@ -2670,6 +2644,29 @@ window.addEventListener('error', ev => {
       .map(x => x.trim())
       .filter(x => x && !ATTACK_STATUS_WORDS.includes(x))
   }
+  /** 把攻炼复合状态拆成 [{ kind, versions, label }]（与 components/attack.js 的 attackStatusParts 同口径） */
+  function attackStatusPartList(status) {
+    const raw = String(status || '').trim()
+    if (!raw) return null
+    const out = []
+    for (const token of raw.split(/\s+/).filter(Boolean)) {
+      const m = token.match(/^((?:\d+\.\d+)(?:\/\d+\.\d+)*)(.+)$/)
+      if (!m) return null
+      const versions = m[1].split('/').filter(Boolean)
+      const suffix = m[2]
+      if (suffix === '等待开启') out.push({ kind: 'waiting', versions, label: suffix })
+      else if (suffix === '排队中') out.push({ kind: 'queued', versions, label: suffix })
+      else out.push({ kind: 'done', versions, label: suffix })
+    }
+    return out.length ? out : null
+  }
+  /** 版本是否已到开放时间（缺 open_at 视为已开放，与后端口径一致） */
+  function attackVersionOpenNow(version) {
+    const row = attackVersionRows().find(r => r.version === version)
+    if (!row || !row.open_at) return true
+    const at = new Date(row.open_at).getTime()
+    return !Number.isFinite(at) || Date.now() >= at
+  }
 
   /**
    * 完成情况菜单：**只选人，不选状态**
@@ -2680,10 +2677,14 @@ window.addEventListener('error', ev => {
    *   2. 本榜主播（与「选择主播」同一个三列网格）
    *   3. 本周期临时成员（服务端 `statusTemp`，紫色胶囊区分）+ 底部收录入口
    * 已完成的行额外给一个「改回排队中」，把这一格清空交回自动逻辑。
+   *
+   * 攻炼行再多一列「已完成版本（多选）」：先选完成人，再勾他完成的版本；
+   * 未开放的版本、已被其他主播完成的版本置灰。
    */
   function openStatusPicker(btn, row, cur) {
     const s = sheet(); if (!s) return
     const host = $('picker')
+    const isAttack = isAttackGoalSheet()
     const picked = pickedStatusNames(cur)
     /** 「公共队列」是「选择主播」里的公共队列占位，不是某个完成的人，这里得剔掉 */
     const anchors = (s.options.anchor || []).filter(o => o !== '公共队列')
@@ -2694,22 +2695,124 @@ window.addEventListener('error', ev => {
      * 只看字面值的话这颗胶囊是灭的，而菜单里又没有「甲」，用户就无法把本人完成点掉。
      * 这里把「本行群昵称」也当成本人完成，胶囊保持点亮，再点一下就能清掉。
      */
-    const selfName = String(value(s.rows.find(r => r.row === row) || {}, 'nickname') || '').trim()
-    const ownDone = picked.includes('本人已完成') || (Boolean(selfName) && picked.includes(selfName))
-    const isDoneRow = picked.length > 0 && !picked.some(p => p === '排队中' || p === '等待开启')
+    const rowData = s.rows.find(r => r.row === row) || {}
+    const selfName = String(value(rowData, 'nickname') || '').trim()
+    const isOwnDone = () => picked.includes('本人已完成') || (Boolean(selfName) && picked.includes(selfName))
+    const goalVersions = isAttack ? attackGoalVersions(splitGoal(value(rowData, 'goal')).left) : []
+    const attackMode = isAttack && goalVersions.length > 0
+    const rawCur = String(cur || '').trim()
+    const attackParts = attackMode ? attackStatusPartList(rawCur) : null
+    /** 版本 → 当前状态标签（完成人 / 排队中 / 等待开启）；完成情况以版本为单位逐格维护 */
+    const labels = new Map()
+    if (attackMode) {
+      for (const version of goalVersions) {
+        const part = attackParts?.find(p => p.versions.includes(version))
+        if (part) labels.set(version, part.label)
+        else labels.set(version, attackVersionOpenNow(version) ? '排队中' : '等待开启')
+      }
+      /** 旧/手工的裸姓名状态：按旧口径视为所有已开放版本都由这些人完成 */
+      if (!attackParts && rawCur && !ATTACK_STATUS_WORDS.includes(rawCur) && picked.length) {
+        for (const version of goalVersions) if (attackVersionOpenNow(version)) labels.set(version, picked.join('/'))
+      }
+    }
+    const labelNames = label => String(label || '').split('/').map(x => x.trim()).filter(Boolean)
+    const isSelfToken = name => name === '本人已完成' || (Boolean(selfName) && name === selfName)
+    const pickedHas = name =>
+      picked.includes(name) || (isSelfToken(name) && (picked.includes('本人已完成') || (Boolean(selfName) && picked.includes(selfName))))
+    const versionEditable = version => {
+      if (!attackVersionOpenNow(version)) return false
+      const label = labels.get(version) || ''
+      if (!label || ATTACK_STATUS_WORDS.includes(label)) return picked.length > 0
+      return labelNames(label).every(pickedHas)
+    }
+    const versionState = version => {
+      const label = labels.get(version) || ''
+      const done = Boolean(label) && !ATTACK_STATUS_WORDS.includes(label)
+      if (!attackVersionOpenNow(version)) return { on: false, disabled: true, title: '未开放，不能标记完成' }
+      const editable = versionEditable(version)
+      if (done && !editable) return { on: false, disabled: true, title: '已完成：' + label }
+      if (done) return { on: true, disabled: false, title: '取消完成' }
+      if (!editable) return { on: false, disabled: true, title: '先点完成人' }
+      return { on: false, disabled: false, title: '标记完成' }
+    }
+    const composeAttackStatus = () => {
+      const order = []
+      const groups = new Map()
+      for (const version of goalVersions) {
+        const label = labels.get(version) || (attackVersionOpenNow(version) ? '排队中' : '等待开启')
+        if (!groups.has(label)) { groups.set(label, []); order.push(label) }
+        groups.get(label).push(version)
+      }
+      return order.map(label => `${groups.get(label).join('/')}${label}`).join(' ')
+    }
+    /** 只有一个已开放版本的攻炼行：点完成人顺手记完成，保留单版本一键完成的习惯 */
+    const maybeAutoCompleteSingleOpen = () => {
+      if (!attackMode || !picked.length) return false
+      const open = goalVersions.filter(version => attackVersionOpenNow(version))
+      if (open.length !== 1) return false
+      const version = open[0]
+      const label = labels.get(version) || ''
+      if (label && !ATTACK_STATUS_WORDS.includes(label)) return false
+      if (!versionEditable(version)) return false
+      labels.set(version, picked.join('/'))
+      return true
+    }
+    const versionButtonsHTML = () => {
+      if (!attackMode) return ''
+      const presets = new Map(attackVersionRows().map(r => [r.version, r.preset || r.version + '模式']))
+      return goalVersions.map(version => {
+        const st = versionState(version)
+        return `<button class="opt ${st.on ? 'on' : ''}" data-done-ver="${esc(version)}" type="button" ${st.disabled ? 'disabled' : ''} title="${esc(st.title)}"><span>${esc(presets.get(version) || version + '模式')}</span></button>`
+      }).join('')
+    }
+    const syncVersionButtons = () => {
+      host.querySelectorAll('[data-done-ver]').forEach(b => {
+        const st = versionState(b.dataset.doneVer)
+        b.classList.toggle('on', st.on)
+        b.disabled = st.disabled
+        b.title = st.title
+      })
+    }
+    const ownDone = isOwnDone()
+    const isDoneRow = attackMode
+      ? Boolean(attackParts?.some(part => part.kind === 'done')) || goalVersions.some(version => {
+          const label = labels.get(version) || ''
+          return Boolean(label) && !ATTACK_STATUS_WORDS.includes(label)
+        })
+      : picked.length > 0 && !picked.some(p => p === '排队中' || p === '等待开启')
     const chip = (o, cls) => `<button class="opt statopt ${picked.includes(o) ? 'on' : ''} ${cls || ''}" data-opt="${esc(o)}" type="button"><span>${esc(o)}</span></button>`
-    host.innerHTML = `<div class="hd">完成情况 · 点谁完成了</div>` +
+    const peopleHtml = `<div class="hd">完成情况 · 点谁完成了</div>` +
       `<div class="opts"><button class="opt statopt ${ownDone ? 'on' : ''}" data-opt="本人已完成" type="button"><span>本人已完成</span></button></div>` +
       (anchors.length ? `<div class="pknote">本榜主播</div><div class="opts anchor-grid">${anchors.map(o => chip(o)).join('')}</div>` : '') +
       (temps.length ? `<div class="pknote tempnote">本周期临时成员</div><div class="opts anchor-grid">${temps.map(o => chip(o, 'temp')).join('')}</div>` : '') +
       `<div class="addname"><input id="addNameInput" placeholder="收录本月临时成员…" maxlength="30"><button id="addNameBtn" type="button">收录</button></div>` +
       (isDoneRow ? `<div class="opts"><button class="opt statopt ghostopt" data-clear="1" type="button"><span>改回排队中</span></button></div>` : '') +
       `<div class="pkcount">已选 ${picked.length}</div>`
+    host.innerHTML = attackMode
+      ? `<div class="status-picker"><div class="status-col people">${peopleHtml}</div>` +
+        `<div class="status-col versions"><div class="goal-col-title">已完成版本（多选）</div>${versionButtonsHTML()}</div></div>`
+      : peopleHtml
     host.classList.add('open')
     place(host, btn)
     const sync = () => {
       const cnt = host.querySelector('.pkcount'); if (cnt) cnt.textContent = '已选 ' + picked.length
     }
+    const markAttackStatus = () => {
+      const next = composeAttackStatus()
+      mark(row, 'status', next, STATUS_PICK_GRACE_MS)
+      refreshCurrentRow(row)
+      armAutoClose(host, () => host.classList.remove('open'), STATUS_PICK_GRACE_MS)
+    }
+    host.querySelectorAll('[data-done-ver]').forEach(b => b.onclick = e => {
+      e.stopPropagation()
+      const version = b.dataset.doneVer
+      if (!versionEditable(version)) return
+      const label = labels.get(version) || ''
+      const done = Boolean(label) && !ATTACK_STATUS_WORDS.includes(label)
+      labels.set(version, done ? (attackVersionOpenNow(version) ? '排队中' : '等待开启') : picked.join('/'))
+      syncVersionButtons()
+      markAttackStatus()
+    })
     host.querySelectorAll('[data-opt]').forEach(b => b.onclick = e => {
       e.stopPropagation()
       const o = b.dataset.opt
@@ -2720,10 +2823,17 @@ window.addEventListener('error', ev => {
             if (i >= 0) list.splice(i, 1)
           }
         }
-        if (ownDone) drop(picked)
+        if (isOwnDone()) drop(picked)
         else { drop(picked); picked.push('本人已完成') }
         b.classList.toggle('on', picked.includes('本人已完成'))
         sync()
+        if (attackMode) {
+          const changed = maybeAutoCompleteSingleOpen()
+          syncVersionButtons()
+          if (changed) markAttackStatus()
+          else armAutoClose(host, () => host.classList.remove('open'), STATUS_PICK_GRACE_MS)
+          return
+        }
         mark(row, 'status', picked.join(','))
         refreshCurrentRow(row)
         host.classList.remove('open')
@@ -2733,6 +2843,13 @@ window.addEventListener('error', ev => {
       if (i >= 0) picked.splice(i, 1); else picked.push(o)
       b.classList.toggle('on', picked.includes(o))
       sync()
+      if (attackMode) {
+        const changed = maybeAutoCompleteSingleOpen()
+        syncVersionButtons()
+        if (changed) markAttackStatus()
+        else armAutoClose(host, () => host.classList.remove('open'), STATUS_PICK_GRACE_MS)
+        return
+      }
       /** 选择主播可能有多位：点完一位先不收，3 秒内还能继续点（每次点击重新计时）；3 秒无操作才收起并保存 */
       mark(row, 'status', picked.join(','), STATUS_PICK_GRACE_MS)
       refreshCurrentRow(row)

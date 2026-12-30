@@ -7,19 +7,25 @@ const { createChecker } = await shared("test/_helper.mjs")
 const { check, finish } = createChecker("完成情况菜单")
 
 /** 打开某一行的状态选择器，把选项文字一起取回来 */
-async function openStatusPicker({ goal, perm, sheet = "绝境攻炼", status, temp } = {}) {
+async function openStatusPicker({ goal, perm, sheet = "绝境攻炼", status, temp, attackVersions } = {}) {
   const data = makeData(perm)
   data.sheets[0].name = sheet
   data.sheets[0].rows[0].goal = goal
   if (status !== undefined) data.sheets[0].rows[0].status = status
   if (temp !== undefined) data.sheets[0].statusTemp = temp
+  if (attackVersions !== undefined) {
+    data.sheets[0].options = { ...data.sheets[0].options, attackVersions }
+  }
   const timers = makeFakeTimers()
   const h = bootPage({ timers, dataFor: () => data })
   await h.ready()
   const tr = h.rowNo(10)
   h.openPicker(tr, "status")
-  const options = [...h.el("picker").querySelectorAll(".opt")].map(n => h.textOf(n).trim())
-  return { options, h, timers, data }
+  const all = [...h.el("picker").querySelectorAll(".opt")]
+  const options = all.filter(n => !n.dataset.doneVer).map(n => h.textOf(n).trim())
+  const versionButtons = all.filter(n => n.dataset.doneVer)
+  const versions = versionButtons.map(n => h.textOf(n).trim())
+  return { options, versions, versionButtons, h, timers, data }
 }
 
 await check("菜单里不再有「等待开启 / 排队中」，只有本人已完成与本榜主播", async () => {
@@ -71,14 +77,14 @@ await check("已完成的行多一个「改回排队中」入口，未完成的�
   assert.ok(!queued.options.includes("改回排队中"), `排队中的行不该有改回入口：${queued.options.join(" / ")}`)
 })
 
-await check("点主播名落表的是裸名字（攻炼的版本由服务端包）", async () => {
+await check("单版本攻炼行点主播名落表带版本（7.1云舟）", async () => {
   const { h, timers } = await openStatusPicker({ goal: "7.1模式｜满星章", status: "" })
   h.pickOption(h.rowNo(10), "status", "云舟")
   timers.advance(3100)
   await h.ready()
   const sent = h.posts("api/save").at(-1)
   assert.ok(sent, "没有发出保存请求")
-  assert.equal(sent.body.rows[0].values.status, "云舟", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
+  assert.equal(sent.body.rows[0].values.status, "7.1云舟", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
 })
 
 await check("攻炼的复合状态按段拆开：排队行不把整串当已选，也不给「改回排队中」", async () => {
@@ -89,14 +95,14 @@ await check("攻炼的复合状态按段拆开：排队行不把整串当已选�
   assert.equal(count, "已选 0", `已选计数不对：${count}`)
 })
 
-await check("攻炼复合状态点人：落表是裸名字，不把版本串拼进名字", async () => {
+await check("攻炼复合状态点人：单版本行自动记该版本，不丢版本前缀", async () => {
   const { h, timers } = await openStatusPicker({ goal: "7.2模式｜满星章", status: "7.2排队中 7.3等待开启" })
   h.pickOption(h.rowNo(10), "status", "云舟")
   timers.advance(3100)
   await h.ready()
   const sent = h.posts("api/save").at(-1)
   assert.ok(sent, "没有发出保存请求")
-  assert.equal(sent.body.rows[0].values.status, "云舟", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
+  assert.equal(sent.body.rows[0].values.status, "7.2云舟", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
 })
 
 await check("攻炼里带版本的人名按人认：已完成段能点亮对应主播", async () => {
@@ -136,6 +142,82 @@ await check("已完成落表成群昵称后，「本人已完成」仍算选中�
   btn.onclick({ stopPropagation() {} })
   const cell = h.el("msBody").querySelector('[data-pick="status"]')
   assert.ok(h.textOf(cell).includes("排队中"), `点掉后应回到排队中，实际是「${h.textOf(cell).trim()}」`)
+})
+
+await check("攻炼版本多选：未选完成人时版本置灰，勾 7.1 只记 7.1，未来 7.3 置灰", async () => {
+  const attackVersions = [
+    { version: "7.1", preset: "7.1模式", open_at: "2000-01-01 10:00" },
+    { version: "7.2", preset: "7.2模式", open_at: "2000-01-01 10:00" },
+    { version: "7.3", preset: "7.3模式", open_at: "2999-01-01 10:00" },
+  ]
+  const { h, timers, versionButtons, versions } = await openStatusPicker({
+    goal: "7.1/7.2/7.3模式｜满星章",
+    status: "7.1排队中 7.2排队中 7.3等待开启",
+    attackVersions,
+  })
+  assert.deepEqual(versions, ["7.1模式", "7.2模式", "7.3模式"])
+  assert.ok(versionButtons.every(b => b.disabled), "还没点完成人时版本应置灰")
+  h.pickOption(h.rowNo(10), "status", "云舟")
+  const btns = () => [...h.el("picker").querySelectorAll("[data-done-ver]")]
+  assert.equal(btns()[0].disabled, false, "选完成人后可勾已开放版本")
+  assert.equal(btns()[1].disabled, false)
+  assert.equal(btns()[2].disabled, true, "未来版本应置灰")
+  btns()[0].onclick({ stopPropagation() {} })
+  timers.advance(3100)
+  await h.ready()
+  const sent = h.posts("api/save").at(-1)
+  assert.ok(sent, "没有发出保存请求")
+  assert.equal(sent.body.rows[0].values.status, "7.1云舟 7.2排队中 7.3等待开启", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
+})
+
+await check("攻炼版本多选：别人已完成的版本置灰保留，另记竹风的 7.2", async () => {
+  const attackVersions = [
+    { version: "7.1", preset: "7.1模式", open_at: "2000-01-01 10:00" },
+    { version: "7.2", preset: "7.2模式", open_at: "2000-01-01 10:00" },
+    { version: "7.3", preset: "7.3模式", open_at: "2999-01-01 10:00" },
+  ]
+  const { h, timers } = await openStatusPicker({
+    goal: "7.1/7.2/7.3模式｜满星章",
+    status: "7.1云舟 7.2排队中 7.3等待开启",
+    attackVersions,
+  })
+  const btns = () => [...h.el("picker").querySelectorAll("[data-done-ver]")]
+  assert.ok(btns()[0].classList.contains("on"), "云舟完成的 7.1 应回显为选中")
+  assert.equal(btns()[0].disabled, false)
+  h.pickOption(h.rowNo(10), "status", "云舟")
+  assert.equal(btns()[0].disabled, true, "取消选云舟后，7.1 是他人的完成，应置灰")
+  assert.ok(!btns()[0].classList.contains("on"), "置灰的他人完成版本不该亮选中态")
+  h.pickOption(h.rowNo(10), "status", "竹风")
+  assert.equal(btns()[0].disabled, true, "7.1 仍属云舟，保持置灰")
+  assert.equal(btns()[1].disabled, false, "竹风可以勾 7.2")
+  btns()[1].onclick({ stopPropagation() {} })
+  timers.advance(3100)
+  await h.ready()
+  const sent = h.posts("api/save").at(-1)
+  assert.ok(sent, "没有发出保存请求")
+  assert.equal(sent.body.rows[0].values.status, "7.1云舟 7.2竹风 7.3等待开启", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
+})
+
+await check("攻炼版本多选：取消自己的 7.1 不会改写竹风的 7.2", async () => {
+  const attackVersions = [
+    { version: "7.1", preset: "7.1模式", open_at: "2000-01-01 10:00" },
+    { version: "7.2", preset: "7.2模式", open_at: "2000-01-01 10:00" },
+    { version: "7.3", preset: "7.3模式", open_at: "2999-01-01 10:00" },
+  ]
+  const { h, timers } = await openStatusPicker({
+    goal: "7.1/7.2/7.3模式｜满星章",
+    status: "7.1云舟 7.2竹风 7.3等待开启",
+    attackVersions,
+  })
+  const btns = () => [...h.el("picker").querySelectorAll("[data-done-ver]")]
+  assert.equal(btns()[0].disabled, false)
+  assert.equal(btns()[1].disabled, false)
+  btns()[0].onclick({ stopPropagation() {} })
+  timers.advance(3100)
+  await h.ready()
+  const sent = h.posts("api/save").at(-1)
+  assert.ok(sent, "没有发出保存请求")
+  assert.equal(sent.body.rows[0].values.status, "7.1排队中 7.2竹风 7.3等待开启", `落表值不对：${JSON.stringify(sent.body.rows[0].values)}`)
 })
 
 await finish()

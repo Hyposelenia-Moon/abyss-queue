@@ -8,9 +8,6 @@ const { check, finish } = createChecker("攻炼榜")
 
 await (async () => {
   const {
-    ATTACK_ALL_MODES,
-    ATTACK_FUTURE_VERSION_MODES,
-    ATTACK_MODES,
     ATTACK_TARGETS,
     ATTACK_VERSION_MESSAGE,
     attackAutoStatus,
@@ -22,37 +19,24 @@ await (async () => {
     attackVersionIndex,
     attackVersionNotice,
     attackVersionStart,
+    attackVersions,
     goalParts,
     parseAttackGoal,
   } = await import("../components/attack.js")
   const { SHEETS, SHEET_ALIASES } = await import("../components/constants.js")
   const { defaultStatusOf } = await import("../modules/progress.js")
-  console.log("【1】模式 / 目标")
+  console.log("【1】版本 / 目标")
   {
-    check("八个模式、三目标，模式按 7.0 / 7.1 / 7.2 分组", () => {
-      assert.equal(ATTACK_MODES.length, 8)
+    check("版本统一为 X.X模式，三目标", () => {
+      const versions = attackVersions()
+      assert.deepEqual(versions.map(v => v.version), ["7.0", "7.1", "7.2", "7.3"])
+      assert.deepEqual(versions.map(v => v.preset), ["7.0模式", "7.1模式", "7.2模式", "7.3模式"])
       assert.deepEqual(ATTACK_TARGETS.map(t => t.name), ["满原石", "满星章", "顶分"])
-      assert.equal(attackModeShort(["线列破袭"]), "线列破袭")
-      assert.equal(attackModeShort(["焰羽追绞", "囚笼冰城"]), "7.1模式")
-      assert.equal(attackModeShort(["线列破袭", "至寒风暴", "狭域死战"]), "7.0模式")
-      assert.equal(attackModeShort(["交错锤砧", "重兵固港", "灾厄旧城"]), "7.2模式")
-      assert.equal(attackModeShort(["线列破袭", "至寒风暴", "狭域死战", "焰羽追绞"]), "7.0模式、焰羽追绞")
-      assert.equal(
-        attackModeShort(["线列破袭", "至寒风暴", "狭域死战", "焰羽追绞", "囚笼冰城", "交错锤砧", "重兵固港", "灾厄旧城"]),
-        "7.0/7.1/7.2模式",
-      )
-      assert.equal(attackModeShort(["7.3模式"]), "7.3模式")
-      /** 顺序归一：手写顺序颠倒时仍按版本号输出 */
-      assert.equal(attackModeShort(["灾厄旧城", "重兵固港", "交错锤砧"]), "7.2模式")
-      assert.equal(
-        attackModeShort(["交错锤砧", "重兵固港", "灾厄旧城", "7.3模式"]),
-        "7.2/7.3模式",
-      )
-      assert.equal(attackModeShort(["线列破袭", "至寒风暴", "狭域死战", "7.3模式"]), "7.0/7.3模式")
+      assert.equal(attackModeShort(["7.0模式"]), "7.0模式")
+      assert.equal(attackModeShort(["7.0模式", "7.2模式"]), "7.0/7.2模式")
+      assert.equal(attackModeShort(["线列破袭"]), "")
     })
-    check("7.3 空预设：未来版本可先排队", () => {
-      assert.deepEqual(ATTACK_FUTURE_VERSION_MODES, { "7.3": "7.3模式" })
-      assert.ok(ATTACK_ALL_MODES.includes("7.3模式"))
+    check("7.3 未来版本可先排队", () => {
       assert.equal(attackModeShort(["7.3模式"]), "7.3模式")
       assert.equal(attackGoalValue(["7.3模式"], "满星章"), "7.3模式｜满星章")
       assert.deepEqual(parseAttackGoal("7.3模式｜满星章"), { modes: ["7.3模式"], target: "满星章" })
@@ -64,7 +48,7 @@ await (async () => {
       assert.equal(attackAutoStatus("7.0模式、7.3模式｜顶分", now), "7.0排队中")
       assert.equal(attackCompletedStatus("7.0模式、7.3模式｜顶分", "云舟", now), "7.0云舟 7.3等待开启")
       assert.equal(
-        attackCompletedStatus("线列破袭、焰羽追绞｜满星章", "7.0小云 7.1竹风", now),
+        attackCompletedStatus("7.0模式、7.1模式｜满星章", "7.0小云 7.1竹风", now),
         "7.0小云 7.1竹风",
       )
       /** 同一人的多个版本合并成一个版本段，避免 7.1丹青 7.2丹青 重复 */
@@ -78,30 +62,38 @@ await (async () => {
         "7.0/7.1/7.2排队中 7.3等待开启",
       )
       assert.equal(attackPendingStatus("7.3模式｜满星章", now), "7.3等待开启")
-      /** 旧行里的版本占位名在配置了具体模式之后仍要能保存；解析时展开为具体模式 */
-      assert.deepEqual(parseAttackGoal("7.0模式｜满星章"), {
-        modes: ["线列破袭", "至寒风暴", "狭域死战"],
+      /** 全是未完成段时仍保留未来版本的「等待开启」 */
+      assert.equal(
+        attackCompletedStatus("7.0模式、7.3模式｜顶分", "7.0排队中 7.3等待开启", now),
+        "7.0排队中 7.3等待开启",
+      )
+      assert.deepEqual(parseAttackGoal("7.0模式｜满星章"), { modes: ["7.0模式"], target: "满星章" })
+      /** 页面斜杠简写与顿号写法都要能解析，排序才能拿到版本数量 */
+      assert.deepEqual(parseAttackGoal("7.2/7.3模式｜满星章"), {
+        modes: ["7.2模式", "7.3模式"],
         target: "满星章",
       })
-      /** 页面斜杠简写也要能解析，排序才能拿到模式数量 */
-      assert.deepEqual(parseAttackGoal("7.2/7.3模式｜满星章"), {
-        modes: ["交错锤砧", "重兵固港", "灾厄旧城", "7.3模式"],
+      assert.deepEqual(parseAttackGoal("7.2模式、7.3模式｜满星章"), {
+        modes: ["7.2模式", "7.3模式"],
         target: "满星章",
       })
     })
-    check("组合值与解析：模式多选 + 目标单选", () => {
-      const value = attackGoalValue(["焰羽追绞", "囚笼冰城"], "满星章")
-      assert.equal(value, "焰羽追绞、囚笼冰城｜满星章")
-      assert.deepEqual(parseAttackGoal(value), { modes: ["焰羽追绞", "囚笼冰城"], target: "满星章" })
+    check("组合值与解析：版本多选 + 目标单选", () => {
+      const value = attackGoalValue(["7.1模式", "7.2模式"], "满星章")
+      assert.equal(value, "7.1模式、7.2模式｜满星章")
+      assert.deepEqual(parseAttackGoal(value), { modes: ["7.1模式", "7.2模式"], target: "满星章" })
+      assert.equal(attackGoalValue(["7.0"], "满原石"), "7.0模式｜满原石")
       assert.equal(attackGoalValue([], "满星章"), "")
-      assert.equal(parseAttackGoal("焰羽追绞｜困难8满原石"), null)
+      assert.equal(parseAttackGoal("7.1模式｜困难8满原石"), null)
       /** 旧表里的「满星」按新目标「满星章」解析，不会变成孤值 */
-      assert.deepEqual(parseAttackGoal("焰羽追绞｜满星"), { modes: ["焰羽追绞"], target: "满星章" })
+      assert.deepEqual(parseAttackGoal("7.1模式｜满星"), { modes: ["7.1模式"], target: "满星章" })
+      /** 具体模式已取消，旧写法不再解析 */
+      assert.equal(parseAttackGoal("线列破袭｜满原石"), null)
     })
     check("目标上色：顶分深紫 / 满星红 / 满原石绿", () => {
-      assert.equal(attackGoalColor("焰羽追绞｜顶分"), "dark")
-      assert.equal(attackGoalColor("焰羽追绞｜满星章"), "red")
-      assert.equal(attackGoalColor("焰羽追绞｜满原石"), "green")
+      assert.equal(attackGoalColor("7.1模式｜顶分"), "dark")
+      assert.equal(attackGoalColor("7.1模式｜满星章"), "red")
+      assert.equal(attackGoalColor("7.1模式｜满原石"), "green")
     })
     check("旧三榜只拆显示，不改颜色判断", () => {
       const gp = goalParts("困难模式满星章")

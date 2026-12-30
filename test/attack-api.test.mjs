@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 const root = path.resolve(import.meta.dirname, '..')
 
 const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'abyss1105-attack-'))
-const cfgText = 'default_sheet: 绝境攻炼\nattack_versions:\n  - version: "7.2"\n    open_at: "2000-01-01 10:00"\n    preset: "7.2模式"\n    modes: []\n  - version: "7.3"\n    open_at: "2999-01-01 10:00"\n    preset: "7.3模式"\n    modes: []\n'
+const cfgText = 'default_sheet: 绝境攻炼\nattack_versions:\n  - version: "7.2"\n    open_at: "2000-01-01 10:00"\n  - version: "7.3"\n    open_at: "2999-01-01 10:00"\n'
 fs.writeFileSync(path.join(outer, 'config.yaml'), cfgText)
 process.env.ABYSS_QUEUE_CONFIG = path.join(outer, 'config.yaml')
 process.env.ABYSS_QUEUE_TEST_PATHS = '1'
@@ -54,6 +54,10 @@ try {
   const before=await row()
   const done=await server.request('/api/save',{who:self,body:{sheet,rows:[{row:before.row,values:{...before,status:'本人已完成'}}]}})
   cases.push({name:'self marks own open attack version complete',expected:'7.2版本排队员',response:{status:done.status,body:done.json},actual:await row()})
+  await seed('7.2本人已完成 7.3等待开启', '7.2模式、7.3模式｜满星章')
+  const beforeSelfCompound = await row()
+  const compoundDone = await server.request('/api/save',{who:self,body:{sheet,rows:[{row:beforeSelfCompound.row,values:{...beforeSelfCompound,status:'7.2本人已完成 7.3等待开启'}}]}})
+  cases.push({name:'self version status converts 本人已完成 to nickname',expected:'7.2版本排队员 7.3等待开启',response:{status:compoundDone.status,body:compoundDone.json},actual:await row()})
   await seed()
   const beforeGoal=await row()
   const changedGoal=await server.request('/api/save',{who:owner,body:{sheet,rows:[{row:beforeGoal.row,values:{...beforeGoal,goal:'7.3模式｜满星章'}}]}})
@@ -103,10 +107,11 @@ try {
 const expected = new Map([
   ['new attack row with automatic status', '7.2排队中'],
   ['self marks own open attack version complete', '7.2版本排队员'],
+  ['self version status converts 本人已完成 to nickname', '7.2版本排队员 7.3等待开启'],
   ['change selected version from open to future', '7.3等待开启'],
   ['admin completes open attack version', '7.2版本排队员'],
   ['self completion preserves future waiting', '7.2版本排队员 7.3等待开启'],
-  ['self may revoke own completion', '7.2排队中'],
+  ['self may revoke own completion', '7.2排队中 7.3等待开启'],
   ['own locked row changes goal without changing submitted completion', '7.3等待开启'],
   ['opened composite waiting version is promoted', '7.3排队中'],
 ])
