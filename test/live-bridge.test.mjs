@@ -92,7 +92,7 @@ const makeFetch = payload => {
   return { calls, fetchImpl }
 }
 
-const { LiveSource, sourceLabel, sourceMode } = await import("../model/live-source.js")
+const { LiveSource, sourceLabel, sourceMode, refreshSourceLabel } = await import("../model/live-source.js")
 const { LiveStatus, liveStatus } = await import("../model/live-status.js")
 const { liveQueueView, liveAnchors, installLiveBridge } = await import("../modules/live-bridge.js")
 
@@ -142,6 +142,29 @@ console.log("【1】数据源：只读 api:1 快照，缺的入口交还自己�
     assert.equal(sourceLabel(null, "auto"), "本插件直连 B 站")
     assert.equal(sourceLabel(null, "linkflow"), "LinkFlow 未就绪（本轮直连 B 站）")
     assert.equal(sourceLabel(makeBridge(), "self"), "本插件直连 B 站")
+  })
+
+  await check("refreshSourceLabel：本轮实际来源汇总（含指定 linkflow 未就绪）", () => {
+    assert.equal(refreshSourceLabel(new Set()), "本轮无更新")
+    assert.equal(refreshSourceLabel(), "本轮无更新")
+    assert.equal(refreshSourceLabel(new Set(["linkflow"])), "LinkFlow")
+    assert.equal(refreshSourceLabel(new Set(["linkflow", "self"])), "LinkFlow、直连 B 站")
+    const savedBridge = globalThis.LinkFlowLive
+    const savedLive = config.anchor_live
+    try {
+      delete globalThis.LinkFlowLive
+      config.anchor_live = { ...(savedLive ?? {}), enable: true, source: "auto" }
+      assert.equal(refreshSourceLabel(new Set(["self"])), "本插件直连 B 站")
+      config.anchor_live = { ...(savedLive ?? {}), enable: true, source: "linkflow" }
+      assert.equal(refreshSourceLabel(new Set(["self"])), "LinkFlow 未就绪（本轮直连 B 站）")
+      globalThis.LinkFlowLive = makeBridge()
+      config.anchor_live = { ...(savedLive ?? {}), enable: true, source: "auto" }
+      assert.equal(refreshSourceLabel(new Set(["self"])), "本插件直连 B 站")
+    } finally {
+      if (savedBridge === undefined) delete globalThis.LinkFlowLive
+      else globalThis.LinkFlowLive = savedBridge
+      config.anchor_live = savedLive
+    }
   })
 
   await check("sync：桥接晚出现时补绑开播事件与推送钩子，重复 sync 不重复绑定", async () => {

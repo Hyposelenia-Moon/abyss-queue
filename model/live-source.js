@@ -61,7 +61,7 @@ export const sourceLabel = (bridge = globalThis.LinkFlowLive ?? null, mode = sou
 }
 
 /** `#排队直播状态` 只统计本轮成功更新的状态，直连时保留指定桥接未就绪的提示。 */
-export const refreshSourceLabel = sources => {
+export const refreshSourceLabel = (sources = new Set()) => {
   if (!sources.size) return "本轮无更新"
   if (sources.size > 1) return "LinkFlow、直连 B 站"
   if (sources.has("linkflow")) return "LinkFlow"
