@@ -218,6 +218,28 @@ await (async () => {
     assert.equal(done.length, 1)
     assert.equal(done[0].nickname, "乙")
     assert.equal(done[0].sheet, "幽境危战")
+    /** 完成播报的第一行用完成前的排队区显示位次（甲已完成不占号，乙是第 1 位） */
+    assert.equal(done[0].seq, "1")
+  })
+  check("回退播报的位次按恢复排队后的当前排队区算", () => {
+    const prev = snapshot([sheet("幽境危战", [
+      ["甲", "本人已完成"],
+      ["乙", "本人已完成"],
+      ["丙", "云舟"],
+      ["丁", "排队中"],
+      ["戊", ""],
+    ])])
+    const next = snapshot([sheet("幽境危战", [
+      ["甲", "本人已完成"],
+      ["乙", "排队中"],
+      ["丙", "云舟"],
+      ["丁", "排队中"],
+      ["戊", ""],
+    ])])
+    const back = detectReverts(prev, next)
+    assert.equal(back.length, 1)
+    assert.equal(back[0].nickname, "乙")
+    assert.equal(back[0].seq, "1")
   })
   check("变化检测：状态没变不通知", () => {
     const snap = snapshot([yw])

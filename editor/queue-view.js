@@ -70,6 +70,17 @@ const rowStatusKind = row => {
 /** 排队区里是否有人处于「排队中」（含公共队列的行；「等待开启」不算） */
 export const sheetHasQueued = model => (model?.rows ?? []).some(row => rowStatusKind(row) === "queued")
 
+/** 完成情况只写了本人（群昵称或本人已完成）、没有任何主播名的完成行 */
+export const isSelfOnlyDoneRow = row => {
+  if (rowStatusKind(row) !== "done") return false
+  const nick = String(row.nickname ?? "").trim()
+  const labels = statusLabels(row.status)
+    .map(s => s.trim())
+    .filter(Boolean)
+  if (!labels.length) return false
+  return labels.every(label => label === nick || label === SELF_DONE)
+}
+
 export const anchorQueueCounts = model => {
   const out = new Map()
   const anchorNames = new Set(
@@ -170,6 +181,8 @@ export const buildPayload = async (caller, req = null, seen = null) => {
           return o
         })
       const anchors = model.anchors.map(a => a.name).filter(Boolean)
+      /** 主播完成率的分母：本人独力完成的行不占分母；合作完成（含主播名）仍计入 */
+      const rateTotal = model.rows.filter(row => !isSelfOnlyDoneRow(row)).length
       sheets.push({
         name: model.name,
         title: model.title,
@@ -179,6 +192,7 @@ export const buildPayload = async (caller, req = null, seen = null) => {
         statusTemp: extraNamesOf(model.name),
         anchors,
         rows,
+        rateTotal,
         taken: caller.role === "self" ? model.rows.map(r => r.row) : undefined,
         defaults: { status: /攻炼|绝境/.test(model.name) ? WAITING_STATUS : defaultStatusOf(model.name) },
         anchorRows: (() => {

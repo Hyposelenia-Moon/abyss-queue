@@ -8,6 +8,7 @@
 import { lockKey } from "./acl.js"
 import { bindView, dropBindsAt } from "./ownership.js"
 import { editRecord } from "./rows.js"
+import { queueDisplayPositions } from "./status.js"
 
 /** 只读候选：返回 { row, nickname } 或 null；不认识就交回「没在排队」，不猜 */
 export const pickLeaveRow = ({ model, view, sheet, qq, names = [] } = {}) => {
@@ -71,7 +72,7 @@ export function makeLeave(deps) {
         const row = pickLeaveRow({ model, view: bindView(binds), sheet: sheetName, qq: id, names: wanted })
         if (!row) return out
         const nickname = String(row.nickname ?? "").trim()
-        const seq = String(row.seq ?? "").trim() || String(row.row)
+        const seq = queueDisplayPositions(model).get(Number(row.row)) ? String(queueDisplayPositions(model).get(Number(row.row))) : ""
         if (isDoneStatus(row.status)) {
           out = { outcome: "completed", row: row.row, seq, nickname, status: String(row.status ?? "").trim() }
           return out

@@ -3,7 +3,7 @@ import { listQueue, locateSelf } from "../modules/queue.js"
 import { canonicalAnchor } from "./aliases.js"
 import { splitItems } from "./text.js"
 import { parseEntries } from "./live-entry.js"
-import { displayStatus, isDone, isPending, statusOf } from "../modules/progress.js"
+import { displayQueueRows, displayStatus, isDone, isPending, queueDisplayPositions, statusOf } from "../modules/progress.js"
 import { goalParts } from "./attack.js"
 
 const clean = s => String(s ?? "").trim()
@@ -18,7 +18,7 @@ const line = (item, seq = "") => {
 }
 
 export function renderQueue(model, { limit = 20, myRow = 0, moreHint = "" } = {}) {
-  const all = listQueue(model)
+  const all = displayQueueRows(model?.rows)
   if (!all.length) return `【${model.name}】还没有人排队`
   const shown = limit > 0 ? all.slice(0, limit) : all
   const lines = shown.map((item, i) => {
@@ -100,7 +100,7 @@ export function ownRowView(item, { row = 0, sheet = "", seq = "" } = {}) {
   const goal = goalParts(item.goal)
   return {
     sheet,
-    seq: seq || item.seq || String(item.row),
+    seq: seq || item.seq || "",
     row: item.row || row,
     nickname: clean(item.nickname),
     gameName: clean(item.gameName),
@@ -118,12 +118,12 @@ export function ownRowView(item, { row = 0, sheet = "", seq = "" } = {}) {
 }
 
 export function queueView(model, { limit = 20, myRow = 0, nameMax = 0, statusMax = 0 } = {}) {
-  const all = listQueue(model)
+  const all = displayQueueRows(model?.rows)
   const shown = limit > 0 ? all.slice(0, limit) : all
   const mine = all.find(i => i.row === myRow)
   const mineSeq = mine ? all.findIndex(i => i.row === mine.row) + 1 : 0
   const queuing = queuingCount(model)
-  const waiting = (model.rows ?? []).filter(row => statusOf(row.status) === "waiting").length
+  const waiting = all.filter(row => statusOf(row.status) === "waiting").length
   return {
     name: model.name,
     title: model.title || "",
@@ -603,7 +603,7 @@ export function mineView(models, store, qq, nickname = "", { aliases = [], moreN
     if (!hit.row) continue
     const item = model.rows.find(i => i.row === hit.row)
     if (!item) continue
-    const pos = listQueue(model).findIndex(i => i.row === item.row) + 1
+    const pos = queueDisplayPositions(model.rows).get(Number(item.row)) || 0
     const anchors = anchorsOf(model, item.anchor, aliases)
     const anchorEntries = []
     const seenEntries = new Set()
@@ -616,7 +616,8 @@ export function mineView(models, store, qq, nickname = "", { aliases = [], moreN
     }
     active.push({
       sheet: model.name,
-      seq: pos ? String(pos) : item.seq || String(item.row),
+      seq: pos ? String(pos) : "",
+      done: !pos,
       row: item.row,
       nickname: clean(item.nickname),
       gameName: clean(item.gameName),
@@ -688,7 +689,7 @@ export function renderMine(view) {
   if (!view.total) return "还没有你的排队信息。报名 / 改表请用在线编辑器。"
   const lines = view.active.map(e => {
     const live = liveTextOf(e)
-    return `· ${e.sheet}：第 ${e.seq} 位｜${[e.anchor, e.goal].filter(Boolean).join(" ｜ ")}${
+    return `· ${e.sheet}：${e.done ? "已完成" : `第 ${e.seq} 位`}｜${[e.anchor, e.goal].filter(Boolean).join(" ｜ ")}${
       live ? `（${live}）` : ""
     }`
   })

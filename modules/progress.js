@@ -34,6 +34,31 @@ export const isPending = status => {
 }
 
 /**
+ * 与编辑页主表同一口径的“已完成”判断：状态里出现「排队中 / 等待开启」就仍在排队区。
+ * 供群消息/图片的排队位次使用；进度快照自身的 `isDone` 仍保留原判定（不改完成播报逻辑）。
+ */
+export const isQueueDisplayDone = status => {
+  const v = String(status ?? "").trim()
+  if (!v) return false
+  if (/已完成/.test(v)) return true
+  if (/等待开启|排队中/.test(v)) return false
+  return true
+}
+
+/** 当前排队区实际显示的行（有群昵称且未被判为已完成），按表格行号排序 */
+export const displayQueueRows = rows =>
+  (Array.isArray(rows) ? rows : [])
+    .filter(row => clean(row?.nickname))
+    .filter(row => !isQueueDisplayDone(row?.status))
+    .sort((a, b) => Number(a.row) - Number(b.row))
+
+/** 当前排队区显示的连续序号：row → 1..N（已完成行不在 map 里） */
+export const queueDisplayPositions = rows => {
+  const list = displayQueueRows(rows)
+  return new Map(list.map((row, index) => [Number(row.row), index + 1]))
+}
+
+/**
  * 显示用的状态词：排队中 / 等待开启 / 已完成 / 未完成。
  * 与编辑器表格同一口径（编辑器直接显示单元格原文，攻炼是逐段胶囊）；
  * 图上只占一格，所以攻炼的复合状态（「7.2排队中 7.3等待开启」）按 attackStatusKind 压成一个词。
@@ -133,15 +158,30 @@ const uniqueByNickname = snapshot => {
   return index
 }
 
+const displayPositionsOfSnapshot = snapshot => {
+  const bySheet = new Map()
+  for (const row of Object.values(snapshot ?? {})) {
+    if (!row?.sheet) continue
+    const list = bySheet.get(row.sheet) ?? []
+    list.push(row)
+    bySheet.set(row.sheet, list)
+  }
+  const out = new Map()
+  for (const [sheet, rows] of bySheet) out.set(sheet, queueDisplayPositions(rows))
+  return out
+}
+
 export function detectCompletions(prev = {}, next = {}, { byNickname = false } = {}) {
   const out = []
   const beforeByNick = byNickname ? uniqueByNickname(prev) : null
+  const beforePositions = displayPositionsOfSnapshot(prev)
   for (const [key, now] of Object.entries(next)) {
     const before = beforeByNick ? beforeByNick.get(nickKey(now)) : prev[key]
     if (!before) continue
     if (before.done || !now.done) continue
     if (before.status === now.status) continue
-    out.push({ sheet: now.sheet, row: now.row, seq: now.seq, nickname: now.nickname, status: now.status })
+    const pos = beforePositions.get(now.sheet)?.get(Number(before.row ?? now.row)) ?? 0
+    out.push({ sheet: now.sheet, row: now.row, seq: pos ? String(pos) : now.seq, nickname: now.nickname, status: now.status })
   }
   return out.sort((a, b) => a.sheet.localeCompare(b.sheet, "zh") || a.row - b.row)
 }
@@ -149,13 +189,15 @@ export function detectCompletions(prev = {}, next = {}, { byNickname = false } =
 export function detectReverts(prev = {}, next = {}, { byNickname = false } = {}) {
   const out = []
   const beforeByNick = byNickname ? uniqueByNickname(prev) : null
+  const afterPositions = displayPositionsOfSnapshot(next)
   for (const [key, now] of Object.entries(next)) {
     const before = beforeByNick ? beforeByNick.get(nickKey(now)) : prev[key]
     if (!before) continue
     if (!before.done || now.done) continue
     if (before.status === now.status) continue
     if (statusOf(now.status) !== "queued") continue
-    out.push({ sheet: now.sheet, row: now.row, seq: now.seq, nickname: now.nickname, status: now.status })
+    const pos = afterPositions.get(now.sheet)?.get(Number(now.row)) ?? 0
+    out.push({ sheet: now.sheet, row: now.row, seq: pos ? String(pos) : now.seq, nickname: now.nickname, status: now.status })
   }
   return out.sort((a, b) => a.sheet.localeCompare(b.sheet, "zh") || a.row - b.row)
 }

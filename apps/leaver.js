@@ -67,7 +67,7 @@ export class AbyssQueueLeave extends AppBase {
       if (done.length) await tidySheet(all ? "" : done[0].sheet)
       const lines = []
       for (const r of done) lines.push(`· ${r.sheet}：已退出（原第 ${r.seq} 位，${r.nickname || nick}）`)
-      for (const r of completed) lines.push(`· ${r.sheet}：已完成（原第 ${r.seq} 位），不予退队`)
+      for (const r of completed) lines.push(`· ${r.sheet}：已完成${r.seq ? `（原第 ${r.seq} 位）` : ""}，不予退队`)
       for (const r of missing) lines.push(`· ${r.sheet}：没有退（${r.reason}）`)
       for (const r of failed) lines.push(`· ${r.sheet}：没退成（${r.reason}）`)
       const head = done.length

@@ -1,5 +1,6 @@
 /** 编辑器的"动作"层：一个动作 = 一次表变更 + 审计 + 改动记录 */
 import { makeLeave } from "./leave.js"
+import { queueDisplayPositions } from "./status.js"
 
 const cycleError = (statusCode, extra, message) => Object.assign(new Error(message), { statusCode, ...extra })
 
@@ -100,10 +101,9 @@ export function createActions(deps) {
       async ctx => {
         const model = ctx.model(sheetName)
         const cols = Object.entries(model.col).filter(([key, col]) => col && MOVE_COLUMN_KEYS.includes(key))
-        const seqOf = r => {
-          const seq = Number(String(r?.seq ?? "").trim())
-          return Number.isSafeInteger(seq) && seq > 0 ? seq : r.row - model.dataStart + 1
-        }
+        /** 回话与日志里的「第 x 位」跟编辑页主表一致：只按未完成行连续编号 */
+        const positions = queueDisplayPositions(model)
+        const seqOf = r => positions.get(Number(r?.row)) ?? 0
         const person = model.rows.find(r => r.row === from)
         if (!person || !String(person.nickname ?? "").trim()) throw new Error(`第 ${from} 行不是排队的记录，不能插队`)
         if (String(person.status ?? "").trim() !== QUEUED_STATUS)

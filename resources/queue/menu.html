@@ -333,7 +333,7 @@
         <div class="mine">
           <div class="mh">
             <div class="nm">{{e.sheet}}</div>
-            <span class="pos">第 {{e.seq}} 位</span>
+            {{if e.done}}<span class="pos">已完成</span>{{else}}<span class="pos">第 {{e.seq}} 位</span>{{/if}}
           </div>
           <div class="mrow"><span class="lab">游戏名</span><span class="val">{{e.gameName}}</span></div>
           <div class="mrow"><span class="lab">选择主播</span><span class="val">{{e.anchor}}</span></div>

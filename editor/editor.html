@@ -3575,10 +3575,13 @@ window.addEventListener('error', ev => {
 
   /* ---------------- 主播完成率 ---------------- */
   /**
-   * 主播完成率 = **本轮完成里记在他名下的人数 / 该榜排队总人数**
+   * 主播完成率 = **本轮完成里记在他名下的人数 / 该榜除"本人独力完成"之外的行数**
    *
    * 分子直接用服务端算好的 `anchorRows[].done`（`anchorQueueCounts` 按完成人统计，
-   * 「本人已完成」这种没署名的完成不算给任何人），分母是这一榜的在队人数。
+   * 「本人已完成」这种没署名的完成不算给任何人）。
+   * 分母用服务端下发的 `rateTotal`：总行数 − 本人独力完成（完成情况只写本人昵称 /
+   * `本人已完成`、没有任何主播名）的行数——本人独立打完的既不给主播记分子、也不占分母；
+   * 合作完成（状态里含主播名）分子分母都照常。
    * 所以四个榜的口径可以横着比，但**不能跨榜加总**：一个人只能在其中一个榜排队。
    */
   let ovRateSheet = 0
@@ -3595,7 +3598,7 @@ window.addEventListener('error', ev => {
       ovRateSheet = Number(b.dataset.rate) || 0
       renderRate()
     })
-    const total = s.rows.length
+    const total = Number.isFinite(Number(s.rateTotal)) ? Number(s.rateTotal) : s.rows.length
     const anchors = (s.anchorRows || []).slice().sort((a, b) => (b.done || 0) - (a.done || 0))
     /** 色点用**这一榜**的颜色（与页签、四榜进度一致），不是给每个人各配一色 */
     const dot = DOT[ovRateSheet % 4]

@@ -12,7 +12,7 @@ import { DEFAULT_CONFIG } from "../components/config.js"
 import { TICK_NAME, queuedInSheet, sheetOpenOf } from "../modules/notify.js"
 import { notifyOpenSheets } from "../modules/notify/send.js"
 import { firstEmptyRow } from "../modules/queue.js"
-import { isPending } from "../modules/progress.js"
+import { displayQueueRows, isPending } from "../modules/progress.js"
 
 const SOURCE = await requireSource()
 const { check, finish } = createChecker("工作流回归")
@@ -146,8 +146,9 @@ for (const sheet of ["幻想真境剧诗", "幽境危战", "深境螺旋"])
 /** 新的数据行 = 幽境危战当前的首个空行（用户补过行时会顺延） */
 const BASE = await readModel("幽境危战")
 const EMPTY = firstEmptyRow(BASE)
-/** 基线昵称也从被测表里推：取表里第一个排队的人（写死成某个昵称会在换表时误报） */
-const FIRST_NICK = BASE.rows[0]?.nickname ?? ""
+/** 基线昵称也从被测表里推：取表里第一个还在排队区的人（写死成某个昵称会在换表时误报） */
+const FIRST_QUEUE = displayQueueRows(BASE.rows)[0]
+const FIRST_NICK = FIRST_QUEUE?.nickname ?? ""
 // 主播区的基线：第一位主播的名字与总数
 const BASE_ANCHORS = BASE.anchors.map(a => a.name)
 const FIRST_ANCHOR = BASE_ANCHORS[0] ?? ""

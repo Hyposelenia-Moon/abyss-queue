@@ -124,3 +124,21 @@ export const isDoneStatus = status => {
   const v = String(status ?? "").trim()
   return Boolean(v) && v !== QUEUED_STATUS && v !== WAITING_STATUS
 }
+
+/** 与编辑页主表同一口径：状态含「排队中 / 等待开启」的行仍占排队位次 */
+export const isQueueDoneStatus = status => {
+  const v = String(status ?? "").trim()
+  if (!v) return false
+  if (/已完成/.test(v)) return true
+  if (/等待开启|排队中/.test(v)) return false
+  return true
+}
+
+/** 编辑页表格当前显示的排队序号：未完成行按行号顺序连续 1..N（已完成行不占号） */
+export const queueDisplayPositions = model => {
+  const rows = (model?.rows ?? [])
+    .filter(row => String(row?.nickname ?? "").trim())
+    .filter(row => !isQueueDoneStatus(row?.status))
+    .sort((a, b) => Number(a.row) - Number(b.row))
+  return new Map(rows.map((row, index) => [Number(row.row), index + 1]))
+}

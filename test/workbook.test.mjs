@@ -13,7 +13,7 @@ import { Table } from "../model/table.js"
 import { buildModel } from "../model/schema.js"
 import { findByNickname, firstEmptyRow, listQueue, locateSelf, matchOption, myRowOf } from "../modules/queue.js"
 import { mineView } from "../components/render.js"
-import { isPending } from "../modules/progress.js"
+import { displayQueueRows, isPending } from "../modules/progress.js"
 import { resolveSheet } from "../modules/router.js"
 import { DEFAULT_CONFIG } from "../components/config.js"
 import { anchorDetailView, anchorsAllView, anchorsView, menuView, ownRowView, queueItemView, queueView, renderAnchorDetail, renderAnchorsAll, renderMenu, renderQueue, sheetStatus, statusTone, truncateWidth } from "../components/render.js"
@@ -171,35 +171,39 @@ async function main() {
     assert.equal(ownRowView(undefined), null)
   })
   check("队列视图带总数、限行与本人信息", () => {    const m = originals.get("幽境危战").model
+    const activeRows = displayQueueRows(m.rows)
     const v = queueView(m, { limit: 5, myRow: 0, nameMax: 12, statusMax: 10 })
     assert.equal(v.name, "幽境危战")
     // `total` = **还在排队的人数**（与总览菜单那一列同一个口径，维护者 2026-10-10 要求"单榜跟着改、保持同步"）：
     const queuing = listQueue(m).filter(r => isPending(r.status)).length
     assert.equal(v.total, queuing)
-    assert.ok(queuing <= baseRows["幽境危战"], `排队中人数不该大于行数：${queuing} / ${baseRows["幽境危战"]}`)
+    assert.ok(queuing <= activeRows.length, `排队中人数不该大于排队区行数：${queuing} / ${activeRows.length}`)
     /** 有人在排队 ⇒ 不显示整榜状态；这条规则与总览那一格同源（`status` 字段供模板判） */
     assert.equal(v.status, "", "有人排队时不该摆整榜状态")
     assert.equal(v.rows.length, 5)
-    assert.equal(v.listed, baseRows["幽境危战"], "页眉/页脚总数 = 表内行数，与该榜排队中人数分开")
+    assert.equal(v.listed, activeRows.length, "页眉/页脚总数 = 当前排队区（未完成）行数")
     /** `more` 仍是"列表还剩几行没显示"，与 total 的口径无关 */
-    assert.equal(v.more, Math.max(0, baseRows["幽境危战"] - 5))
+    assert.equal(v.more, Math.max(0, activeRows.length - 5))
     assert.equal(v.rows[0].seq, "1")
     assert.equal(v.own, null, "未报名时没有本人信息")
-    const my = queueView(m, { limit: 5, myRow: m.rows[0].row })
-    assert.equal(my.own.seq, m.rows[0].seq)
+    const firstActive = activeRows[0]
+    const my = queueView(m, { limit: 5, myRow: firstActive.row })
+    assert.equal(my.own.seq, "1")
     assert.ok(my.own.gameName)
-    /** 表内序号是线上真实行号，展示必须从 1 连号；本人位置也按展示位置 */
+    /** 表内序号是线上真实行号，展示必须从 1 连号；本人位置也按排队区展示位置 */
     const shifted = {
       name: "测试榜",
       title: "",
       rows: [
         { row: 1, seq: "9", nickname: "甲", status: "排队中", goal: "月谕模式｜满星章" },
         { row: 2, seq: "10", nickname: "乙", status: "已完成", goal: "月谕模式｜满星章" },
+        { row: 3, seq: "11", nickname: "丙", status: "排队中", goal: "月谕模式｜满星章" },
       ],
     }
-    const viewed = queueView(shifted, { myRow: 2 })
-    assert.deepEqual(viewed.rows.map(r => r.seq), ["1", "2"])
+    const viewed = queueView(shifted, { myRow: 3 })
+    assert.deepEqual(viewed.rows.map(r => [r.nickname, r.seq]), [["甲", "1"], ["丙", "2"]])
     assert.equal(viewed.own.seq, "2")
+    assert.equal(queueView(shifted, { myRow: 2 }).own, null, "已完成行不再占排队位次")
   })
   check("列表与本人视图：「本人已完成」按该行群昵称显示", () => {
     const row = { row: 9, seq: "2", nickname: "长昵称测试", status: "本人已完成" }
@@ -279,7 +283,7 @@ async function main() {
   check("全部模式（limit=0）不截断行数", () => {
     const m = originals.get("幽境危战").model
     const v = queueView(m, { limit: 0 })
-    assert.equal(v.rows.length, baseRows["幽境危战"])
+    assert.equal(v.rows.length, displayQueueRows(m.rows).length)
     assert.equal(v.more, 0)
   })
   check("单榜图与总览同一口径：一个都没在排队时改显示整榜状态", () => {

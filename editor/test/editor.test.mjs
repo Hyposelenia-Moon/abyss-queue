@@ -560,6 +560,26 @@ try {
       if (a.done !== want) throw new Error(`${a.name}.done=${a.done}，应为 ${want}`)
     }
   })
+  check("主播完成率分母排除本人独力完成，合作完成仍计入", () => {
+    const isSelfOnly = row => {
+      const status = String(row.status ?? "").trim()
+      if (!status) return false
+      if (/排队中|等待开启/.test(status)) return false
+      const labels = status
+        .split(/\s+/)
+        .flatMap(token => token.replace(/^\d+\.\d+(?:\/\d+\.\d+)*/, "").split(/[\/,，、]/))
+        .map(s => s.trim())
+        .filter(Boolean)
+      if (!labels.length) return false
+      const nick = String(row.nickname ?? "").trim()
+      return labels.every(label => label === nick || label === "本人已完成")
+    }
+    for (const s of guest.json.sheets) {
+      const selfOnly = s.rows.filter(isSelfOnly).length
+      if (s.rateTotal !== s.rows.length - selfOnly)
+        throw new Error(`${s.name}.rateTotal=${s.rateTotal}，应为 ${s.rows.length - selfOnly}（总行数 ${s.rows.length}，本人独力完成 ${selfOnly}）`)
+    }
+  })
   // 完成情况的候选只该有：状态词（等待开启 / 排队中 / 本人已完成）∪ 本榜主播 ∪ 手动「＋ 收录新名字」
   {
     const before = guest.json.sheets.find(s => s.name === "幽境危战")
